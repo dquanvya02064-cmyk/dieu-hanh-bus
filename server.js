@@ -1888,14 +1888,14 @@ app.post('/api/admin/import-xe-hang-loat', verifyAdmin, async (req, res) => {
     const raw = await getRawData(false);
     if (!Array.isArray(raw.xeList)) raw.xeList = [];
     const normKey = b => String(b || '').replace(/[\s\-\.]/g, '').toUpperCase();
-    const existSet = new Set(raw.xeList.map(x => normKey(x.bks)));
+    const existSet = new Set(raw.xeList.map(x => normKey(x.bks) + '|' + (String(x.maTuyen || 'DP').trim().toUpperCase() || 'DP')));
     const touched = new Set();
     let added = 0, skipped = 0;
     cars.forEach(c => {
       const bks = String(c.bks || '').trim().toUpperCase();
-      const key = normKey(bks);
-      if (!key || existSet.has(key)) { skipped++; return; }
       const maTuyen = String(c.maTuyen || 'DP').trim().toUpperCase() || 'DP';
+      const key = normKey(bks) + '|' + maTuyen;
+      if (!normKey(bks) || existSet.has(key)) { skipped++; return; }
       existSet.add(key); touched.add(maTuyen);
       raw.xeList.push({ bks, maTuyen, donVi: String(c.donVi || '').trim(), chungLoai: String(c.chungLoai || '').trim(), sucChua: String(c.sucChua || '').trim(), namSx: String(c.namSx || '').trim(), nhanHieu: '', updatedAt: new Date() });
       added++;
@@ -1915,8 +1915,8 @@ app.post('/api/admin/them-xe-moi', verifyAdmin, async (req, res) => {
     if (!normBks) return res.status(400).json({ success: false, message: 'Thiếu biển kiểm soát!' });
     const raw = await getRawData(false);
     if (!Array.isArray(raw.xeList)) raw.xeList = [];
-    if (raw.xeList.some(x => String(x.bks || '').trim().toUpperCase() === normBks)) {
-      return res.status(400).json({ success: false, message: `Biển số [${normBks}] đã tồn tại!` });
+    if (raw.xeList.some(x => String(x.bks || '').trim().toUpperCase() === normBks && String(x.maTuyen || 'DP').trim().toUpperCase() === normTuyen)) {
+      return res.status(400).json({ success: false, message: `Biển số [${normBks}] đã tồn tại trên tuyến [${normTuyen}]!` });
     }
     raw.xeList.push({ bks: normBks, maTuyen: normTuyen, donVi: String(donVi || '').trim(), chungLoai: String(chungLoai || '').trim(), sucChua: String(sucChua || '').trim(), namSx: String(namSx || '').trim(), nhanHieu: '', updatedAt: new Date() });
     if (raw.tuyenList && raw.tuyenList[normTuyen]) {
@@ -1945,7 +1945,7 @@ app.post('/api/admin/sua-xe-hang-loat', verifyAdmin, async (req, res) => {
     }
     let count = 0;
     raw.xeList.forEach(x => {
-      if (!targetSet.has(String(x.bks || '').trim().toUpperCase())) return;
+      if (req._isMatchedXe ? !req._isMatchedXe(x) : !targetSet.has(String(x.bks || '').trim().toUpperCase())) return;
       if (bksList.length === 1 && normNewBks) x.bks = normNewBks;
       if (maTuyen && String(maTuyen).trim()) x.maTuyen = String(maTuyen).trim().toUpperCase();
       if (donVi !== undefined && String(donVi).trim() !== '') x.donVi = String(donVi).trim();
@@ -1968,13 +1968,19 @@ app.post('/api/admin/sua-xe-hang-loat', verifyAdmin, async (req, res) => {
 app.post('/api/admin/xoa-xe-hang-loat', verifyAdmin, async (req, res) => {
   try {
     if (!hasAdminPermission(req.adminUser, 'fleet.edit')) return res.status(403).json({ success: false, message: 'Không có quyền xóa xe.' });
-    const { bksList } = req.body;
-    if (!Array.isArray(bksList) || !bksList.length) return res.status(400).json({ success: false, message: 'Chưa chọn xe!' });
+    const { items, bksList } = req.body;
+    const pairList = Array.isArray(items) && items.length
+      ? items.map(it => ({ bks: String(it.bks || '').trim().toUpperCase(), maTuyen: String(it.maTuyen || '').trim().toUpperCase() })).filter(it => it.bks)
+      : (Array.isArray(bksList) ? bksList.map(b => ({ bks: String(b || '').trim().toUpperCase(), maTuyen: '' })).filter(it => it.bks) : []);
+    if (!pairList.length) return res.status(400).json({ success: false, message: 'Chưa chọn xe!' });
     const raw = await getRawData(false);
     if (!Array.isArray(raw.xeList)) raw.xeList = [];
-    const targetSet = new Set(bksList.map(b => String(b || '').trim().toUpperCase()));
     const oldLen = raw.xeList.length;
-    raw.xeList = raw.xeList.filter(x => !targetSet.has(String(x.bks || '').trim().toUpperCase()));
+    raw.xeList = raw.xeList.filter(x => {
+      const xb = String(x.bks || '').trim().toUpperCase();
+      const xt = String(x.maTuyen || 'DP').trim().toUpperCase();
+      return !pairList.some(p => p.bks === xb && (!p.maTuyen || p.maTuyen === xt));
+    });
     if (raw.tuyenList) {
       Object.keys(raw.tuyenList).forEach(k => {
         const c = raw.xeList.filter(x => String(x.maTuyen || '').trim().toUpperCase() === k).length;

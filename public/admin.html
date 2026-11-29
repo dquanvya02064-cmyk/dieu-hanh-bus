@@ -2191,11 +2191,11 @@
           const lichTxt = bks ? (_pendingFleetBksMap.get(bks) || '') : '';
           const st = ma === 'DP' ? 'background:#FFF3CD; color:#856404; border:1px solid #FFEEBA;' : 'background:#E8F4FD; color:#1A5276; border:1px solid #B8DAFF;';
           html += `<tr>
-            <td style="text-align:center;"><input type="checkbox" class="chk-xe-list-item" value="${bks}" onchange="capNhatDemXeDaChon()"></td>
+            <td style="text-align:center;"><input type="checkbox" class="chk-xe-list-item" value="${bks}" data-tuyen="${ma}" onchange="capNhatDemXeDaChon()"></td>
             <td style="text-align:center; font-weight:bold; color:#555;">${i + 1}</td>
             <td>${layDonViCuaXe(xe) || '---'}</td>
             <td style="text-align:center;"><span style="padding:2px 8px; border-radius:4px; font-weight:bold; font-size:11px; ${st}">${ma}</span></td>
-            <td style="text-align:center;"><a href="javascript:void(0)" onclick="moSuaMotXe('${bks}')" style="font-weight:bold; color:#1A73E8;">${bks}</a>${lichTxt}</td>
+            <td style="text-align:center;"><a href="javascript:void(0)" onclick="moSuaMotXe('${bks}', '${ma}')" style="font-weight:bold; color:#1A73E8;">${bks}</a>${lichTxt}</td>
             <td>${chuanHoaTenXe(xe) || '---'}</td>
             <td style="text-align:center;">${sc}</td>
             <td style="text-align:center;">${xe.namSx || '---'}</td>
@@ -2271,6 +2271,12 @@
 
     function toggleSelectAllXeList(el) { $('.chk-xe-list-item').prop('checked', el.checked); capNhatDemXeDaChon(); }
     function layDanhSachBksDangChon() { return $('.chk-xe-list-item:checked').map((_, el) => String($(el).val() || '').trim().toUpperCase()).get().filter(Boolean); }
+    function layDanhSachXeDangChonChiTiet() {
+      return $('.chk-xe-list-item:checked').map((_, el) => ({
+        bks: String($(el).val() || '').trim().toUpperCase(),
+        maTuyen: String($(el).getAttribute('data-tuyen') || '').trim().toUpperCase()
+      })).get().filter(x => x.bks);
+    }
     function capNhatDemXeDaChon() {
       const t = $('.chk-xe-list-item').length, c = $('.chk-xe-list-item:checked').length;
       $('#lblSoXeDaChon').text(`Đã chọn: ${c} xe`);
@@ -2353,7 +2359,7 @@
         if (newBks || maTuyen || donVi || chungLoai || sucChua || namSx) {
           const res = await fetch(`${API_BASE}/api/admin/sua-xe-hang-loat`, {
             method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') },
-            body: JSON.stringify({ ...getAdminInfo(), bksList, newBks, maTuyen, donVi, chungLoai, sucChua, namSx })
+            body: JSON.stringify({ ...getAdminInfo(), items: layDanhSachXeDangChonChiTiet(), bksList, newBks, maTuyen, donVi, chungLoai, sucChua, namSx })
           }).then(r => r.json());
           showToast(res.message, res.success ? 'success' : 'error');
           if (!res.success) return;
@@ -2385,7 +2391,7 @@
         if (!ok) return;
         const res = await fetch(`${API_BASE}/api/admin/xoa-xe-hang-loat`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') },
-          body: JSON.stringify({ ...getAdminInfo(), bksList: sel })
+          body: JSON.stringify({ ...getAdminInfo(), items: layDanhSachXeDangChonChiTiet(), bksList: sel })
         }).then(r => r.json());
         showToast(res.message, res.success ? 'success' : 'error');
         if (res.success) await napDuLieuTong();
