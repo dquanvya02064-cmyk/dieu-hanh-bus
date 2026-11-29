@@ -57,6 +57,43 @@
     }
     .sidebar.collapsed { margin-left: -260px !important; }
 
+    #mobileSidebarBackdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 1150;
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        height: 100dvh;
+        width: 265px;
+        max-width: 82vw;
+        z-index: 1200 !important;
+        margin-left: 0 !important;
+        transform: translateX(0);
+        transition: transform 0.25s ease !important;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.28);
+      }
+      .sidebar.collapsed {
+        margin-left: 0 !important;
+        transform: translateX(-105%) !important;
+        box-shadow: none;
+      }
+      .main-content {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        flex: 1 1 100% !important;
+      }
+    }
+
+
     .sidebar-header {
       padding: 15px 20px; background: #1A252F; font-size: 13px; font-weight: bold;
       display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #34495E;
@@ -274,6 +311,7 @@
   </div>
 
   <div class="app-container">
+    <div id="mobileSidebarBackdrop" onclick="closeMobileSidebar()"></div>
     <nav class="sidebar collapsed" id="sidebarMenu">
       <div class="sidebar-header">
         <span><i class="fa fa-bus"></i> ĐIỀU HÀNH BUS</span>
@@ -600,12 +638,11 @@
                 <table class="table-custom" style="width: 100%; table-layout: auto;">
                   <thead>
                     <tr>
-                      <th style="width: 105px; min-width: 105px; white-space: nowrap;">Tài khoản</th>
-                      <th style="width: 125px; min-width: 125px; white-space: nowrap;">Kiểu</th>
-                      <th style="width: 185px; min-width: 185px; white-space: nowrap;">Đơn vị quản lý</th>
-                      <th style="min-width: 240px;">Quyền hạn chức năng</th>
-                      <th style="width: 95px; min-width: 95px; text-align: center; white-space: nowrap;">Trạng thái</th>
-                      <th style="width: 265px; min-width: 265px; text-align: center; white-space: nowrap;">Hành động</th>
+                      <th style="width: 60px; text-align: center;">STT</th>
+                      <th>Chủng loại / Mác xe</th>
+                      <th style="width: 140px; text-align: center;">Sức chứa</th>
+                      <th style="width: 140px; text-align: center;">Năm sản xuất</th>
+                      <th style="width: 110px; text-align: center;">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody id="tblDanhSachXeMau"></tbody>
@@ -832,13 +869,12 @@
                 <table class="table-custom">
                   <thead>
                     <tr>
-                      <th style="width: 110px; min-width: 110px; white-space: nowrap;">Tài khoản</th>
+                      <th style="width: 105px; min-width: 105px; white-space: nowrap;">Tài khoản</th>
                       <th style="width: 125px; min-width: 125px; white-space: nowrap;">Kiểu</th>
-                      <th style="width: 170px; min-width: 170px; white-space: nowrap;">Đơn vị quản lý</th>
-                      <th style="width: 170px; min-width: 170px; white-space: nowrap;">Đơn vị quản lý</th>
-                      <th style="min-width: 220px;">Quyền hạn chức năng</th>
-                      <th style="width: 100px; min-width: 100px; text-align: center; white-space: nowrap;">Trạng thái</th>
-                      <th style="width: 260px; min-width: 260px; text-align: center; white-space: nowrap;">Hành động</th>
+                      <th style="width: 185px; min-width: 185px; white-space: nowrap;">Đơn vị quản lý</th>
+                      <th style="min-width: 240px;">Quyền hạn chức năng</th>
+                      <th style="width: 95px; min-width: 95px; text-align: center; white-space: nowrap;">Trạng thái</th>
+                      <th style="width: 265px; min-width: 265px; text-align: center; white-space: nowrap;">Hành động</th>
                     </tr>
                   </thead>
                   <tbody id="tblDanhSachTaiKhoan"></tbody>
@@ -1244,7 +1280,7 @@
       const titleText = $(element).text().trim();
       $('#navTitle').text(titleText);
 
-      if (window.innerWidth <= 768) { $('#sidebarMenu').addClass('collapsed'); }
+      if (window.innerWidth <= 768) { closeMobileSidebar(); }
 
       requestAnimationFrame(() => {
         if (sectionId === 'sec-users') { apDungGioiHanDonVi(); napOptionsDonViChoTaiKhoan(); taiDanhSachTaiKhoan(); }
@@ -1254,7 +1290,33 @@
       });
     }
 
-    function toggleSidebar() { $('#sidebarMenu').toggleClass('collapsed'); }
+    function closeMobileSidebar() {
+      $('#sidebarMenu').addClass('collapsed');
+      $('#mobileSidebarBackdrop').fadeOut(150);
+    }
+    function toggleSidebar() {
+      const $sb = $('#sidebarMenu');
+      const willOpen = $sb.hasClass('collapsed');
+      $sb.toggleClass('collapsed');
+      if (window.innerWidth <= 768) {
+        if (willOpen) $('#mobileSidebarBackdrop').fadeIn(150);
+        else $('#mobileSidebarBackdrop').fadeOut(150);
+      }
+    }
+    $(function() {
+      if (window.innerWidth <= 768) {
+        $('#sidebarMenu').addClass('collapsed');
+      }
+      let touchStartX = 0;
+      document.addEventListener('touchstart', e => {
+        if (e.touches && e.touches.length) touchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      document.addEventListener('touchend', e => {
+        if (window.innerWidth > 768 || !e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (dx < -60 && !$('#sidebarMenu').hasClass('collapsed')) closeMobileSidebar();
+      }, { passive: true });
+    });
 
     function themBenMoiNhanh(targetSelectId) {
       hienPromptCustom("Nhập tên bến mới (Ví dụ: Bến xe Mỹ Đình):", "Tên bến mới...", function(tenBen) {
