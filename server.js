@@ -211,15 +211,16 @@ async function cleanAndSyncData(data) {
   const todayISO = getVietnamTodayISO();
   let isDataChanged = hasHistoryLog;
 
-  // STEP A: Chuẩn hóa & lọc trùng BKS xe
+  // STEP A: Chuẩn hóa & lọc trùng theo cặp (BKS + Mã Tuyến)
   const uniqueXeMap = new Map();
   data.xeList.forEach(x => {
     if (x && x.bks) {
       const bksNorm = String(x.bks).trim().toUpperCase();
-      uniqueXeMap.set(bksNorm, {
+      const maTuyenNorm = String(x.maTuyen || 'DP').trim().toUpperCase() || 'DP';
+      uniqueXeMap.set(`${bksNorm}|${maTuyenNorm}`, {
         ...x,
         bks: bksNorm,
-        maTuyen: String(x.maTuyen || '').trim().toUpperCase()
+        maTuyen: maTuyenNorm
       });
     }
   });
@@ -460,7 +461,7 @@ async function saveRawData(data) {
   const cleaned = await cleanAndSyncData(data);
   delete cleaned._isDataChanged;
   cachedData = cleaned;
-  queueMongoPersist(cleaned);
+  await queueMongoPersist(cleaned);
 }
 
 // --- API HỆ THỐNG LỊCH HẸN ---

@@ -2278,7 +2278,7 @@
     function layDanhSachXeDangChonChiTiet() {
       return $('.chk-xe-list-item:checked').map((_, el) => ({
         bks: String($(el).val() || '').trim().toUpperCase(),
-        maTuyen: String($(el).getAttribute('data-tuyen') || '').trim().toUpperCase()
+        maTuyen: String(el.getAttribute('data-tuyen') || '').trim().toUpperCase()
       })).get().filter(x => x.bks);
     }
     function capNhatDemXeDaChon() {
