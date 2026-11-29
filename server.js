@@ -307,11 +307,24 @@ async function cleanAndSyncData(data) {
     });
   }
 
+  // Xac dinh thu trong tuan theo gio Viet Nam (UTC+7): 0 = Chu Nhat, 1..6 = Thu 2..Thu 7
+  const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  const isVnSunday = vnNow.getUTCDay() === 0;
+  const isSundayTab = (item) => {
+    const rawName = String(item.tenTab || item.bieuDo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    return /(^|[^A-Z0-9])(CN|CHU\s*NHAT|T8|THU\s*8)([^A-Z0-9]|$)/.test(rawName);
+  };
+
   const maxNotMap = {};
   for (let ma in tuyenChartsMap) {
     const charts = tuyenChartsMap[ma];
     charts.sort((a, b) => a.dateInfo.dateObj - b.dateInfo.dateObj);
-    const latestChart = charts[charts.length - 1];
+    const sundayCharts = charts.filter(isSundayTab);
+    const weekdayCharts = charts.filter(c => !isSundayTab(c));
+    const pool = isVnSunday
+      ? (sundayCharts.length ? sundayCharts : charts)
+      : (weekdayCharts.length ? weekdayCharts : charts);
+    const latestChart = pool[pool.length - 1];
 
     if (latestChart && Array.isArray(latestChart.rawData)) {
       let maxNot = 0;
