@@ -382,12 +382,12 @@
                 <table class="table-custom" style="width: 100%; table-layout: auto;">
                   <thead>
                     <tr>
-                      <th style="width: 105px; min-width: 105px; white-space: nowrap;">Tài khoản</th>
-                      <th style="width: 125px; min-width: 125px; white-space: nowrap;">Kiểu</th>
-                      <th style="width: 185px; min-width: 185px; white-space: nowrap;">Đơn vị quản lý</th>
-                      <th style="min-width: 240px;">Quyền hạn chức năng</th>
-                      <th style="width: 95px; min-width: 95px; text-align: center; white-space: nowrap;">Trạng thái</th>
-                      <th style="width: 265px; min-width: 265px; text-align: center; white-space: nowrap;">Hành động</th>
+                      <th style="width: 72px; min-width: 72px; text-align: center; white-space: nowrap;">Mã tuyến</th>
+                      <th style="min-width: 220px;">Tên tuyến &amp; Lộ trình</th>
+                      <th style="width: 185px; min-width: 185px; white-space: nowrap;">Đơn vị chủ quản</th>
+                      <th style="min-width: 175px;">Phương tiện / Dòng xe</th>
+                      <th style="width: 105px; min-width: 105px; text-align: center; white-space: nowrap;">Trạng thái</th>
+                      <th style="width: 155px; min-width: 155px; text-align: center; white-space: nowrap;">Hành động</th>
                     </tr>
                   </thead>
                   <tbody id="tblDanhSachTuyen"></tbody>
@@ -873,12 +873,12 @@
                 <table class="table-custom">
                   <thead>
                     <tr>
-                      <th style="width: 72px; min-width: 72px; text-align: center; white-space: nowrap;">Mã tuyến</th>
-                      <th style="min-width: 220px;">Tên tuyến &amp; Lộ trình</th>
-                      <th style="width: 185px; min-width: 185px; white-space: nowrap;">Đơn vị chủ quản</th>
-                      <th style="min-width: 175px;">Phương tiện / Dòng xe</th>
-                      <th style="width: 105px; min-width: 105px; text-align: center; white-space: nowrap;">Trạng thái</th>
-                      <th style="width: 155px; min-width: 155px; text-align: center; white-space: nowrap;">Hành động</th>
+                      <th style="width: 105px; min-width: 105px; white-space: nowrap;">Tài khoản</th>
+                      <th style="width: 125px; min-width: 125px; white-space: nowrap;">Kiểu</th>
+                      <th style="width: 185px; min-width: 185px; white-space: nowrap;">Đơn vị quản lý</th>
+                      <th style="min-width: 240px;">Quyền hạn chức năng</th>
+                      <th style="width: 95px; min-width: 95px; text-align: center; white-space: nowrap;">Trạng thái</th>
+                      <th style="width: 265px; min-width: 265px; text-align: center; white-space: nowrap;">Hành động</th>
                     </tr>
                   </thead>
                   <tbody id="tblDanhSachTaiKhoan"></tbody>
@@ -2295,12 +2295,13 @@
     }
 
     function moModalSuaXeHangLoat() {
-      const sel = layDanhSachBksDangChon();
-      if (!sel.length) return showToast("Vui lòng tích chọn ít nhất 1 xe để chỉnh sửa!", "error");
-      $('#lblDanhSachBksDangSua').text(`Đang chọn ${sel.length} phương tiện:`);
-      $('#wrapBadgeBksDangSua').html(sel.map(b => `<span style="background:#FFF; border:1px solid #B8DAFF; color:#1A5276; padding:2px 7px; border-radius:4px; font-weight:bold; font-size:11px;">${b}</span>`).join(''));
-      if (sel.length === 1) {
-        const xe = tatCaXeHeThong.find(x => String(x.bks || '').trim().toUpperCase() === sel[0]);
+      const selItems = layDanhSachXeDangChonChiTiet();
+      const sel = selItems.map(x => x.bks);
+      if (!selItems.length) return showToast("Vui lòng tích chọn ít nhất 1 xe để chỉnh sửa!", "error");
+      $('#lblDanhSachBksDangSua').text(`Đang chọn ${selItems.length} phương tiện:`);
+      $('#wrapBadgeBksDangSua').html(selItems.map(it => `<span style="background:#FFF; border:1px solid #B8DAFF; color:#1A5276; padding:2px 7px; border-radius:4px; font-weight:bold; font-size:11px;">${it.bks}${it.maTuyen ? ' (' + it.maTuyen + ')' : ''}</span>`).join(''));
+      if (selItems.length === 1) {
+        const xe = tatCaXeHeThong.find(x => String(x.bks || '').trim().toUpperCase() === selItems[0].bks && (!selItems[0].maTuyen || String(x.maTuyen || 'DP').trim().toUpperCase() === selItems[0].maTuyen));
         $('#modalSuaXeTitle').html('<i class="fa fa-pencil"></i> CHỈNH SỬA THÔNG TIN XE');
         $('#rowBulkEditBks').show();
         $('#bulkEditBks').val(sel[0]);
@@ -2348,7 +2349,8 @@
         if (maTuyen && ngayApDung && ngayApDung > today) {
           const xeT = tatCaXeHeThong.filter(x => chuanHoaMaTuyen(x.maTuyen) === chuanHoaMaTuyen(maTuyen));
           bksList.forEach(b => {
-            const xo = tatCaXeHeThong.find(x => String(x.bks || '').toUpperCase() === b);
+            const selMap = new Map(layDanhSachXeDangChonChiTiet().map(it => [it.bks, it.maTuyen]));
+          const xo = tatCaXeHeThong.find(x => String(x.bks || '').trim().toUpperCase() === b && (!selMap.get(b) || String(x.maTuyen || 'DP').trim().toUpperCase() === selMap.get(b))) || tatCaXeHeThong.find(x => String(x.bks || '').trim().toUpperCase() === b);
             xeT.push(xo ? { ...xo, maTuyen } : { bks: b, maTuyen });
           });
           const rL = await fetch(`${API_BASE}/api/admin/luu-doi-xe-tuyen`, {
@@ -2374,14 +2376,15 @@
     }
 
     function chuyenTuyenHangLoatTabXe() {
-      const sel = layDanhSachBksDangChon();
-      if (!sel.length) return showToast("Vui lòng tích chọn ít nhất 1 xe!", "error");
-      const tuyenMoi = $('#selTuyenChuyenHangLoat').val() || 'DP';
-      hienXacNhanCustom(`Chuyển ${sel.length} xe đã chọn sang [${tuyenMoi}]?`, "Chuyển tuyến hàng loạt", async ok => {
+      const selItems = layDanhSachXeDangChonChiTiet();
+      const sel = selItems.map(x => x.bks);
+      if (!selItems.length) return showToast("Vui lòng tích chọn ít nhất 1 xe để chuyển tuyến!", "error");
+      const tuyenMoi = String($('#selChuyenTuyenHangLoat').val() || 'DP').trim().toUpperCase() || 'DP';
+      hienXacNhanCustom(`Điều chuyển ${selItems.length} xe đã chọn sang tuyến [${tuyenMoi}]?`, "Chuyển tuyến phương tiện", async ok => {
         if (!ok) return;
-        const res = await fetch(`${API_BASE}/api/dieu-chuyen-xe-hang-loat`, {
+        const res = await fetch(`${API_BASE}/api/admin/sua-xe-hang-loat`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') },
-          body: JSON.stringify({ ...getAdminInfo(), bksList: sel, tuyenMoi })
+          body: JSON.stringify({ ...getAdminInfo(), items: selItems, bksList: sel, maTuyen: tuyenMoi })
         }).then(r => r.json());
         showToast(res.message, res.success ? 'success' : 'error');
         if (res.success) await napDuLieuTong();

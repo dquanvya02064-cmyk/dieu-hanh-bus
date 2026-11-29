@@ -121,7 +121,12 @@ function isRequestWithinUserXns(req, user, raw) {
     .concat(Array.isArray(body.cars) ? body.cars.map(c => c.bks) : []);
   if (bksCheckList.length > 0 && Array.isArray(raw?.xeList)) {
     const norm = b => String(b || '').replace(/[\s\-\.]/g, '').toUpperCase();
-    const xeByBks = new Map(raw.xeList.map(x => [norm(x.bks), x]));
+    const xesByBks = new Map();
+    raw.xeList.forEach(x => {
+      const k = norm(x.bks);
+      if (!xesByBks.has(k)) xesByBks.set(k, []);
+      xesByBks.get(k).push(x);
+    });
     for (const b of bksCheckList) {
       const ex = xeByBks.get(norm(b));
       if (ex) {
