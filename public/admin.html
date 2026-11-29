@@ -501,6 +501,10 @@
               <div id="boxDanNhanhXeTab" style="display:none;margin-bottom:12px;background:#F8FAFC;padding:10px 12px;border:1px solid #D0D7DE;border-radius:6px;">
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;">
                   <span style="font-size:11px;color:#2C3E50;font-weight:bold;"><i class="fa fa-clipboard" style="color:#27AE60;"></i> Dán nhanh từ Excel (Biển số | Chủng loại | Sức chứa | Năm SX):</span>
+                  <select id="selCheDoDanNhanhXe" class="form-control" style="width:235px;height:28px;font-size:11px;font-weight:600;color:#1A5276;border-color:#93C5FD;background:#EFF6FF;">
+                    <option value="transfer">Chuyển tuyến (Đổi từ tuyến cũ sang)</option>
+                    <option value="duplicate">Gán kiêm tuyến (Giữ nguyên tuyến cũ)</option>
+                  </select>
                   <select id="selTuyenDanNhanhXe" class="form-control compact-s2" style="width:210px;height:28px;font-size:11px;"><option value="DP">Nạp vào: Bến Dự Phòng (DP)</option></select>
                 </div>
                 <div style="display:flex;gap:8px;">
@@ -2459,22 +2463,27 @@
       const donVi = (mapTuyenChiTiet.get(targetTuyen) || {}).xn || '';
       const normKey = b => String(b || '').replace(/[\s\-\.]/g, '').toUpperCase();
       const fmtBks = b => { const c = String(b || '').trim().toUpperCase().replace(/\s+/g, ''); const m5 = c.match(/^([0-9]{2}[A-Z]{1,2})[-\.]?([0-9]{3})\.?([0-9]{2})$/); if (m5) return `${m5[1]}-${m5[2]}.${m5[3]}`; const m4 = c.match(/^([0-9]{2}[A-Z]{1,2})[-\.]?([0-9]{4})$/); return m4 ? `${m4[1]}-${m4[2]}` : c; };
-      const exist = new Set((tatCaXeHeThong || []).map(x => normKey(x.bks) + "|" + String(x.maTuyen || "DP").trim().toUpperCase()));
+      const importMode = $('#selCheDoDanNhanhXe').val() || 'transfer';
+      const sourceTuyen = String($('#filterXeTuyen').val() || '').trim().toUpperCase();
+      const normDestTuyen = String(targetTuyen || 'DP').trim().toUpperCase() || 'DP';
+      const existInDest = new Set((tatCaXeHeThong || [])
+        .filter(x => (String(x.maTuyen || 'DP').trim().toUpperCase() || 'DP') === normDestTuyen)
+        .map(x => normKey(x.bks)));
       const cars = [];
       rawText.split('\n').forEach(line => {
         if (!line.trim()) return;
         let c = line.split('\t').map(s => s.trim());
         if (c.length < 2) c = line.trim().split(/\s{2,}/).map(s => s.trim());
         const bks = fmtBks(c[0] || ''), key = normKey(bks);
-        if (!key || bks.includes('BIỂN') || bks.includes('BKS') || exist.has(key)) return;
+        if (!key || bks.includes('BIỂN') || bks.includes('BKS') || existInDest.has(key)) return;
         let cl = c[1] || '', sc = c[2] || '', nsx = c[3] || '';
         if (c.length >= 5) { cl = (c[1] && c[2] && !c[2].toLowerCase().includes(c[1].toLowerCase())) ? `${c[1]} ${c[2]}` : (c[2] || c[1]); nsx = c[3] || ''; sc = c[4] || ''; }
         const mau = (danhMucXeMau || []).find(m => m.chungLoai.toLowerCase() === cl.toLowerCase() && (!nsx || String(m.namSx) === String(nsx))) || (danhMucXeMau || []).find(m => m.chungLoai.toLowerCase().includes(cl.toLowerCase()));
-        exist.add(key);
-        cars.push({ bks, maTuyen: targetTuyen, donVi, chungLoai: mau ? mau.chungLoai : cl, sucChua: mau ? mau.sucChua : (sc ? (sc.toLowerCase().includes('chỗ') ? sc : `${sc} chỗ`) : ''), namSx: mau ? mau.namSx : nsx });
+        existInDest.add(key);
+        cars.push({ bks, maTuyen: normDestTuyen, donVi, chungLoai: mau ? mau.chungLoai : cl, sucChua: mau ? mau.sucChua : (sc ? (sc.toLowerCase().includes('chỗ') ? sc : `${sc} chỗ`) : ''), namSx: mau ? mau.namSx : nsx });
       });
-      if (!cars.length) return showToast('Tất cả biển số đều đã tồn tại hoặc không hợp lệ!', 'error');
-      const res = await fetch(`${API_BASE}/api/admin/import-xe-hang-loat`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') }, body: JSON.stringify({ ...getAdminInfo(), cars }) }).then(r => r.json());
+      if (!cars.length) return showToast('Tất cả biển số đều đã tồn tại trên tuyến đích hoặc không hợp lệ!', 'error');
+      const res = await fetch(`${API_BASE}/api/admin/import-xe-hang-loat`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') }, body: JSON.stringify({ ...getAdminInfo(), cars, mode: importMode, sourceTuyen }) }).then(r => r.json());
       showToast(res.message || 'Import xong!', res.success ? 'success' : 'error');
       if (res.success) { $('#txtImportXeTuyenRieng').val(''); $('#boxDanNhanhXeTab').hide(); await napDuLieuTong(); }
     }

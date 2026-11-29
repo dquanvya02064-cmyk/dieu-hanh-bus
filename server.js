@@ -1883,26 +1883,107 @@ app.post('/api/dieu-chuyen-xe-hang-loat', verifyAdmin, async (req, res) => {
 app.post('/api/admin/import-xe-hang-loat', verifyAdmin, async (req, res) => {
   try {
     if (!hasAdminPermission(req.adminUser, 'fleet.edit')) return res.status(403).json({ success: false, message: 'Không có quyền import xe.' });
-    const { cars } = req.body;
+    const { cars, mode, sourceTuyen } = req.body;
     if (!Array.isArray(cars) || !cars.length) return res.status(400).json({ success: false, message: 'Danh sách xe trống!' });
     const raw = await getRawData(false);
     if (!Array.isArray(raw.xeList)) raw.xeList = [];
     const normKey = b => String(b || '').replace(/[\s\-\.]/g, '').toUpperCase();
-    const existSet = new Set(raw.xeList.map(x => normKey(x.bks) + '|' + (String(x.maTuyen || 'DP').trim().toUpperCase() || 'DP')));
+    const isTransferMode = (mode || 'transfer') === 'transfer';
+    const normSrcTuyen = String(sourceTuyen || '').trim().toUpperCase();
     const touched = new Set();
-    let added = 0, skipped = 0;
+    let added = 0, moved = 0, skipped = 0;
+
     cars.forEach(c => {
       const bks = String(c.bks || '').trim().toUpperCase();
+      const bKey = normKey(bks);
       const maTuyen = String(c.maTuyen || 'DP').trim().toUpperCase() || 'DP';
-      const key = normKey(bks) + '|' + maTuyen;
-      if (!normKey(bks) || existSet.has(key)) { skipped++; return; }
-      existSet.add(key); touched.add(maTuyen);
-      raw.xeList.push({ bks, maTuyen, donVi: String(c.donVi || '').trim(), chungLoai: String(c.chungLoai || '').trim(), sucChua: String(c.sucChua || '').trim(), namSx: String(c.namSx || '').trim(), nhanHieu: '', updatedAt: new Date() });
+      if (!bKey) { skipped++; return; }
+
+      const existingSameDest = raw.xeList.find(x => normKey(x.bks) === bKey && (String(x.maTuyen || 'DP').trim().toUpperCase() || 'DP') === maTuyen);
+
+      if (isTransferMode) {
+        // Tim ban ghi o tuyen cu de chuyen sang tuyen moi
+        let srcCandidate = null;
+        if (normSrcTuyen && normSrcTuyen !== maTuyen) {
+          srcCandidate = raw.xeList.find(x => normKey(x.bks) === bKey && (String(x.maTuyen || 'DP').trim().toUpperCase() || 'DP') === normSrcTuyen);
+        }
+        if (!srcCandidate) {
+          srcCandidate = raw.xeList.find(x => normKey(x.bks) === bKey && (String(x.maTuyen || 'DP').trim().toUpperCase() || 'DP') !== maTuyen);
+        }
+
+        if (srcCandidate) {
+          const oldTuyen = String(srcCandidate.maTuyen || 'DP').trim().toUpperCase() || 'DP';
+          touched.add(oldTuyen);
+          touched.add(maTuyen);
+          if (existingSameDest) {
+            // Tuyen dich da co xe nay -> cap nhat thong so va xoa ban ghi thua o tuyen cu
+            if (c.donVi) existingSameDest.donVi = String(c.donVi).trim();
+            if (c.chungLoai) existingSameDest.chungLoai = String(c.chungLoai).trim();
+            if (c.sucChua) existingSameDest.sucChua = String(c.sucChua).trim();
+            if (c.namSx) existingSameDest.namSx = String(c.namSx).trim();
+            existingSameDest.updatedAt = new Date();
+            raw.xeList = raw.xeList.filter(x => x !== srcCandidate);
+          } else {
+            srcCandidate.bks = bks;
+            srcCandidate.maTuyen = maTuyen;
+            if (c.donVi) srcCandidate.donVi = String(c.donVi).trim();
+            if (c.chungLoai) srcCandidate.chungLoai = String(c.chungLoai).trim();
+            if (c.sucChua) srcCandidate.sucChua = String(c.sucChua).trim();
+            if (c.namSx) srcCandidate.namSx = String(c.namSx).trim();
+            srcCandidate.updatedAt = new Date();
+          }
+          moved++;
+          return;
+        }
+
+        if (existingSameDest) {
+          skipped++;
+          return;
+        }
+      } else {
+        // Che do gan them kiem tuyen (giu nguyen tuyen cu)
+        if (existingSameDest) {
+          skipped++;
+          return;
+        }
+      }
+
+      touched.add(maTuyen);
+      raw.xeList.push({
+        bks,
+        maTuyen,
+        donVi: String(c.donVi || '').trim(),
+        chungLoai: String(c.chungLoai || '').trim(),
+        sucChua: String(c.sucChua || '').trim(),
+        namSx: String(c.namSx || '').trim(),
+        nhanHieu: '',
+        updatedAt: new Date()
+      });
       added++;
     });
-    if (raw.tuyenList) touched.forEach(k => { if (raw.tuyenList[k]) { const cnt = raw.xeList.filter(x => String(x.maTuyen || '').trim().toUpperCase() === k).length; raw.tuyenList[k].soXeKh = cnt; raw.tuyenList[k].soXe = cnt; } });
-    if (added > 0) await saveRawData(raw);
-    res.json({ success: true, message: added > 0 ? `Đã import thành công ${added} xe${skipped ? ` (bỏ qua ${skipped} xe đã tồn tại)` : ''}!` : `Tất cả ${skipped} xe đều đã có trong hệ thống!` });
+
+    if (raw.tuyenList) {
+      touched.forEach(k => {
+        if (raw.tuyenList[k]) {
+          const cnt = raw.xeList.filter(x => String(x.maTuyen || '').trim().toUpperCase() === k).length;
+          raw.tuyenList[k].soXeKh = cnt;
+          raw.tuyenList[k].soXe = cnt;
+        }
+      });
+    }
+    if (added > 0 || moved > 0) await saveRawData(raw);
+
+    const partsMsg = [];
+    if (moved > 0) partsMsg.push(`chuyển tuyến ${moved} xe`);
+    if (added > 0) partsMsg.push(`thêm mới ${added} xe`);
+    if (skipped > 0) partsMsg.push(`bỏ qua ${skipped} xe đã có ở tuyến đích`);
+
+    res.json({
+      success: (added + moved) > 0,
+      message: (added + moved) > 0
+        ? `Hoàn tất: ${partsMsg.join(', ')}!`
+        : `Tất cả ${skipped} xe đều đã tồn tại trên tuyến đích!`
+    });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
