@@ -2459,7 +2459,7 @@
       const donVi = (mapTuyenChiTiet.get(targetTuyen) || {}).xn || '';
       const normKey = b => String(b || '').replace(/[\s\-\.]/g, '').toUpperCase();
       const fmtBks = b => { const c = String(b || '').trim().toUpperCase().replace(/\s+/g, ''); const m5 = c.match(/^([0-9]{2}[A-Z]{1,2})[-\.]?([0-9]{3})\.?([0-9]{2})$/); if (m5) return `${m5[1]}-${m5[2]}.${m5[3]}`; const m4 = c.match(/^([0-9]{2}[A-Z]{1,2})[-\.]?([0-9]{4})$/); return m4 ? `${m4[1]}-${m4[2]}` : c; };
-      const exist = new Set((tatCaXeHeThong || []).map(x => normKey(x.bks)));
+      const exist = new Set((tatCaXeHeThong || []).map(x => normKey(x.bks) + "|" + String(x.maTuyen || "DP").trim().toUpperCase()));
       const cars = [];
       rawText.split('\n').forEach(line => {
         if (!line.trim()) return;
