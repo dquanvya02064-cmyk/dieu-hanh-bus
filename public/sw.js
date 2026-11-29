@@ -1,4 +1,4 @@
-const CACHE_NAME = 'businfo-shell-v1';
+const CACHE_NAME = 'businfo-shell-v2';
 const SHELL_ASSETS = ['/', '/index.html', '/manifest.json', '/favicon.png'];
 
 self.addEventListener('install', event => {

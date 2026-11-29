@@ -636,6 +636,107 @@
 </head>
 <body>
 
+<!-- BUSINFO SPLASH SCREEN -->
+<style id="businfo-splash-style">
+  #businfo-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: linear-gradient(145deg, #154360 0%, #1A5276 48%, #2471A3 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    transition: opacity 0.32s ease, visibility 0.32s ease;
+  }
+  #businfo-splash.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .bi-splash-logo {
+    width: 84px;
+    height: 84px;
+    border-radius: 22px;
+    background: #FFFFFF;
+    padding: 8px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+    object-fit: contain;
+    margin-bottom: 16px;
+    animation: biPulse 1.8s ease-in-out infinite;
+  }
+  .bi-splash-title {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin: 0 0 6px 0;
+  }
+  .bi-splash-sub {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+    margin: 0 0 22px 0;
+  }
+  .bi-splash-bar {
+    width: 160px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bi-splash-bar-inner {
+    width: 45%;
+    height: 100%;
+    background: #FFFFFF;
+    border-radius: 99px;
+    animation: biSlide 1.1s ease-in-out infinite;
+  }
+  @keyframes biSlide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(260%); }
+  }
+  @keyframes biPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+</style>
+<div id="businfo-splash" aria-hidden="true">
+  <img src="/favicon.png" alt="BusInfo" class="bi-splash-logo" onerror="this.style.display='none'">
+  <div class="bi-splash-title">BusInfo</div>
+  <div class="bi-splash-sub" id="biSplashText">Đang tải dữ liệu tuyến &amp; phương tiện...</div>
+  <div class="bi-splash-bar"><div class="bi-splash-bar-inner"></div></div>
+</div>
+<script>
+  (function() {
+    let closed = false;
+    window.hideBusInfoSplash = function() {
+      if (closed) return;
+      closed = true;
+      const el = document.getElementById('businfo-splash');
+      if (!el) return;
+      el.classList.add('hide');
+      setTimeout(() => { if (el && el.parentNode) el.parentNode.removeChild(el); }, 360);
+    };
+    // Tu dong tat ngay sau khi API du lieu dau tien phan hoi xong
+    const origFetch = window.fetch;
+    if (origFetch) {
+      window.fetch = function() {
+        const p = origFetch.apply(this, arguments);
+        const url = String(arguments[0] || '');
+        if (url.includes('/api/')) {
+          p.finally(() => setTimeout(window.hideBusInfoSplash, 120));
+        }
+        return p;
+      };
+    }
+    window.addEventListener('load', () => setTimeout(window.hideBusInfoSplash, 900));
+    // Chot an toan toi da 3.2s
+    setTimeout(window.hideBusInfoSplash, 3200);
+  })();
+</script>
+
+
   <div class="marquee-container" id="marqueeWrapper">
     <i class="fa fa-bullhorn"></i>
     <div class="marquee-text-wrap">
