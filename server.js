@@ -307,23 +307,49 @@ async function cleanAndSyncData(data) {
     });
   }
 
-  // Xac dinh thu trong tuan theo gio Viet Nam (UTC+7): 0 = Chu Nhat, 1..6 = Thu 2..Thu 7
+  // Xac dinh thu trong tuan theo gio Viet Nam (UTC+7): 0 = Chu Nhat -> 'CN', 1..6 = Thu 2..Thu 7 -> '2'..'7'
   const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
-  const isVnSunday = vnNow.getUTCDay() === 0;
+  const vnDow = vnNow.getUTCDay();
+  const isVnSunday = vnDow === 0;
+  const vnDayCode = vnDow === 0 ? 'CN' : String(vnDow + 1);
+
   const isSundayTab = (item) => {
+    if (Array.isArray(item.ngayApDung) && item.ngayApDung.length > 0) {
+      const codes = item.ngayApDung.map(d => String(d).trim().toUpperCase());
+      const hasCn = codes.includes('CN') || codes.includes('8') || codes.includes('0');
+      const hasWeekday = codes.some(c => ['2','3','4','5','6','7'].includes(c));
+      if (hasCn && !hasWeekday) return true;
+      if (hasWeekday && !hasCn) return false;
+    }
     const rawName = String(item.tenTab || item.bieuDo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
     return /(^|[^A-Z0-9])(CN|CHU\s*NHAT|T8|THU\s*8)([^A-Z0-9]|$)/.test(rawName);
+  };
+
+  const matchesTodayCode = (item) => {
+    if (!Array.isArray(item.ngayApDung) || item.ngayApDung.length === 0) return null;
+    const codes = item.ngayApDung.map(d => String(d).trim().toUpperCase());
+    if (vnDayCode === 'CN') return codes.includes('CN') || codes.includes('8') || codes.includes('0');
+    return codes.includes(vnDayCode);
   };
 
   const maxNotMap = {};
   for (let ma in tuyenChartsMap) {
     const charts = tuyenChartsMap[ma];
     charts.sort((a, b) => a.dateInfo.dateObj - b.dateInfo.dateObj);
+
+    const exactDayCharts = charts.filter(c => matchesTodayCode(c) === true);
     const sundayCharts = charts.filter(isSundayTab);
     const weekdayCharts = charts.filter(c => !isSundayTab(c));
-    const pool = isVnSunday
-      ? (sundayCharts.length ? sundayCharts : charts)
-      : (weekdayCharts.length ? weekdayCharts : charts);
+
+    let pool = charts;
+    if (exactDayCharts.length > 0) {
+      pool = exactDayCharts;
+    } else if (isVnSunday && sundayCharts.length > 0) {
+      pool = sundayCharts;
+    } else if (!isVnSunday && weekdayCharts.length > 0) {
+      pool = weekdayCharts;
+    }
+
     const latestChart = pool[pool.length - 1];
 
     if (latestChart && Array.isArray(latestChart.rawData)) {
