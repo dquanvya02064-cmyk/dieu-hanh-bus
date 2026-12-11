@@ -3914,5 +3914,32 @@
     });
   }
 </script>
+
+<script id="businfo-sync-tuyen">
+  (function() {
+    function syncFilterToBulkTuyen() {
+      const topEl = document.getElementById('filterXeTuyen');
+      const btmEl = document.getElementById('selTuyenChuyenHangLoat');
+      if (!topEl || !btmEl) return;
+      const val = topEl.value || 'DP';
+      const hasOption = Array.from(btmEl.options).some(o => o.value === val);
+      const targetVal = hasOption ? val : 'DP';
+      if (btmEl.value !== targetVal) {
+        btmEl.value = targetVal;
+        if (window.jQuery && window.jQuery(btmEl).data('select2')) {
+          window.jQuery(btmEl).trigger('change.select2');
+        }
+      }
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+      const topEl = document.getElementById('filterXeTuyen');
+      if (!topEl) return;
+      topEl.addEventListener('change', syncFilterToBulkTuyen);
+      if (window.jQuery) {
+        window.jQuery('#filterXeTuyen').on('change', syncFilterToBulkTuyen);
+      }
+    });
+  })();
+</script>
 </body>
 </html>
