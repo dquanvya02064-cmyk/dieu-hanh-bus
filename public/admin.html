@@ -3915,8 +3915,61 @@
   }
 </script>
 
+
 <script id="businfo-sync-tuyen">
   (function() {
+    function chuanHoaText(str) {
+      return String(str || '').trim().toLowerCase();
+    }
+
+    function capNhatDropdownTuyenTheoXn() {
+      const xnEl = document.getElementById('filterXeXn');
+      const topEl = document.getElementById('filterXeTuyen');
+      if (!xnEl || !topEl) return;
+
+      const selectedXn = chuanHoaText(xnEl.value);
+      const prevTuyen = topEl.value || '';
+
+      // Lay danh sach tuyen tu mapTuyenChiTiet (bien toan cuc cua admin.html)
+      let allRoutes = [];
+      if (typeof mapTuyenChiTiet !== 'undefined' && mapTuyenChiTiet instanceof Map) {
+        const seen = new Set();
+        mapTuyenChiTiet.forEach((t, k) => {
+          const ma = String(t.maTuyen || k || '').trim();
+          if (!ma || seen.has(ma.toUpperCase())) return;
+          seen.add(ma.toUpperCase());
+          allRoutes.push({
+            ma: ma,
+            ten: t.tenTuyen || ('Tuyến ' + ma),
+            xn: String(t.xiNghiep || t.donVi || t.donViChuQuan || '').trim()
+          });
+        });
+      }
+
+      if (allRoutes.length > 0) {
+        if (typeof sapXepThongMinh === 'function') {
+          allRoutes.sort((a, b) => sapXepThongMinh(a.ma, b.ma));
+        }
+        const filtered = selectedXn
+          ? allRoutes.filter(r => chuanHoaText(r.xn) === selectedXn)
+          : allRoutes;
+
+        let html = '<option value="">--Tất cả tuyến--</option>';
+        filtered.forEach(r => {
+          const label = r.ten.toLowerCase().startsWith(r.ma.toLowerCase()) ? r.ten : (r.ma + ' - ' + r.ten);
+          html += '<option value="' + r.ma.replace(/"/g, '&quot;') + '">' + label + '</option>';
+        });
+        topEl.innerHTML = html;
+
+        const stillValid = filtered.some(r => String(r.ma).toUpperCase() === String(prevTuyen).toUpperCase());
+        topEl.value = stillValid ? prevTuyen : '';
+        if (window.jQuery && window.jQuery(topEl).data('select2')) {
+          window.jQuery(topEl).trigger('change.select2');
+        }
+      }
+      syncFilterToBulkTuyen();
+    }
+
     function syncFilterToBulkTuyen() {
       const topEl = document.getElementById('filterXeTuyen');
       const btmEl = document.getElementById('selTuyenChuyenHangLoat');
@@ -3931,12 +3984,35 @@
         }
       }
     }
+
     document.addEventListener('DOMContentLoaded', function() {
+      const xnEl = document.getElementById('filterXeXn');
       const topEl = document.getElementById('filterXeTuyen');
-      if (!topEl) return;
-      topEl.addEventListener('change', syncFilterToBulkTuyen);
-      if (window.jQuery) {
-        window.jQuery('#filterXeTuyen').on('change', syncFilterToBulkTuyen);
+
+      if (xnEl) {
+        xnEl.addEventListener('change', function() {
+          capNhatDropdownTuyenTheoXn();
+          if (typeof locDanhSachXeTab === 'function') locDanhSachXeTab();
+        });
+        if (window.jQuery) {
+          window.jQuery('#filterXeXn').on('change', function() {
+            capNhatDropdownTuyenTheoXn();
+            if (typeof locDanhSachXeTab === 'function') locDanhSachXeTab();
+          });
+        }
+      }
+
+      if (topEl) {
+        topEl.addEventListener('change', function() {
+          syncFilterToBulkTuyen();
+          if (typeof locDanhSachXeTab === 'function') locDanhSachXeTab();
+        });
+        if (window.jQuery) {
+          window.jQuery('#filterXeTuyen').on('change', function() {
+            syncFilterToBulkTuyen();
+            if (typeof locDanhSachXeTab === 'function') locDanhSachXeTab();
+          });
+        }
       }
     });
   })();
