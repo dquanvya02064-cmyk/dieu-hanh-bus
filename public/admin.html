@@ -3972,17 +3972,20 @@
 
     function syncFilterToBulkTuyen() {
       const topEl = document.getElementById('filterXeTuyen');
-      const btmEl = document.getElementById('selTuyenChuyenHangLoat');
-      if (!topEl || !btmEl) return;
+      if (!topEl) return;
       const val = topEl.value || 'DP';
-      const hasOption = Array.from(btmEl.options).some(o => o.value === val);
-      const targetVal = hasOption ? val : 'DP';
-      if (btmEl.value !== targetVal) {
-        btmEl.value = targetVal;
-        if (window.jQuery && window.jQuery(btmEl).data('select2')) {
-          window.jQuery(btmEl).trigger('change.select2');
+      ['selTuyenChuyenHangLoat', 'selTuyenDanNhanhXe'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const hasOption = Array.from(el.options).some(o => o.value === val);
+        const targetVal = hasOption ? val : 'DP';
+        if (el.value !== targetVal) {
+          el.value = targetVal;
+          if (window.jQuery && window.jQuery(el).data('select2')) {
+            window.jQuery(el).trigger('change.select2');
+          }
         }
-      }
+      });
     }
 
     document.addEventListener('DOMContentLoaded', function() {
