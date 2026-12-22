@@ -196,19 +196,19 @@
 
     .colstt { width: 45px; font-weight: bold; text-align: center !important; }
     .coldau { width: 170px; text-align: left !important; padding-left: 10px !important; }
-    .colflight { width: 52px; min-width: 52px; }
+    .colflight {
+      text-align: center;
+      width: 50px;
+      min-width: 50px;
+    }
     
-    .colthayca { 
-      background-color: #FFFF99 !important; 
-      font-weight: bold; 
-      color: #000; 
-      width: 52px !important; 
-      min-width: 52px !important; 
-      max-width: 52px !important;
-      white-space: normal !important; 
-      word-break: break-word;
-      line-height: 1.1;
-      padding: 2px !important;
+    .colthayca {
+      background-color: #FFFF99 !important;
+      font-weight: bold;
+      color: #000;
+      text-align: center;
+      width: 50px;
+      min-width: 50px;
     }
 
     .coldiemdanh { font-style: italic; font-weight: bold; color: #000; background-color: #FFFFFF; width: 52px; min-width: 52px; }
@@ -469,11 +469,7 @@
     #mainScheduleTable .colflight > span + span {
       margin-top: 3px !important;
     }
-    #mainScheduleTable .colthayca {
-      padding: 4px 3px !important;
-      white-space: normal !important;
-      line-height: 1.2 !important;
-    }
+    #mainScheduleTable 
     #mainScheduleTable .coltotal {
       text-align: center !important;
       padding: 4px 5px !important;
@@ -637,43 +633,6 @@
 
 
 
-<style id="businfo-original-schedule-css">
-  .table-schedule {
-    table-layout: auto !important;
-    width: 100%;
-    border-collapse: collapse;
-  }
-  .table-schedule td {
-    font-size: 11px;
-  }
-  .table-schedule .colstt {
-    text-align: center !important;
-    width: 30px;
-  }
-  .table-schedule .coldau {
-    width: 150px;
-    min-width: 120px;
-    max-width: 180px;
-    white-space: normal;
-  }
-  .table-schedule .colflight {
-    text-align: center;
-    width: 50px;
-    min-width: 50px;
-  }
-  .table-schedule .colthayca {
-    text-align: center;
-    width: 50px;
-    min-width: 50px;
-    background-color: #ffff99 !important;
-    font-weight: bold;
-    color: #000;
-  }
-  .table-schedule .coltotal {
-    text-align: center;
-    width: 70px;
-  }
-</style>
 </head>
 <body>
 
