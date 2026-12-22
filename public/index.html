@@ -636,30 +636,42 @@
 
 
 
-<style id="businfo-thayca-equal">
+
+<style id="businfo-original-schedule-css">
   .table-schedule {
-    table-layout: fixed !important;
-    width: 100% !important;
+    table-layout: auto !important;
+    width: 100%;
+    border-collapse: collapse;
   }
-  .table-schedule .colstt { width: 42px !important; }
-  .table-schedule .coldau { width: clamp(100px, 14%, 170px) !important; white-space: normal !important; word-break: break-word !important; }
-  .table-schedule .coltotal { width: 54px !important; }
-  .table-schedule .colflight,
-  .table-schedule .colthayca,
-  .table-schedule .coldiemdanh {
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    padding: 4px 2px !important;
-    box-sizing: border-box !important;
+  .table-schedule td {
+    font-size: 11px;
+  }
+  .table-schedule .colstt {
+    text-align: center !important;
+    width: 30px;
+  }
+  .table-schedule .coldau {
+    width: 150px;
+    min-width: 120px;
+    max-width: 180px;
+    white-space: normal;
+  }
+  .table-schedule .colflight {
+    text-align: center;
+    width: 50px;
+    min-width: 50px;
   }
   .table-schedule .colthayca {
-    background-color: #FFFF99 !important;
-    font-weight: bold !important;
-    color: #000 !important;
-    white-space: normal !important;
-    word-break: keep-all !important;
-    line-height: 1.15 !important;
+    text-align: center;
+    width: 50px;
+    min-width: 50px;
+    background-color: #ffff99 !important;
+    font-weight: bold;
+    color: #000;
+  }
+  .table-schedule .coltotal {
+    text-align: center;
+    width: 70px;
   }
 </style>
 </head>
@@ -1771,7 +1783,7 @@
       let html = '';
 
       if (bannerLines.length > 0) {
-        html += '<table class="table-schedule" style="margin-bottom:8px;"><colgroup><col class="colstt"><col class="coldau">' + '<col class="colflight">'.repeat(maxCols) + '<col class="coltotal"></colgroup><thead>';
+        html += '<table class="table-schedule" style="margin-bottom:8px;"><thead>';
         bannerLines.forEach(line => {
           html += `<tr><th style="font-size:12px; font-weight:bold; padding:6px; background:#FFFFFF; border:1px solid #CCCCCC; text-align:center; color:#111;">${line}</th></tr>`;
         });
