@@ -1771,7 +1771,7 @@
       let html = '';
 
       if (bannerLines.length > 0) {
-        html += '<table class="table-schedule" style="margin-bottom:8px;"><thead>';
+        html += '<table class="table-schedule" style="margin-bottom:8px;"><colgroup><col class="colstt"><col class="coldau">' + '<col class="colflight">'.repeat(maxCols) + '<col class="coltotal"></colgroup><thead>';
         bannerLines.forEach(line => {
           html += `<tr><th style="font-size:12px; font-weight:bold; padding:6px; background:#FFFFFF; border:1px solid #CCCCCC; text-align:center; color:#111;">${line}</th></tr>`;
         });
