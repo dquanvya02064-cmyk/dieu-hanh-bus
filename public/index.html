@@ -3043,5 +3043,69 @@
   }
 })();
 </script>
+<script>
+/* XEP_NOT_VEHICLE_CARD_V1 */
+(function() {
+  var cache = {};
+  var inflight = {};
+
+  function todayVN() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  }
+  function normBks(s) {
+    return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+  function getRoster(maTuyen) {
+    var key = maTuyen + '|' + todayVN();
+    if (cache[key]) return Promise.resolve(cache[key]);
+    if (inflight[key]) return inflight[key];
+    var base = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
+    var p = fetch(base + '/api/xep-not?tuyen=' + encodeURIComponent(maTuyen) + '&date=' + encodeURIComponent(todayVN()))
+      .then(function(r) { return r.json(); })
+      .then(function(d) { cache[key] = d || { configured: false }; delete inflight[key]; return cache[key]; })
+      .catch(function() { delete inflight[key]; return { configured: false }; });
+    inflight[key] = p;
+    return p;
+  }
+
+  function scan() {
+    var btns = document.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      if (btn.dataset.xnInjected === '1') continue;
+      var m = (btn.textContent || '').match(/Xems+bi[ểe]us+đ[ồo]s+Tuy[ếe]ns+([A-Z0-9]+)/i);
+      if (!m || !btn.parentElement) continue;
+      var mb = (btn.parentElement.textContent || '').match(/(d{2}[A-Z]-?d{3}.?d{2})/i);
+      if (!mb) continue;
+      btn.dataset.xnInjected = '1';
+
+      (function(targetBtn, maTuyen, bks) {
+        getRoster(maTuyen.toUpperCase()).then(function(d) {
+          if (!d || !d.configured || !Array.isArray(d.roster)) return;
+          var keyVeh = normBks(bks);
+          var found = d.roster.find(function(x) { return normBks(x.vehicle) === keyVeh; });
+          if (!found || !targetBtn.parentElement) return;
+          if (targetBtn.parentElement.querySelector('.xn-card-badge')) return;
+          var slot = String(found.slot || '').trim();
+          var text = found.timeRange ? (slot + ': ' + found.timeRange) : slot;
+          var div = document.createElement('div');
+          div.className = 'xn-card-badge';
+          div.style.cssText = 'margin:6px 0;padding:5px 10px;border-radius:6px;background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;font-size:13px;font-weight:700;';
+          div.textContent = text;
+          targetBtn.parentElement.insertBefore(div, targetBtn);
+        });
+      })(btn, m[1], mb[1]);
+    }
+  }
+
+  var t = null;
+  function schedule() { if (t) clearTimeout(t); t = setTimeout(scan, 100); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule);
+  else schedule();
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  }
+})();
+</script>
 </body>
 </html>
