@@ -3067,10 +3067,10 @@
     var clean = String(maTuyen || '').trim().toUpperCase();
     if (!clean) return Promise.resolve({ configured: false });
     var key = clean + '|' + todayVN();
-    if (cache[key]) return Promise.resolve(cache[key]);
+    /* no-stale-cache */
     if (inflight[key]) return inflight[key];
     var base = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
-    var p = fetch(base + '/api/xep-not?tuyen=' + encodeURIComponent(clean) + '&date=' + encodeURIComponent(todayVN()))
+    var p = fetch(base + '/api/xep-not?_t=' + Date.now() + '&tuyen=' + encodeURIComponent(clean) + '&date=' + encodeURIComponent(todayVN()), { cache: 'no-store' })
       .then(function(r) { return r.json(); })
       .then(function(d) { cache[key] = d || { configured: false }; delete inflight[key]; return cache[key]; })
       .catch(function() { delete inflight[key]; return { configured: false }; });
