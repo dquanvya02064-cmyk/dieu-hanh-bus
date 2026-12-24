@@ -3057,7 +3057,7 @@
   }
   function shortSlot(slot) {
     var s = String(slot || '').trim();
-    var m = s.match(/n[ốo]ts*(d+)/i);
+    var m = s.match(/n[ốo]t\s*(\d+)/i);
     if (m) return m[1];
     if (/ngh[iỉ]/i.test(s)) return 'Nghỉ';
     if (/tr[uự]c/i.test(s)) return 'Trực';
@@ -3109,7 +3109,7 @@
         tr.dataset.xnRow = '1';
 
         var bks = (tds[bksIdx].textContent || '').trim();
-        var maTuyen = (tds[tuyenIdx].textContent || '').trim().split(/[s.]/)[0];
+        var maTuyen = (tds[tuyenIdx].textContent || '').trim().split(/[\s.]/)[0];
 
         var tdNot = document.createElement('td');
         tdNot.style.cssText = 'text-align:center;font-weight:700;color:#1E3A8A;white-space:nowrap;';
@@ -3133,13 +3133,13 @@
     for (var i = 0; i < btns.length; i++) {
       var btn = btns[i];
       if (btn.dataset.xnInjected === '1') continue;
-      var m = (btn.textContent || '').match(/Xems+bi[ểe]us+đ[ồo]s+Tuy[ếe]ns+([A-Z0-9]+)/i);
+      var m = (btn.textContent || '').match(/Xem\s+bi[ểe]u\s+đ[ồo]\s+Tuy[ếe]n\s+([A-Z0-9]+)/i);
       if (!m) continue;
 
       var container = btn.parentElement;
       var mb = null;
       for (var up = 0; up < 5 && container; up++) {
-        mb = (container.textContent || '').match(/(d{2}[A-Z]-?d{3}.?d{2})/i);
+        mb = (container.textContent || '').match(/(\d{2}[A-Z]-?\d{3}\.?\d{2})/i);
         if (mb) break;
         container = container.parentElement;
       }
