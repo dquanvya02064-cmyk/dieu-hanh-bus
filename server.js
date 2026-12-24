@@ -2482,6 +2482,20 @@ function computeXepNotByDate(cfg, targetDateISO, weekdayMeta, sundayParsed) {
   var dTarget = new Date(targetDateISO + 'T00:00:00+07:00');
   var dBase = new Date(baseISO + 'T00:00:00+07:00');
   var diffDays = Math.round((dTarget - dBase) / 86400000);
+  // Chi xoay vong cac dong da chon vi tri (Not / Nghi / Truc), bo qua dong trong
+  if (Array.isArray(cfg.pattern) && Array.isArray(cfg.vehicles)) {
+    var _ap = [], _av = [];
+    for (var _k = 0; _k < cfg.pattern.length; _k++) {
+      var _sl = normalizeRosterSlotLabel(cfg.pattern[_k] || '');
+      if (_sl) { _ap.push(cfg.pattern[_k]); _av.push(cfg.vehicles[_k] || ''); }
+    }
+    if (_ap.length > 0 && _ap.length < cfg.pattern.length) {
+      cfg = Object.assign({}, cfg, { pattern: _ap, vehicles: _av });
+      if (typeof pattern !== 'undefined') pattern = _ap;
+      if (typeof vehicles !== 'undefined') vehicles = _av;
+      if (typeof n !== 'undefined') n = _ap.length;
+    }
+  }
   var meta = weekdayMeta || {};
 
   var isSun = isSundayISO(targetDateISO);

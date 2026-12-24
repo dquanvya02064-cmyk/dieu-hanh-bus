@@ -5374,7 +5374,7 @@
       var vehicles = rowsState.map(function(rw) { return String(rw.vehicle || '').trim(); });
       if (pattern.length === 0) { notify('Khung xếp nốt đang trống!', 'error'); return; }
 /* ALLOW_EMPTY_POS */
-      if (vehicles.some(function(v) { return !v; })) { notify('Còn dòng chưa chọn biển số xe!', 'error'); return; }
+/* ALLOW_PARTIAL_AND_EMPTY */
 
       notify('Đang lưu...', 'warn');
       var resp = await fetch(apiBase() + '/api/admin/luu-xep-not', {
