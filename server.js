@@ -2165,9 +2165,45 @@ function normalizeRosterSlotLabel(label) {
 
 function isSundayChartDoc(chart) {
   if (!chart) return false;
-  var bd = String(chart.bieuDo || '');
-  var tt = String(chart.tenTab || '');
-  return /ch[ủu]\s*nh[ậa]t|\bcn\b/i.test(bd) || /\(\s*CN\b|\bCN\s*[,)]/i.test(tt);
+  var nfc = function(s) { var t = String(s == null ? '' : s); return t.normalize ? t.normalize('NFC') : t; };
+  var bd = nfc(chart.bieuDo);
+  var tt = nfc(chart.tenTab);
+  if (/ch[ủu]\s*nh[ậa]t|\bcn\b/i.test(bd) || /\(\s*CN\b|\bCN\s*[,)]|\bch[ủu]\s*nh[ậa]t\b/i.test(tt)) {
+    return true;
+  }
+  var rows = Array.isArray(chart.rawData) ? chart.rawData : [];
+  for (var i = 0; i < Math.min(rows.length, 3); i++) {
+    var line = nfc(Array.isArray(rows[i]) ? rows[i].join(' ') : rows[i]);
+    if (/[áa]p\s*d[ụu]ng[^.\n]{0,30}ch[ủu]\s*nh[ậa]t/i.test(line) && !/ng[àa]y\s*th[uư][ờo]ng|c[áa]c\s*ng[àa]y/i.test(line)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isAllWeekChartDoc(chart) {
+  if (!chart) return false;
+  var nfc = function(s) { var t = String(s == null ? '' : s); return t.normalize ? t.normalize('NFC') : t; };
+  if (/c[ảa]\s*tu[ầa]n/i.test(nfc(chart.bieuDo))) return true;
+  var rows = Array.isArray(chart.rawData) ? chart.rawData : [];
+  for (var i = 0; i < Math.min(rows.length, 3); i++) {
+    var line = nfc(Array.isArray(rows[i]) ? rows[i].join(' ') : rows[i]);
+    if (/c[áa]c\s*ng[àa]y\s*trong\s*tu[ầa]n|c[ảa]\s*tu[ầa]n/i.test(line)) return true;
+  }
+  return false;
+}
+
+function isWeekdayOnlyChartDoc(chart) {
+  if (!chart) return false;
+  var nfc = function(s) { var t = String(s == null ? '' : s); return t.normalize ? t.normalize('NFC') : t; };
+  var meta = nfc(chart.bieuDo) + ' ' + nfc(chart.tenTab);
+  if (/ng[àa]y\s*th[uư][ờo]ng|t2\s*[-–]\s*t7|\b2\s*[-–]\s*7\b|th[ứu]\s*2[^.\n]{0,12}th[ứu]\s*7/i.test(meta)) return true;
+  var rows = Array.isArray(chart.rawData) ? chart.rawData : [];
+  for (var i = 0; i < Math.min(rows.length, 3); i++) {
+    var line = nfc(Array.isArray(rows[i]) ? rows[i].join(' ') : rows[i]);
+    if (/ng[àa]y\s*th[uư][ờo]ng|th[ứu]\s*2[^.\n]{0,12}th[ứu]\s*7|t2\s*[-–]\s*t7/i.test(line)) return true;
+  }
+  return false;
 }
 
 function isSundayISO(dateISO) {
@@ -2175,15 +2211,37 @@ function isSundayISO(dateISO) {
   return !isNaN(d.getTime()) && d.getUTCDay() === 0;
 }
 
+function extractDateScoreFromText(txt) {
+  var s = String(txt || '');
+  var re = /(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{2,4})/g;
+  var m;
+  while ((m = re.exec(s)) !== null) {
+    var dd = parseInt(m[1], 10);
+    var mm = parseInt(m[2], 10);
+    var yy = parseInt(m[3], 10);
+    if (yy < 100) yy += 2000;
+    if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12 && yy >= 2000 && yy <= 2100) {
+      return yy * 10000 + mm * 100 + dd;
+    }
+  }
+  return 0;
+}
+
 function extractChartDateScore(chart) {
-  var txt = String((chart && chart.tenTab) || '') + ' ' + String((chart && chart.bieuDo) || '');
-  var m = txt.match(/(\d{1,2})[\.\/-](\d{1,2})[\.\/-](\d{2,4})/);
-  if (!m) return 0;
-  var dd = parseInt(m[1], 10);
-  var mm = parseInt(m[2], 10);
-  var yy = parseInt(m[3], 10);
-  if (yy < 100) yy += 2000;
-  return yy * 10000 + mm * 100 + dd;
+  if (!chart) return 0;
+  var sc = extractDateScoreFromText(chart.bieuDo);
+  if (sc > 0) return sc;
+  sc = extractDateScoreFromText(chart.tenTab);
+  if (sc > 0) return sc;
+  var rows = Array.isArray(chart.rawData) ? chart.rawData : [];
+  for (var i = 0; i < Math.min(rows.length, 5); i++) {
+    var line = Array.isArray(rows[i]) ? rows[i].join(' ') : String(rows[i] || '');
+    if (/ng[àa]y|th[uự]c\s*hi[ệe]n|[áa]p\s*d[ụu]ng/i.test(line)) {
+      sc = extractDateScoreFromText(line);
+      if (sc > 0) return sc;
+    }
+  }
+  return 0;
 }
 
 function matchChartsByRoute(bieuDoList, maTuyen) {
@@ -2201,59 +2259,101 @@ function matchChartsByRoute(bieuDoList, maTuyen) {
   return matched;
 }
 
+function sortChartsNewestFirst(charts) {
+  if (!Array.isArray(charts)) return [];
+  return charts.map(function(c, idx) {
+    return { c: c, idx: idx, score: extractChartDateScore(c) };
+  }).sort(function(a, b) {
+    if (b.score !== a.score) return b.score - a.score;
+    var aPref = /ng[àa]y\s*th[uư][ờo]ng|c[ảa]\s*tu[ầa]n/i.test(String((a.c && a.c.bieuDo) || '')) ? 1 : 0;
+    var bPref = /ng[àa]y\s*th[uư][ờo]ng|c[ảa]\s*tu[ầa]n/i.test(String((b.c && b.c.bieuDo) || '')) ? 1 : 0;
+    if (bPref !== aPref) return bPref - aPref;
+    return b.idx - a.idx;
+  }).map(function(x) { return x.c; });
+}
+
 function pickLatestChart(charts) {
-  if (!Array.isArray(charts) || charts.length === 0) return null;
-  var best = charts[0];
-  var bestScore = extractChartDateScore(best);
-  for (var i = 1; i < charts.length; i++) {
-    var sc = extractChartDateScore(charts[i]);
-    if (sc >= bestScore) {
-      best = charts[i];
-      bestScore = sc;
-    }
-  }
-  return best;
+  var sorted = sortChartsNewestFirst(charts);
+  return sorted.length > 0 ? sorted[0] : null;
 }
 
 function parseChartSlotsFromRawData(rawData) {
   var rows = Array.isArray(rawData) ? rawData : [];
   if (rows.length === 0) return { slots: [], meta: {}, source: 'empty' };
 
+  function normCell(v) {
+    var s = String(v == null ? '' : v);
+    return s.normalize ? s.normalize('NFC') : s;
+  }
+
   var slotCol = -1;
   var luotCol = -1;
   var headerRow = -1;
-  for (var r = 0; r < Math.min(rows.length, 15); r++) {
+  var bestScore = 0;
+
+  for (var r = 0; r < Math.min(rows.length, 20); r++) {
     var row = rows[r];
     if (!Array.isArray(row)) continue;
-    var bestCol = -1;
-    var bestPrio = 0;
-    for (var c = 0; c < Math.min(row.length, 4); c++) {
-      var cell = String(row[c] || '').trim().toUpperCase();
-      if (/^(N[ỐO]T|S[ỐO]\s*N[ỐO]T|N[ỐO]T\s*HO[ẠA]T\s*Đ[ỘO]NG)$/.test(cell)) {
-        bestCol = c; bestPrio = 2; break;
+    var hasHeaderHint = row.some(function(x) {
+      var u = normCell(x).toUpperCase();
+      return /Đ[ẦA]U\s*A|GI[ỜO]|XU[ẤA]T\s*B[ẾE]N|V[ỀE]\s*B[ẾE]N|L[ƯU][ỢO]T/.test(u);
+    });
+    for (var c = 0; c < Math.min(row.length, 6); c++) {
+      var cell = normCell(row[c]).replace(/\s+/g, ' ').trim().toUpperCase();
+      if (!cell) continue;
+      var prio = 0;
+      if (/^(N[ỐO]T|S[ỐO]\s*N[ỐO]T|N[ỐO]T\s*HO[ẠA]T\s*Đ[ỘO]NG|N[ỐO]T\s*XE|M[ÃA]\s*N[ỐO]T)$/.test(cell)) {
+        prio = 3;
+      } else if (/^(XE|S[ỐO]\s*XE|XE\s*S[ỐO]|T[ÀA]I|S[ỐO]\s*T[ÀA]I|CA|B[ẢA]NG)$/.test(cell)) {
+        prio = 2;
+      } else if (/^(STT|TT)$/.test(cell)) {
+        prio = 1;
       }
-      if (bestPrio < 1 && /^(STT|TT)$/.test(cell)) {
-        bestCol = c; bestPrio = 1;
-      }
-    }
-    if (bestCol !== -1) {
-      slotCol = bestCol;
-      headerRow = r;
-      for (var lc = slotCol + 1; lc < row.length; lc++) {
-        var lh = String(row[lc] || '').trim().toUpperCase();
-        if (/^(?:S[ỐO]\s*|T[ỔO]NG\s*)?L[ƯU][ỢO]T/.test(lh)) {
-          luotCol = lc;
-          break;
+      if (prio === 0) continue;
+      var score = prio * 10 + (hasHeaderHint ? 5 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        slotCol = c;
+        headerRow = r;
+        luotCol = -1;
+        for (var lc = slotCol + 1; lc < row.length; lc++) {
+          var lh = normCell(row[lc]).replace(/\s+/g, ' ').trim().toUpperCase();
+          if (/^(?:S[ỐO]\s*|T[ỔO]NG\s*)?L[ƯU][ỢO]T(?:\s*\/\s*NG[ÀA]Y|\s*XE)?$/.test(lh)) {
+            luotCol = lc;
+            break;
+          }
         }
+        if (bestScore === 35) break;
       }
-      break;
     }
+    if (bestScore === 35) break;
   }
 
   function minsToHHMM(m) {
     var hh = Math.floor(m / 60);
     var mm = m % 60;
     return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+
+  function extractTimesFromCell(val) {
+    var out = [];
+    if (typeof val === 'number' && isFinite(val) && val > 0 && val < 1) {
+      var mins = Math.round(val * 1440);
+      if (mins >= 0 && mins <= 1440) out.push(mins);
+      return out;
+    }
+    var txt = normCell(val).trim();
+    if (!txt) return out;
+    var reTime = /\b(\d{1,2})\s*[:hH]\s*(\d{2})\b/g;
+    var tm;
+    while ((tm = reTime.exec(txt)) !== null) {
+      var hh = parseInt(tm[1], 10);
+      var mm = parseInt(tm[2], 10);
+      if ((hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) || (hh === 24 && mm === 0)) {
+        out.push(hh * 60 + mm);
+      }
+    }
+    return out;
   }
 
   var slotOrder = [];
@@ -2263,39 +2363,37 @@ function parseChartSlotsFromRawData(rawData) {
     for (var i = headerRow + 1; i < rows.length; i++) {
       var rw = rows[i];
       if (!Array.isArray(rw)) continue;
-      var firstText = String(rw[0] || '').trim();
-      var slotCell = String(rw[slotCol] || '').trim();
-      if (/^t[ổo]ng/i.test(firstText) || /^t[ổo]ng/i.test(slotCell)) break;
+      var firstText = normCell(rw[0]).trim();
+      var slotCell = normCell(rw[slotCol]).replace(/\s+/g, ' ').trim();
+      if (/^t[ổo]ng(?:\s+(?:l[ưu][ợo]t|c[ộo]ng|s[ốo]|xe))?\s*:?$/i.test(firstText) ||
+          /^t[ổo]ng(?:\s+(?:l[ưu][ợo]t|c[ộo]ng|s[ốo]|xe))?\s*:?$/i.test(slotCell)) {
+        break;
+      }
 
-      var mSlot = slotCell.match(/^(?:n[ốo]t\s*)?(\d{1,3})$/i);
-      if (mSlot) {
+      var mSlot = slotCell.match(/^(?:(?:n[ốo]t|xe|t[àa]i)\s*)?0*(\d{1,3})(?:\s*[.\)]|\s*\([^)]*\))?$/i);
+      if (mSlot && !/:\d{2}/.test(slotCell)) {
         var num = parseInt(mSlot[1], 10);
-        currentKey = 'Nốt ' + num;
-        if (!meta[currentKey]) {
-          slotOrder.push(num);
-          meta[currentKey] = { minM: Infinity, maxM: -1, luot: '' };
-        }
-        if (luotCol !== -1) {
-          var lVal = String(rw[luotCol] || '').trim();
-          if (/^\d{1,3}$/.test(lVal)) meta[currentKey].luot = lVal;
+        if (num > 0 && num <= 200) {
+          currentKey = 'Nốt ' + num;
+          if (!meta[currentKey]) {
+            slotOrder.push(num);
+            meta[currentKey] = { minM: Infinity, maxM: -1, luot: '' };
+          }
+          if (luotCol !== -1) {
+            var lVal = normCell(rw[luotCol]).trim();
+            if (/^\d{1,3}$/.test(lVal)) meta[currentKey].luot = lVal;
+          }
         }
       }
 
       if (currentKey && meta[currentKey]) {
         for (var col = slotCol + 1; col < rw.length; col++) {
           if (col === luotCol) continue;
-          var txt = String(rw[col] || '').trim();
-          if (!txt) continue;
-          var reTime = /\b(\d{1,2}):(\d{2})\b/g;
-          var tm;
-          while ((tm = reTime.exec(txt)) !== null) {
-            var hh = parseInt(tm[1], 10);
-            var mm = parseInt(tm[2], 10);
-            if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
-              var total = hh * 60 + mm;
-              if (total < meta[currentKey].minM) meta[currentKey].minM = total;
-              if (total > meta[currentKey].maxM) meta[currentKey].maxM = total;
-            }
+          var times = extractTimesFromCell(rw[col]);
+          for (var ti = 0; ti < times.length; ti++) {
+            var total = times[ti];
+            if (total < meta[currentKey].minM) meta[currentKey].minM = total;
+            if (total > meta[currentKey].maxM) meta[currentKey].maxM = total;
           }
         }
       }
@@ -2328,7 +2426,7 @@ function parseChartSlotsFromRawData(rawData) {
   }
 
   for (var h = 0; h < Math.min(rows.length, 6); h++) {
-    var joined = (Array.isArray(rows[h]) ? rows[h].join(' ') : String(rows[h] || '')).toUpperCase();
+    var joined = normCell(Array.isArray(rows[h]) ? rows[h].join(' ') : rows[h]).toUpperCase();
     var mXe = joined.match(/HO[ẠA]T\s*Đ[ỘO]NG[^\d]{0,12}(\d+)(?:\s*\/\s*\d+)?\s*XE/);
     if (mXe) {
       var cnt = parseInt(mXe[1], 10);
@@ -2344,31 +2442,35 @@ function parseChartSlotsFromRawData(rawData) {
 
 function findChartForRoster(bieuDoList, maTuyen, chartTenTab) {
   var list = Array.isArray(bieuDoList) ? bieuDoList : [];
-  if (chartTenTab) {
+  if (chartTenTab && chartTenTab !== '__AUTO__') {
     var exact = list.find(function(b) { return b && b.tenTab === chartTenTab; });
     if (exact) return exact;
   }
   var matched = matchChartsByRoute(list, maTuyen);
   if (matched.length === 0) return null;
   var weekdays = matched.filter(function(b) { return !isSundayChartDoc(b); });
-  if (weekdays.length > 0) {
-    var preferred = weekdays.filter(function(b) {
-      return /ng[àa]y\s*th[uư][ờo]ng|c[ảa]\s*tu[ầa]n/i.test(String(b.bieuDo || ''));
-    });
-    return pickLatestChart(preferred.length > 0 ? preferred : weekdays);
-  }
-  return pickLatestChart(matched);
+  return pickLatestChart(weekdays.length > 0 ? weekdays : matched);
 }
 
-function findSundayChartForRoster(bieuDoList, maTuyen, sundayChartTenTab) {
+function findSundayChartForRoster(bieuDoList, maTuyen, sundayChartTenTab, weekdayChart) {
   if (sundayChartTenTab === '__NONE__') return null;
   var list = Array.isArray(bieuDoList) ? bieuDoList : [];
-  if (sundayChartTenTab) {
+  if (sundayChartTenTab && sundayChartTenTab !== '__AUTO__') {
     var exact = list.find(function(b) { return b && b.tenTab === sundayChartTenTab; });
     if (exact) return exact;
   }
   var matched = matchChartsByRoute(list, maTuyen).filter(isSundayChartDoc);
-  return pickLatestChart(matched);
+  var latestSun = pickLatestChart(matched);
+  if (!latestSun) return null;
+  if (weekdayChart) {
+    var wkScore = extractChartDateScore(weekdayChart);
+    var sunScore = extractChartDateScore(latestSun);
+    if (isAllWeekChartDoc(weekdayChart) && wkScore > sunScore) return null;
+    if (wkScore > 0 && sunScore > 0 && sunScore < wkScore && !isWeekdayOnlyChartDoc(weekdayChart)) {
+      return null;
+    }
+  }
+  return latestSun;
 }
 
 function computeXepNotByDate(cfg, targetDateISO, weekdayMeta, sundayParsed) {
@@ -2470,7 +2572,7 @@ app.get('/api/xep-not', async function(req, res) {
     var weekdayParsed = weekdayChart ? parseChartSlotsFromRawData(weekdayChart.rawData) : { slots: [], meta: {} };
 
     var sundaySetting = (cfg.sundayChartTenTab !== undefined && cfg.sundayChartTenTab !== null) ? String(cfg.sundayChartTenTab) : '';
-    var sundayChart = findSundayChartForRoster(raw.bieuDoList, key, sundaySetting);
+    var sundayChart = findSundayChartForRoster(raw.bieuDoList, key, sundaySetting, weekdayChart);
     var sundayParsed = sundayChart ? parseChartSlotsFromRawData(sundayChart.rawData) : null;
 
     var isSun = isSundayISO(dateISO);
@@ -2489,7 +2591,10 @@ app.get('/api/xep-not', async function(req, res) {
       sundayRestCount: sunRestCount,
       configured: true,
       baseDate: cfg.baseDate,
-      chartTenTab: cfg.chartTenTab || (weekdayChart ? weekdayChart.tenTab : ''),
+      chartTenTab: (cfg.chartTenTab && cfg.chartTenTab !== '__AUTO__') ? cfg.chartTenTab : '',
+      resolvedChartTenTab: weekdayChart ? weekdayChart.tenTab : '',
+      isAutoChart: !cfg.chartTenTab || cfg.chartTenTab === '__AUTO__',
+      isAutoSundayChart: !sundaySetting || sundaySetting === '__AUTO__',
       sundayChartTenTab: sundaySetting,
       resolvedSundayChartTenTab: sundayChart ? sundayChart.tenTab : '',
       pattern: cfg.pattern.map(normalizeRosterSlotLabel),
@@ -2577,23 +2682,23 @@ app.post('/api/admin/luu-xep-not', verifyAdmin, async function(req, res) {
     var scope = checkRosterXnScope(req, raw, maTuyen);
     if (!scope.ok) return res.status(403).json({ success: false, error: scope.message });
 
-    if (chartTenTab) {
-      var chartDoc = findChartForRoster(raw.bieuDoList, maTuyen, chartTenTab);
-      if (chartDoc) {
-        var parsed = parseChartSlotsFromRawData(chartDoc.rawData);
-        if (parsed.slots.length > 0 && activeCount !== parsed.slots.length) {
+    if (chartTenTab === '__AUTO__') chartTenTab = '';
+    if (sundayChartTenTab === '__AUTO__') sundayChartTenTab = '';
+    var chartDoc = findChartForRoster(raw.bieuDoList, maTuyen, chartTenTab);
+    if (chartDoc) {
+      var parsed = parseChartSlotsFromRawData(chartDoc.rawData);
+      if (parsed.slots.length > 0 && activeCount !== parsed.slots.length) {
+        return res.status(400).json({
+          success: false,
+          error: 'Biểu đồ [' + chartDoc.tenTab + '] có đúng ' + parsed.slots.length + ' nốt chạy, hiện tại đang có ' + activeCount + ' nốt!'
+        });
+      }
+      for (var si = 0; si < parsed.slots.length; si++) {
+        if (!seenActive[parsed.slots[si]]) {
           return res.status(400).json({
             success: false,
-            error: 'Biểu đồ [' + chartTenTab + '] có đúng ' + parsed.slots.length + ' nốt chạy, hiện tại đang có ' + activeCount + ' nốt!'
+            error: 'Thiếu vị trí ' + parsed.slots[si] + ' theo biểu đồ [' + chartDoc.tenTab + ']!'
           });
-        }
-        for (var si = 0; si < parsed.slots.length; si++) {
-          if (!seenActive[parsed.slots[si]]) {
-            return res.status(400).json({
-              success: false,
-              error: 'Thiếu vị trí ' + parsed.slots[si] + ' theo biểu đồ [' + chartTenTab + ']!'
-            });
-          }
         }
       }
     }
@@ -2616,7 +2721,7 @@ app.post('/api/admin/luu-xep-not', verifyAdmin, async function(req, res) {
     await doc.save();
     clearCache();
 
-    var sunChart = findSundayChartForRoster(raw.bieuDoList, maTuyen, sundayChartTenTab);
+    var sunChart = findSundayChartForRoster(raw.bieuDoList, maTuyen, sundayChartTenTab, chartDoc);
     var sunParsed = sunChart ? parseChartSlotsFromRawData(sunChart.rawData) : null;
     var sunMsg = (sunParsed && sunParsed.slots.length > 0)
       ? (' | Lịch CN: ' + sunParsed.slots.length + ' nốt (nốt dư tự Nghỉ tuần)')
