@@ -2384,7 +2384,7 @@
 </script>
 
 <script>
-/* XEP_NOT_INDEX_V3 */
+/* XEP_NOT_INDEX_V4 */
 (function() {
   var bar = document.getElementById('xepNotBar');
   var titleEl = document.getElementById('xnTitleLabel');
@@ -2409,6 +2409,9 @@
   }
   function isStandbyLabel(s) {
     return /\btr[uự]c\b/i.test(String(s || ''));
+  }
+  function isSundayRestLabel(s) {
+    return /ngh[iỉ]\s*tu[ầa]n/i.test(String(s || ''));
   }
 
   dateInp.value = todayVN();
@@ -2441,19 +2444,21 @@
     currentRoster.forEach(function(item) {
       var isHit = k && item.vehicle.toLowerCase().includes(k);
       if (isHit) matched = item;
+      var sunRest = !!item.isSundayRest || isSundayRestLabel(item.slot);
       var standby = isStandbyLabel(item.slot);
       var rest = isRestLabel(item.slot);
       var el = document.createElement('span');
       el.textContent = item.slot + ': ' + item.vehicle + (item.isOverride ? ' *' : '');
       var tips = [];
+      if (sunRest && item.originalSlot) tips.push('Nghỉ tuần (từ ' + item.originalSlot + ' — lịch Chủ nhật)');
       if (item.timeRange) tips.push('Giờ chạy: ' + item.timeRange);
       if (item.luot) tips.push(item.luot + ' lượt');
       if (item.isOverride) tips.push('Đổi nóng từ: ' + (item.originalVehicle || ''));
       if (tips.length > 0) el.title = tips.join(' | ');
 
-      var bg = isHit ? '#FEF3C7' : (item.isOverride ? '#FFEDD5' : (standby ? '#DBEAFE' : (rest ? '#F1F5F9' : '#FFFFFF')));
-      var bd = isHit ? '#D97706' : (item.isOverride ? '#EA580C' : (standby ? '#3B82F6' : '#CBD5E1'));
-      var fg = (standby && !isHit) ? '#1E3A8A' : ((rest && !isHit) ? '#475569' : '#0F172A');
+      var bg = isHit ? '#FEF3C7' : (item.isOverride ? '#FFEDD5' : (sunRest ? '#EDE9FE' : (standby ? '#DBEAFE' : (rest ? '#F1F5F9' : '#FFFFFF'))));
+      var bd = isHit ? '#D97706' : (item.isOverride ? '#EA580C' : (sunRest ? '#8B5CF6' : (standby ? '#3B82F6' : '#CBD5E1')));
+      var fg = isHit ? '#0F172A' : (sunRest ? '#5B21B6' : (standby ? '#1E3A8A' : (rest ? '#475569' : '#0F172A')));
       el.style.cssText = 'padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid ' + bd +
         ';background:' + bg + ';color:' + fg + ';font-weight:' + (isHit ? '700' : '500') +
         ';cursor:' + (rest ? 'default' : 'pointer') + ';';
@@ -2463,9 +2468,11 @@
       chips.appendChild(el);
     });
     if (k && matched) {
-      var extra = matched.timeRange ? (' (' + matched.timeRange + ')') : '';
+      var extra = '';
+      if (matched.isSundayRest && matched.originalSlot) extra = ' (gốc: ' + matched.originalSlot + ')';
+      else if (matched.timeRange) extra = ' (' + matched.timeRange + ')';
       resSpan.textContent = '→ ' + matched.vehicle + ': ' + matched.slot + extra + (matched.isOverride ? ' [đổi nóng]' : '');
-      resSpan.style.color = '#B45309';
+      resSpan.style.color = matched.isSundayRest ? '#5B21B6' : '#B45309';
     } else if (k) {
       resSpan.textContent = 'Không tìm thấy xe trong tuyến ' + activeTuyen;
       resSpan.style.color = '#DC2626';
@@ -2491,7 +2498,15 @@
         return;
       }
       currentRoster = d.roster;
-      if (titleEl) titleEl.textContent = '🔁 Phân nốt tuyến ' + (d.tuyen || clean) + ':';
+      if (titleEl) {
+        var suffix = '';
+        if (d.isSundaySchedule) {
+          suffix = ' (Chủ nhật · ' + d.sundaySlotCount + ' nốt, ' + d.sundayRestCount + ' Nghỉ tuần)';
+        } else if (d.isSunday) {
+          suffix = ' (Chủ nhật)';
+        }
+        titleEl.textContent = '🔁 Phân nốt tuyến ' + (d.tuyen || clean) + suffix + ':';
+      }
       bar.style.display = 'block';
       renderChips(vehInp.value);
     } catch (e) {

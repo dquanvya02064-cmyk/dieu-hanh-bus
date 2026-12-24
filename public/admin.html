@@ -803,7 +803,7 @@
             <div class="panel-body" style="padding:16px;">
               <div id="xnAdmConfiguredBar" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center;"></div>
 
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px;">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px;">
                 <div>
                   <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Đơn vị / Xí nghiệp</label>
                   <select id="xnAdmXn" class="form-control"></select>
@@ -813,8 +813,12 @@
                   <select id="xnAdmTuyen" class="form-control"></select>
                 </div>
                 <div>
-                  <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Biểu đồ áp dụng (khóa số nốt)</label>
+                  <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Biểu đồ ngày thường / gốc</label>
                   <select id="xnAdmChart" class="form-control"></select>
+                </div>
+                <div>
+                  <label style="font-size:12px;font-weight:600;color:#5B21B6;display:block;margin-bottom:4px;">Biểu đồ Chủ nhật (tự Nghỉ tuần)</label>
+                  <select id="xnAdmSundayChart" class="form-control"></select>
                 </div>
                 <div>
                   <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Ngày gốc (mốc chu kỳ)</label>
@@ -841,7 +845,7 @@
                 </div>
 
                 <div style="font-size:12px;color:#475569;margin-bottom:8px;">
-                  Toàn bộ vị trí và biển số đều chọn bằng dropdown và <strong>tự động lọc bỏ mục đã xếp</strong> ở các dòng còn lại. Mỗi ngày từng xe tiến <strong>1 dòng xuống dưới</strong> (hết dòng cuối quay lại dòng 1). Dùng <strong>↑ / ↓</strong> để đưa dòng <em>Nghỉ / Ra bảng</em> hoặc <em>Trực</em> vào đúng vị trí giữa vòng.
+                  Toàn bộ vị trí và biển số đều chọn bằng dropdown và <strong>tự động lọc bỏ mục đã xếp</strong> ở các dòng còn lại. Mỗi ngày từng xe tiến <strong>1 dòng xuống dưới</strong>. Vào <strong>Chủ nhật</strong>, nếu tuyến có lịch CN ít nốt hơn, các nốt dư tự chuyển thành <span style="background:#EDE9FE;color:#5B21B6;padding:1px 6px;border-radius:4px;font-weight:600;">Nghỉ tuần</span> riêng ngày đó mà không làm lệch chu kỳ thứ 2.
                 </div>
 
                 <div class="table-responsive-wrapper" style="border:1px solid #CBD5E1;border-radius:6px;margin-bottom:12px;">
@@ -873,6 +877,7 @@
                     <input id="xnAdmPreviewDate" type="date" class="form-control" style="width:155px;display:inline-block;padding:4px 8px;height:30px;">
                     <button type="button" id="xnAdmNextDay" class="btn btn-default btn-sm" style="padding:3px 9px;">▶</button>
                     <button type="button" id="xnAdmTodayBtn" class="btn btn-default btn-sm" style="padding:3px 10px;">Hôm nay</button>
+                    <span id="xnAdmPreviewBadge" style="font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#F1F5F9;color:#334155;"></span>
                   </div>
                   <div id="xnAdmPreviewBox" style="font-size:13px;color:#64748B;">Lưu cấu hình chu kỳ gốc để xem phân nốt và đổi nốt nóng theo từng ngày.</div>
                 </div>
@@ -4118,7 +4123,7 @@
 </script>
 
 <script>
-/* XEP_NOT_ADMIN_V3 */
+/* XEP_NOT_ADMIN_V4 */
 (function() {
   var rowsState = [];
   var configuredItems = [];
@@ -4126,6 +4131,7 @@
   var currentFleet = [];
   var routeCharts = [];
   var activeChartTenTab = '';
+  var activeSundayChartTenTab = '';
   var activeChartSlots = [];
   var activeSlotMeta = {};
   var REST_LABEL = 'Nghỉ / Ra bảng';
@@ -4152,6 +4158,12 @@
     return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
   }
 
+  function vnWeekdayName(iso) {
+    var d = new Date(iso + 'T12:00:00+07:00');
+    var names = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+    return isNaN(d.getTime()) ? '' : names[d.getUTCDay()];
+  }
+
   function extractPrefix(val) {
     var s = String(val || '').trim().toUpperCase();
     var m = s.match(/^([A-Z0-9]+)/);
@@ -4164,12 +4176,23 @@
     return m ? (m[1] + m[2]) : s;
   }
 
+  function isSundayChartObj(chart) {
+    if (!chart) return false;
+    var bd = String(chart.bieuDo || '');
+    var tt = String(chart.tenTab || '');
+    return /ch[ủu]\s*nh[ậa]t|\bcn\b/i.test(bd) || /\(\s*CN\b|\bCN\s*[,)]/i.test(tt);
+  }
+
   function isRestLabel(label) {
     return /ngh[iỉ]|ra\s*b[ảa]ng|d[uự]\s*ph[oò]ng|\bdp\b|\btr[uự]c\b|\boff\b/i.test(String(label || ''));
   }
 
   function isStandbyLabel(label) {
     return /\btr[uự]c\b/i.test(String(label || ''));
+  }
+
+  function isSundayRestLabel(label) {
+    return /ngh[iỉ]\s*tu[ầa]n/i.test(String(label || ''));
   }
 
   function normalizeSlotLabel(label) {
@@ -4376,14 +4399,25 @@
     }
     return matched.map(function(b) {
       var parsed = parseChartSlots(b.rawData);
-      return {
+      var obj = {
         tenTab: String(b.tenTab || '').trim(),
         bieuDo: String(b.bieuDo || 'Biểu đồ').trim(),
         slots: parsed.slots,
         meta: parsed.meta,
         source: parsed.source
       };
+      obj.isSunday = isSundayChartObj(obj);
+      return obj;
     });
+  }
+
+  function getSelectedSundayChartInfo() {
+    if (activeSundayChartTenTab === '__NONE__') return null;
+    if (activeSundayChartTenTab) {
+      return routeCharts.find(function(c) { return c.tenTab === activeSundayChartTenTab; }) || null;
+    }
+    var suns = routeCharts.filter(function(c) { return c.isSunday; });
+    return suns.length > 0 ? suns[suns.length - 1] : null;
   }
 
   function getMaxRestCount() {
@@ -4499,24 +4533,64 @@
       activeSlotMeta = {};
       return;
     }
+    var weekdays = routeCharts.filter(function(c) { return !c.isSunday; });
+    var choices = weekdays.length > 0 ? weekdays : routeCharts;
     selC.disabled = false;
-    routeCharts.forEach(function(c) {
+    choices.forEach(function(c) {
       var op = document.createElement('option');
       op.value = c.tenTab;
       op.textContent = c.bieuDo + ' — ' + c.tenTab + ' (' + c.slots.length + ' nốt)';
       selC.appendChild(op);
     });
-    var chosen = null;
-    if (preferredTenTab) {
-      chosen = routeCharts.find(function(c) { return c.tenTab === preferredTenTab; });
-    }
+    var chosen = preferredTenTab ? choices.find(function(c) { return c.tenTab === preferredTenTab; }) : null;
     if (!chosen) {
-      chosen = routeCharts.find(function(c) { return /ng[àa]y\s*th[uư][ờo]ng|c[ảa]\s*tu[ầa]n/i.test(c.bieuDo); }) || routeCharts[0];
+      chosen = choices.find(function(c) { return /ng[àa]y\s*th[uư][ờo]ng|c[ảa]\s*tu[ầa]n/i.test(c.bieuDo); }) || choices[0];
     }
     selC.value = chosen.tenTab;
     activeChartTenTab = chosen.tenTab;
     activeChartSlots = chosen.slots.slice();
     activeSlotMeta = chosen.meta || {};
+  }
+
+  function populateSundayChartSelect(preferredTenTab) {
+    var selS = document.getElementById('xnAdmSundayChart');
+    if (!selS) return;
+    selS.innerHTML = '';
+    var suns = routeCharts.filter(function(c) { return c.isSunday; });
+    if (suns.length === 0) {
+      var op0 = document.createElement('option');
+      op0.value = '';
+      op0.textContent = '(Không có lịch CN riêng)';
+      selS.appendChild(op0);
+      selS.disabled = true;
+      activeSundayChartTenTab = '';
+      return;
+    }
+    selS.disabled = false;
+    var opAuto = document.createElement('option');
+    opAuto.value = '';
+    opAuto.textContent = 'Tự động (' + suns[suns.length - 1].tenTab + ' — ' + suns[suns.length - 1].slots.length + ' nốt)';
+    selS.appendChild(opAuto);
+
+    suns.forEach(function(c) {
+      var op = document.createElement('option');
+      op.value = c.tenTab;
+      op.textContent = c.bieuDo + ' — ' + c.tenTab + ' (' + c.slots.length + ' nốt)';
+      selS.appendChild(op);
+    });
+
+    var opOff = document.createElement('option');
+    opOff.value = '__NONE__';
+    opOff.textContent = 'Không áp dụng lịch CN riêng';
+    selS.appendChild(opOff);
+
+    var val = (preferredTenTab !== undefined && preferredTenTab !== null) ? String(preferredTenTab) : '';
+    if (val === '__NONE__' || suns.some(function(c) { return c.tenTab === val; })) {
+      selS.value = val;
+    } else {
+      selS.value = '';
+    }
+    activeSundayChartTenTab = selS.value;
   }
 
   function renderSummaryBar() {
@@ -4525,6 +4599,12 @@
     var K = activeChartSlots.length;
     var M = currentFleet.length;
     var rest = M - K;
+    var sunInfo = getSelectedSundayChartInfo();
+    var sunTxt = '';
+    if (sunInfo) {
+      var cutCnt = Math.max(0, K - sunInfo.slots.length);
+      sunTxt = '  |  Chủ nhật: ' + sunInfo.slots.length + ' nốt' + (cutCnt > 0 ? (' (' + cutCnt + ' nốt dư → Nghỉ tuần)') : '');
+    }
     if (sumEl) {
       if (K === 0) {
         sumEl.textContent = '⚠ Tuyến này chưa có biểu đồ đọc được số nốt. Đội xe hiện có: ' + M + ' xe.';
@@ -4533,14 +4613,15 @@
         sumEl.textContent = '⚠ Biểu đồ cần ' + K + ' xe chạy/ngày nhưng đội xe chỉ có ' + M + ' xe (thiếu ' + (-rest) + ' xe)!';
         sumEl.style.color = '#DC2626';
       } else {
-        sumEl.textContent = 'Biểu đồ: ' + K + ' nốt chạy  |  Đội xe tuyến: ' + M + ' xe  |  Còn lại: ' + rest + ' xe (Nghỉ / Ra bảng hoặc Trực)';
+        sumEl.textContent = 'Ngày thường: ' + K + ' nốt  |  Đội xe: ' + M + ' xe  |  Nghỉ/Trực: ' + rest + ' xe' + sunTxt;
         sumEl.style.color = '#1E3A8A';
       }
     }
     if (hintEl) {
       var chart = routeCharts.find(function(c) { return c.tenTab === activeChartTenTab; });
       if (chart) {
-        hintEl.textContent = 'Đang khóa theo: ' + chart.bieuDo + ' (' + chart.tenTab + ') — ' + chart.slots.length + ' nốt';
+        hintEl.textContent = 'Gốc: ' + chart.bieuDo + ' (' + chart.tenTab + ') — ' + chart.slots.length + ' nốt' +
+          (sunInfo ? (' | CN: ' + sunInfo.tenTab + ' (' + sunInfo.slots.length + ' nốt)') : '');
       } else {
         hintEl.textContent = 'Chưa có biểu đồ đã lưu cho tuyến này.';
       }
@@ -4637,12 +4718,10 @@
       if (isStandby) tr.style.background = '#EFF6FF';
       else if (isRest) tr.style.background = '#FFFBEB';
 
-      // STT
       var tdIdx = document.createElement('td');
       tdIdx.style.cssText = 'text-align:center;font-weight:600;color:#475569;';
       tdIdx.textContent = String(idx + 1);
 
-      // Vi tri (dropdown 100%, tu loc)
       var tdSlot = document.createElement('td');
       var selSlot = document.createElement('select');
       selSlot.className = 'form-control';
@@ -4702,7 +4781,6 @@
       };
       tdSlot.appendChild(selSlot);
 
-      // Gio chay (chi doc tu bieu do)
       var tdTime = document.createElement('td');
       tdTime.style.cssText = 'font-size:12px;color:#334155;white-space:nowrap;';
       var meta = activeSlotMeta[normSl];
@@ -4713,7 +4791,6 @@
         tdTime.style.color = '#94A3B8';
       }
 
-      // Bien so xe (dropdown 100%, tu loc bo xe da dung o dong khac)
       var tdVeh = document.createElement('td');
       var selVeh = document.createElement('select');
       selVeh.className = 'form-control';
@@ -4752,7 +4829,6 @@
       };
       tdVeh.appendChild(selVeh);
 
-      // Thu tu len/xuong
       var tdAct = document.createElement('td');
       tdAct.style.cssText = 'text-align:center;white-space:nowrap;';
       function mkBtn(txt, title, fn, disabled) {
@@ -4791,9 +4867,16 @@
 
   async function loadPreviewByDate() {
     var box = document.getElementById('xnAdmPreviewBox');
+    var badge = document.getElementById('xnAdmPreviewBadge');
     var dateEl = document.getElementById('xnAdmPreviewDate');
     if (!box || !dateEl || !currentMaTuyen) return;
     var dateISO = dateEl.value || todayVN();
+    var dayName = vnWeekdayName(dateISO);
+    if (badge) {
+      badge.textContent = dayName;
+      badge.style.background = '#F1F5F9';
+      badge.style.color = '#334155';
+    }
     box.textContent = 'Đang tải phân nốt ngày ' + dateISO + '...';
     try {
       var r = await fetch(apiBase() + '/api/xep-not?tuyen=' + encodeURIComponent(currentMaTuyen) + '&date=' + encodeURIComponent(dateISO));
@@ -4802,6 +4885,18 @@
         box.textContent = 'Tuyến ' + currentMaTuyen + ' chưa lưu cấu hình xếp nốt.';
         return;
       }
+      if (badge) {
+        if (d.isSundaySchedule) {
+          badge.textContent = dayName + ' · Lịch CN (' + d.sundaySlotCount + ' nốt, ' + d.sundayRestCount + ' Nghỉ tuần)';
+          badge.style.background = '#EDE9FE';
+          badge.style.color = '#5B21B6';
+        } else {
+          badge.textContent = dayName + ' · Lịch ngày thường';
+          badge.style.background = '#E0F2FE';
+          badge.style.color = '#0369A1';
+        }
+      }
+
       var roster = d.roster || [];
       var statusByVeh = {};
       roster.forEach(function(it) {
@@ -4811,18 +4906,21 @@
       var tbl = document.createElement('table');
       tbl.className = 'table-custom';
       tbl.style.cssText = 'margin:0;width:100%;font-size:12px;';
-      tbl.innerHTML = '<thead><tr><th style="width:45px;text-align:center;">STT</th><th style="width:140px;">Vị trí</th><th style="width:130px;">Giờ chạy</th><th>Biển số ngày ' + dateISO + '</th><th style="width:310px;">Đổi nốt nóng riêng ngày này</th></tr></thead>';
+      tbl.innerHTML = '<thead><tr><th style="width:45px;text-align:center;">STT</th><th style="width:185px;">Vị trí</th><th style="width:130px;">Giờ chạy</th><th>Biển số ngày ' + dateISO + '</th><th style="width:310px;">Đổi nốt nóng riêng ngày này</th></tr></thead>';
       var tb = document.createElement('tbody');
       roster.forEach(function(item) {
         var tr = document.createElement('tr');
+        var isSunRest = !!item.isSundayRest || isSundayRestLabel(item.slot);
         if (item.isOverride) tr.style.background = '#FEF3C7';
+        else if (isSunRest) tr.style.background = '#F5F3FF';
         else if (isStandbyLabel(item.slot)) tr.style.background = '#EFF6FF';
         else if (isRestLabel(item.slot)) tr.style.background = '#F8FAFC';
 
-        var origNote = item.isOverride ? ' <span style="color:#B45309;font-size:11px;">(Đổi nóng từ ' + item.originalVehicle + ')</span>' : '';
+        var origSlotNote = isSunRest && item.originalSlot ? (' <span style="color:#6D28D9;font-size:11px;font-weight:normal;">(từ ' + item.originalSlot + ')</span>') : '';
+        var origNote = item.isOverride ? (' <span style="color:#B45309;font-size:11px;">(Đổi nóng từ ' + item.originalVehicle + ')</span>') : '';
         var timeTxt = item.timeRange ? item.timeRange : '—';
         tr.innerHTML = '<td style="text-align:center;">' + (item.slotIndex + 1) + '</td>' +
-          '<td style="font-weight:600;">' + item.slot + '</td>' +
+          '<td style="font-weight:600;' + (isSunRest ? 'color:#5B21B6;' : '') + '">' + item.slot + origSlotNote + '</td>' +
           '<td style="color:#475569;white-space:nowrap;">' + timeTxt + '</td>' +
           '<td><strong>' + item.vehicle + '</strong>' + origNote + '</td>';
 
@@ -4850,7 +4948,13 @@
           var resp = await fetch(apiBase() + '/api/admin/doi-not-nong', {
             method: 'POST',
             headers: authHeaders(),
-            body: JSON.stringify({ maTuyen: currentMaTuyen, date: dateISO, slotIndex: item.slotIndex, slot: item.slot, vehicle: sel.value })
+            body: JSON.stringify({
+              maTuyen: currentMaTuyen,
+              date: dateISO,
+              slotIndex: item.slotIndex,
+              slot: item.originalSlot || item.slot,
+              vehicle: sel.value
+            })
           });
           var j = await resp.json();
           notify(j.message || j.error || 'Đã xử lý', resp.ok && j.success !== false ? 'success' : 'error');
@@ -4870,7 +4974,12 @@
             var resp = await fetch(apiBase() + '/api/admin/huy-doi-not-nong', {
               method: 'POST',
               headers: authHeaders(),
-              body: JSON.stringify({ maTuyen: currentMaTuyen, date: dateISO, slotIndex: item.slotIndex, slot: item.slot })
+              body: JSON.stringify({
+                maTuyen: currentMaTuyen,
+                date: dateISO,
+                slotIndex: item.slotIndex,
+                slot: item.originalSlot || item.slot
+              })
             });
             var j = await resp.json();
             notify(j.message || j.error || 'Đã gỡ đổi nóng', resp.ok ? 'success' : 'error');
@@ -4905,6 +5014,7 @@
       if (ws) ws.style.display = 'none';
       routeCharts = [];
       populateChartSelect('');
+      populateSundayChartSelect('');
       renderConfiguredBar();
       return;
     }
@@ -4917,6 +5027,7 @@
       var d = await r.json();
       if (d && d.configured && Array.isArray(d.pattern) && Array.isArray(d.vehicles)) {
         populateChartSelect(d.chartTenTab || '');
+        populateSundayChartSelect(d.sundayChartTenTab !== undefined ? d.sundayChartTenTab : '');
         if (baseEl && d.baseDate) baseEl.value = d.baseDate;
         rowsState = d.pattern.map(function(slot, i) {
           return { slot: normalizeSlotLabel(slot), vehicle: d.vehicles[i] || '' };
@@ -4933,15 +5044,20 @@
         if (delBtn) delBtn.style.display = 'inline-block';
       } else {
         populateChartSelect('');
+        populateSundayChartSelect('');
         if (baseEl && !baseEl.value) baseEl.value = todayVN();
         rowsState = buildStandardFrame(false);
         if (delBtn) delBtn.style.display = 'none';
         if (activeChartSlots.length > 0) {
-          notify('Đã dựng sẵn khung cố định: ' + activeChartSlots.length + ' nốt chạy + ' + getMaxRestCount() + ' nghỉ/trực. Chọn xe ở dropdown rồi bấm Lưu.', 'warn');
+          var sunInfo = getSelectedSundayChartInfo();
+          notify('Đã dựng sẵn khung: ' + activeChartSlots.length + ' nốt chạy + ' + getMaxRestCount() + ' nghỉ/trực' +
+            (sunInfo ? (' (Chủ nhật tự áp dụng ' + sunInfo.slots.length + ' nốt, nốt dư → Nghỉ tuần)') : '') +
+            '. Chọn xe ở dropdown rồi bấm Lưu.', 'warn');
         }
       }
     } catch (e) {
       populateChartSelect('');
+      populateSundayChartSelect('');
       rowsState = buildStandardFrame(false);
     }
     renderRows();
@@ -4961,6 +5077,7 @@
       currentFleet = getVehiclesForRoute(currentMaTuyen);
       routeCharts = getChartsForRoute(currentMaTuyen);
       populateChartSelect(activeChartTenTab);
+      populateSundayChartSelect(activeSundayChartTenTab);
       renderRows();
     }
   };
@@ -4969,7 +5086,8 @@
     var selXn = document.getElementById('xnAdmXn');
     var selT = document.getElementById('xnAdmTuyen');
     var selC = document.getElementById('xnAdmChart');
-    if (!selXn || !selT || !selC) return;
+    var selS = document.getElementById('xnAdmSundayChart');
+    if (!selXn || !selT || !selC || !selS) return;
 
     selXn.onchange = function() {
       populateTuyenSelect('');
@@ -4987,6 +5105,11 @@
       rowsState = buildStandardFrame(true);
       renderRows();
       notify('Đã đồng bộ khung theo biểu đồ [' + chosen.bieuDo + ' — ' + chosen.tenTab + ']: ' + activeChartSlots.length + ' nốt + ' + getMaxRestCount() + ' nghỉ/trực.', 'warn');
+    };
+    selS.onchange = function() {
+      activeSundayChartTenTab = selS.value;
+      renderSummaryBar();
+      notify('Đã đổi tùy chọn biểu đồ Chủ nhật. Bấm "Lưu cấu hình xếp nốt" để áp dụng.', 'warn');
     };
     document.getElementById('xnAdmAutoFillBtn').onclick = function() {
       var usedActive = {};
@@ -5045,6 +5168,7 @@
           maTuyen: currentMaTuyen,
           baseDate: baseDate,
           chartTenTab: activeChartTenTab,
+          sundayChartTenTab: selS.value || '',
           pattern: pattern,
           vehicles: vehicles
         })

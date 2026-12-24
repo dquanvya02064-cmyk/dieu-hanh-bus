@@ -2163,6 +2163,58 @@ function normalizeRosterSlotLabel(label) {
   return s;
 }
 
+function isSundayChartDoc(chart) {
+  if (!chart) return false;
+  var bd = String(chart.bieuDo || '');
+  var tt = String(chart.tenTab || '');
+  return /ch[ủu]\s*nh[ậa]t|\bcn\b/i.test(bd) || /\(\s*CN\b|\bCN\s*[,)]/i.test(tt);
+}
+
+function isSundayISO(dateISO) {
+  var d = new Date(dateISO + 'T12:00:00+07:00');
+  return !isNaN(d.getTime()) && d.getUTCDay() === 0;
+}
+
+function extractChartDateScore(chart) {
+  var txt = String((chart && chart.tenTab) || '') + ' ' + String((chart && chart.bieuDo) || '');
+  var m = txt.match(/(\d{1,2})[\.\/-](\d{1,2})[\.\/-](\d{2,4})/);
+  if (!m) return 0;
+  var dd = parseInt(m[1], 10);
+  var mm = parseInt(m[2], 10);
+  var yy = parseInt(m[3], 10);
+  if (yy < 100) yy += 2000;
+  return yy * 10000 + mm * 100 + dd;
+}
+
+function matchChartsByRoute(bieuDoList, maTuyen) {
+  var list = Array.isArray(bieuDoList) ? bieuDoList : [];
+  var target = extractRosterRoutePrefix(maTuyen);
+  var targetStripped = stripLeadingZeroCode(target);
+  var matched = list.filter(function(b) {
+    return b && b.tuyen && extractRosterRoutePrefix(b.tuyen) === target;
+  });
+  if (matched.length === 0) {
+    matched = list.filter(function(b) {
+      return b && b.tuyen && stripLeadingZeroCode(extractRosterRoutePrefix(b.tuyen)) === targetStripped;
+    });
+  }
+  return matched;
+}
+
+function pickLatestChart(charts) {
+  if (!Array.isArray(charts) || charts.length === 0) return null;
+  var best = charts[0];
+  var bestScore = extractChartDateScore(best);
+  for (var i = 1; i < charts.length; i++) {
+    var sc = extractChartDateScore(charts[i]);
+    if (sc >= bestScore) {
+      best = charts[i];
+      bestScore = sc;
+    }
+  }
+  return best;
+}
+
 function parseChartSlotsFromRawData(rawData) {
   var rows = Array.isArray(rawData) ? rawData : [];
   if (rows.length === 0) return { slots: [], meta: {}, source: 'empty' };
@@ -2292,30 +2344,34 @@ function parseChartSlotsFromRawData(rawData) {
 
 function findChartForRoster(bieuDoList, maTuyen, chartTenTab) {
   var list = Array.isArray(bieuDoList) ? bieuDoList : [];
-  var target = extractRosterRoutePrefix(maTuyen);
-  var targetStripped = stripLeadingZeroCode(target);
   if (chartTenTab) {
     var exact = list.find(function(b) { return b && b.tenTab === chartTenTab; });
     if (exact) return exact;
   }
-  var matched = list.filter(function(b) {
-    if (!b || !b.tuyen) return false;
-    return extractRosterRoutePrefix(b.tuyen) === target;
-  });
-  if (matched.length === 0) {
-    matched = list.filter(function(b) {
-      if (!b || !b.tuyen) return false;
-      return stripLeadingZeroCode(extractRosterRoutePrefix(b.tuyen)) === targetStripped;
-    });
-  }
+  var matched = matchChartsByRoute(list, maTuyen);
   if (matched.length === 0) return null;
-  var prefer = matched.find(function(b) {
-    return /ng[àa]y\s*th[uư][ờo]ng|c[ảa]\s*tu[ầa]n/i.test(String(b.bieuDo || ''));
-  });
-  return prefer || matched[0];
+  var weekdays = matched.filter(function(b) { return !isSundayChartDoc(b); });
+  if (weekdays.length > 0) {
+    var preferred = weekdays.filter(function(b) {
+      return /ng[àa]y\s*th[uư][ờo]ng|c[ảa]\s*tu[ầa]n/i.test(String(b.bieuDo || ''));
+    });
+    return pickLatestChart(preferred.length > 0 ? preferred : weekdays);
+  }
+  return pickLatestChart(matched);
 }
 
-function computeXepNotByDate(cfg, targetDateISO, slotMeta) {
+function findSundayChartForRoster(bieuDoList, maTuyen, sundayChartTenTab) {
+  if (sundayChartTenTab === '__NONE__') return null;
+  var list = Array.isArray(bieuDoList) ? bieuDoList : [];
+  if (sundayChartTenTab) {
+    var exact = list.find(function(b) { return b && b.tenTab === sundayChartTenTab; });
+    if (exact) return exact;
+  }
+  var matched = matchChartsByRoute(list, maTuyen).filter(isSundayChartDoc);
+  return pickLatestChart(matched);
+}
+
+function computeXepNotByDate(cfg, targetDateISO, weekdayMeta, sundayParsed) {
   if (!cfg || !Array.isArray(cfg.pattern) || !Array.isArray(cfg.vehicles)) return [];
   var n = cfg.pattern.length;
   if (n === 0 || n !== cfg.vehicles.length) return [];
@@ -2324,16 +2380,40 @@ function computeXepNotByDate(cfg, targetDateISO, slotMeta) {
   var dTarget = new Date(targetDateISO + 'T00:00:00+07:00');
   var dBase = new Date(baseISO + 'T00:00:00+07:00');
   var diffDays = Math.round((dTarget - dBase) / 86400000);
-  var meta = slotMeta || {};
+  var meta = weekdayMeta || {};
 
-  var result = cfg.pattern.map(function(slot, i) {
+  var isSun = isSundayISO(targetDateISO);
+  var applySun = isSun && sundayParsed && Array.isArray(sundayParsed.slots) && sundayParsed.slots.length > 0;
+  var sunSet = {};
+  if (applySun) {
+    sundayParsed.slots.forEach(function(s) { sunSet[s] = true; });
+  }
+
+  var result = cfg.pattern.map(function(rawSlot, i) {
     var vehicleIdx = ((i - diffDays) % n + n) % n;
     var v = String(cfg.vehicles[vehicleIdx] || '').trim();
-    var label = normalizeRosterSlotLabel(slot);
-    var info = meta[label] || {};
+    var baseLabel = normalizeRosterSlotLabel(rawSlot);
+    var isRest = isRestRosterLabel(baseLabel);
+
+    var displaySlot = baseLabel;
+    var isSundayRest = false;
+    var info = meta[baseLabel] || {};
+
+    if (applySun && !isRest) {
+      if (sunSet[baseLabel]) {
+        info = (sundayParsed.meta && sundayParsed.meta[baseLabel]) || {};
+      } else {
+        displaySlot = 'Nghỉ tuần';
+        isSundayRest = true;
+        info = {};
+      }
+    }
+
     return {
       slotIndex: i,
-      slot: label,
+      slot: displaySlot,
+      originalSlot: baseLabel,
+      isSundayRest: isSundayRest,
       vehicle: v,
       originalVehicle: v,
       isOverride: false,
@@ -2353,7 +2433,7 @@ function computeXepNotByDate(cfg, targetDateISO, slotMeta) {
       idx = ov.slotIndex;
     } else if (ov.slot) {
       var ovNorm = normalizeRosterSlotLabel(ov.slot);
-      idx = result.findIndex(function(r) { return r.slot === ovNorm; });
+      idx = result.findIndex(function(r) { return r.originalSlot === ovNorm; });
     }
     if (idx !== -1) {
       result[idx].vehicle = String(ov.vehicle || '').trim();
@@ -2370,7 +2450,7 @@ function checkRosterXnScope(req, raw, maTuyen) {
   return isRequestWithinUserXns(fakeReq, req.adminUser, raw);
 }
 
-// 1. Public: Tra cuu xep not theo tuyen & ngay
+// 1. Public: Tra cuu xep not theo tuyen & ngay (ho tro tu dong lich Chu nhat -> Nghi tuan)
 app.get('/api/xep-not', async function(req, res) {
   try {
     var qTuyen = normRouteCodeForRoster(req.query.tuyen || req.query.maTuyen || '');
@@ -2386,21 +2466,37 @@ app.get('/api/xep-not', async function(req, res) {
       return res.json({ success: true, tuyen: key || qTuyen, date: dateISO, configured: false, roster: [] });
     }
 
-    var chartDoc = findChartForRoster(raw.bieuDoList, key, cfg.chartTenTab || '');
-    var parsed = chartDoc ? parseChartSlotsFromRawData(chartDoc.rawData) : { slots: [], meta: {} };
+    var weekdayChart = findChartForRoster(raw.bieuDoList, key, cfg.chartTenTab || '');
+    var weekdayParsed = weekdayChart ? parseChartSlotsFromRawData(weekdayChart.rawData) : { slots: [], meta: {} };
+
+    var sundaySetting = (cfg.sundayChartTenTab !== undefined && cfg.sundayChartTenTab !== null) ? String(cfg.sundayChartTenTab) : '';
+    var sundayChart = findSundayChartForRoster(raw.bieuDoList, key, sundaySetting);
+    var sundayParsed = sundayChart ? parseChartSlotsFromRawData(sundayChart.rawData) : null;
+
+    var isSun = isSundayISO(dateISO);
+    var isSunApplied = isSun && sundayParsed && sundayParsed.slots.length > 0;
+    var roster = computeXepNotByDate(cfg, dateISO, weekdayParsed.meta, sundayParsed);
+    var sunRestCount = roster.filter(function(r) { return r.isSundayRest; }).length;
 
     return res.json({
       success: true,
       tuyen: key,
       date: dateISO,
+      isSunday: isSun,
+      isSundaySchedule: isSunApplied,
+      activeChartUsed: isSunApplied ? sundayChart.tenTab : (cfg.chartTenTab || (weekdayChart ? weekdayChart.tenTab : '')),
+      sundaySlotCount: sundayParsed ? sundayParsed.slots.length : 0,
+      sundayRestCount: sunRestCount,
       configured: true,
       baseDate: cfg.baseDate,
-      chartTenTab: cfg.chartTenTab || (chartDoc ? chartDoc.tenTab : ''),
+      chartTenTab: cfg.chartTenTab || (weekdayChart ? weekdayChart.tenTab : ''),
+      sundayChartTenTab: sundaySetting,
+      resolvedSundayChartTenTab: sundayChart ? sundayChart.tenTab : '',
       pattern: cfg.pattern.map(normalizeRosterSlotLabel),
       vehicles: cfg.vehicles,
-      slotMeta: parsed.meta,
+      slotMeta: weekdayParsed.meta,
       dayOverrides: (cfg.overrides && Array.isArray(cfg.overrides[dateISO])) ? cfg.overrides[dateISO] : [],
-      roster: computeXepNotByDate(cfg, dateISO, parsed.meta)
+      roster: roster
     });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
@@ -2419,6 +2515,7 @@ app.get('/api/admin/xep-not-tong-hop', verifyAdmin, async function(req, res) {
         maTuyen: ma,
         baseDate: cfg.baseDate || '',
         chartTenTab: cfg.chartTenTab || '',
+        sundayChartTenTab: cfg.sundayChartTenTab || '',
         count: Array.isArray(cfg.pattern) ? cfg.pattern.length : 0,
         overrideDays: cfg.overrides ? Object.keys(cfg.overrides).filter(function(d) { return Array.isArray(cfg.overrides[d]) && cfg.overrides[d].length > 0; }).length : 0
       };
@@ -2429,12 +2526,15 @@ app.get('/api/admin/xep-not-tong-hop', verifyAdmin, async function(req, res) {
   }
 });
 
-// 3. Admin: Luu cau hinh xep not goc cho tuyen (khoa chat theo bieu do + khong trung)
+// 3. Admin: Luu cau hinh xep not goc cho tuyen (khoa chat theo bieu do ngay thuong + tuy chon bieu do CN)
 app.post('/api/admin/luu-xep-not', verifyAdmin, async function(req, res) {
   try {
     var maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
     var baseDate = parseDateToISO(req.body.baseDate || getVietnamTodayISO());
     var chartTenTab = String(req.body.chartTenTab || '').trim();
+    var sundayChartTenTab = (req.body.sundayChartTenTab !== undefined && req.body.sundayChartTenTab !== null)
+      ? String(req.body.sundayChartTenTab).trim()
+      : '';
     var pattern = Array.isArray(req.body.pattern) ? req.body.pattern.map(normalizeRosterSlotLabel) : [];
     var vehicles = Array.isArray(req.body.vehicles) ? req.body.vehicles.map(function(x) { return String(x || '').trim(); }) : [];
 
@@ -2505,6 +2605,7 @@ app.post('/api/admin/luu-xep-not', verifyAdmin, async function(req, res) {
     raw.xepNotList[maTuyen] = {
       baseDate: baseDate,
       chartTenTab: chartTenTab,
+      sundayChartTenTab: sundayChartTenTab,
       pattern: pattern,
       vehicles: vehicles,
       overrides: oldOverrides
@@ -2515,21 +2616,28 @@ app.post('/api/admin/luu-xep-not', verifyAdmin, async function(req, res) {
     await doc.save();
     clearCache();
 
+    var sunChart = findSundayChartForRoster(raw.bieuDoList, maTuyen, sundayChartTenTab);
+    var sunParsed = sunChart ? parseChartSlotsFromRawData(sunChart.rawData) : null;
+    var sunMsg = (sunParsed && sunParsed.slots.length > 0)
+      ? (' | Lịch CN: ' + sunParsed.slots.length + ' nốt (nốt dư tự Nghỉ tuần)')
+      : '';
+
     return res.json({
       ok: true,
       success: true,
       tuyen: maTuyen,
       baseDate: baseDate,
       chartTenTab: chartTenTab,
+      sundayChartTenTab: sundayChartTenTab,
       count: pattern.length,
-      message: 'Đã lưu xếp nốt tuyến ' + maTuyen + ' (' + activeCount + ' nốt chạy + ' + (pattern.length - activeCount) + ' nghỉ/trực)!'
+      message: 'Đã lưu xếp nốt tuyến ' + maTuyen + ' (' + activeCount + ' nốt + ' + (pattern.length - activeCount) + ' nghỉ/trực)' + sunMsg + '!'
     });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 4. Admin: Doi not nong cho 1 ngay
+// 4. Admin: Doi not nong cho 1 ngay (neo theo slotIndex de khong lech voi Nghi tuan / Nghi trung ten)
 app.post('/api/admin/doi-not-nong', verifyAdmin, async function(req, res) {
   try {
     var maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
