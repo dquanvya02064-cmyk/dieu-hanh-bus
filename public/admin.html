@@ -5373,7 +5373,7 @@
       var pattern = rowsState.map(function(rw) { return normalizeSlotLabel(rw.slot); });
       var vehicles = rowsState.map(function(rw) { return String(rw.vehicle || '').trim(); });
       if (pattern.length === 0) { notify('Khung xếp nốt đang trống!', 'error'); return; }
-      if (pattern.some(function(s) { return !s; })) { notify('Còn dòng chưa chọn vị trí (Nốt / Nghỉ / Trực)!', 'error'); return; }
+/* ALLOW_EMPTY_POS */
       if (vehicles.some(function(v) { return !v; })) { notify('Còn dòng chưa chọn biển số xe!', 'error'); return; }
 
       notify('Đang lưu...', 'warn');

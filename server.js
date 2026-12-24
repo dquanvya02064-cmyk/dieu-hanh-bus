@@ -2661,7 +2661,7 @@ app.post('/api/admin/luu-xep-not', verifyAdmin, async function(req, res) {
       return res.status(400).json({ success: false, error: 'Số dòng vị trí phải bằng số biển số xe đã chọn' });
     }
     if (pattern.some(function(s) { return !s; }) || vehicles.some(function(v) { return !v; })) {
-      return res.status(400).json({ success: false, error: 'Còn dòng chưa chọn vị trí hoặc chưa chọn biển số xe' });
+/* ALLOW_EMPTY_POS */
     }
 
     var seenVeh = {};
