@@ -5050,6 +5050,12 @@
         rowsState[idx] = tmp;
         renderRows();
       }, idx === rowsState.length - 1));
+      var btnDel = mkBtn('✕', 'Xóa dòng này', function() {
+        rowsState.splice(idx, 1);
+        renderRows();
+      }, rowsState.length <= 1);
+      btnDel.style.color = '#d32f2f';
+      tdAct.appendChild(btnDel);
 
       tr.appendChild(tdIdx);
       tr.appendChild(tdSlot);
