@@ -403,7 +403,7 @@ mongoose.connect(MONGO_URI)
     if (doc && doc.data) {
       const cleanedData = await cleanAndSyncData(doc.data);
       delete cleanedData._isDataChanged;
-      await BusModel.findOneAndUpdate({ key: 'main_data' }, { key: 'main_data', data: cleanedData }, { upsert: true });
+      _rosterMainDataCache.raw = null; await BusModel.findOneAndUpdate({ key: 'main_data' }, { key: 'main_data', data: cleanedData }, { upsert: true });
       cachedData = cleanedData;
       console.log('>>> Đã tự động làm sạch và đồng bộ dữ liệu thành công!');
     }
@@ -474,8 +474,7 @@ function queueMongoPersist(data) {
       const snapshot = pendingMongoData;
       pendingMongoData = null;
       try {
-        await BusModel.updateOne(
-          { key: 'main_data' },
+        _rosterMainDataCache.raw = null; await BusModel.updateOne({ key: 'main_data' },
           { $set: { key: 'main_data', data: snapshot } },
           { upsert: true }
         );
@@ -2567,14 +2566,28 @@ function checkRosterXnScope(req, raw, maTuyen) {
 }
 
 // 1. Public: Tra cuu xep not theo tuyen & ngay (ho tro tu dong lich Chu nhat -> Nghi tuan)
+// Cache nhe trong RAM 30s cho tra cuu xep not de tranh keo main_data lien tuc tu MongoDB
+var _rosterMainDataCache = { ts: 0, raw: null };
+async function getCachedMainDataForRoster() {
+  var now = Date.now();
+  if (_rosterMainDataCache.raw && (now - _rosterMainDataCache.ts < 30000)) {
+    return _rosterMainDataCache.raw;
+  }
+  var doc = await BusModel.findOne(
+    { key: 'main_data' },
+    { 'data.xepNotList': 1, 'data.bieuDoList': 1 }
+  ).lean();
+  var raw = (doc && doc.data) ? doc.data : {};
+  _rosterMainDataCache = { ts: now, raw: raw };
+  return raw;
+}
 app.get('/api/xep-not', async function(req, res) {
   try {
     var qTuyen = normRouteCodeForRoster(req.query.tuyen || req.query.maTuyen || '');
     var dateISO = parseDateToISO(req.query.date || getVietnamTodayISO());
     if (!qTuyen) return res.status(400).json({ success: false, error: 'Thiếu mã tuyến' });
 
-    var doc = await BusModel.findOne({ key: 'main_data' }).lean();
-    var raw = (doc && doc.data) ? doc.data : {};
+    var raw = await getCachedMainDataForRoster();
     var list = (raw.xepNotList && typeof raw.xepNotList === 'object') ? raw.xepNotList : {};
     var key = resolveRosterKey(list, qTuyen);
     var cfg = key ? list[key] : null;
