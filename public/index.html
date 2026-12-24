@@ -3055,12 +3055,22 @@
   function normBks(s) {
     return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   }
+  function shortSlot(slot) {
+    var s = String(slot || '').trim();
+    var m = s.match(/n[ốo]ts*(d+)/i);
+    if (m) return m[1];
+    if (/ngh[iỉ]/i.test(s)) return 'Nghỉ';
+    if (/tr[uự]c/i.test(s)) return 'Trực';
+    return s || '—';
+  }
   function getRoster(maTuyen) {
-    var key = maTuyen + '|' + todayVN();
+    var clean = String(maTuyen || '').trim().toUpperCase();
+    if (!clean) return Promise.resolve({ configured: false });
+    var key = clean + '|' + todayVN();
     if (cache[key]) return Promise.resolve(cache[key]);
     if (inflight[key]) return inflight[key];
     var base = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
-    var p = fetch(base + '/api/xep-not?tuyen=' + encodeURIComponent(maTuyen) + '&date=' + encodeURIComponent(todayVN()))
+    var p = fetch(base + '/api/xep-not?tuyen=' + encodeURIComponent(clean) + '&date=' + encodeURIComponent(todayVN()))
       .then(function(r) { return r.json(); })
       .then(function(d) { cache[key] = d || { configured: false }; delete inflight[key]; return cache[key]; })
       .catch(function() { delete inflight[key]; return { configured: false }; });
@@ -3068,38 +3078,95 @@
     return p;
   }
 
-  function scan() {
+  function scanTable() {
+    var tables = document.querySelectorAll('table');
+    for (var i = 0; i < tables.length; i++) {
+      var tbl = tables[i];
+      var ths = tbl.querySelectorAll('thead th');
+      if (!ths.length) continue;
+      var bksIdx = -1, tuyenIdx = -1, hasNot = false;
+      for (var c = 0; c < ths.length; c++) {
+        var t = (ths[c].textContent || '').trim().toLowerCase();
+        if (t.indexOf('biển kiểm soát') !== -1 || t === 'bks') bksIdx = c;
+        if (t === 'tuyến') tuyenIdx = c;
+        if (t === 'nốt') hasNot = true;
+      }
+      if (bksIdx === -1 || tuyenIdx === -1) continue;
+
+      if (!hasNot) {
+        var thNot = document.createElement('th');
+        thNot.textContent = 'Nốt';
+        thNot.style.textAlign = 'center';
+        ths[tuyenIdx].insertAdjacentElement('afterend', thNot);
+      }
+
+      var rows = tbl.querySelectorAll('tbody tr');
+      for (var r = 0; r < rows.length; r++) {
+        var tr = rows[r];
+        if (tr.dataset.xnRow === '1') continue;
+        var tds = tr.querySelectorAll('td');
+        if (tds.length <= Math.max(bksIdx, tuyenIdx)) continue;
+        tr.dataset.xnRow = '1';
+
+        var bks = (tds[bksIdx].textContent || '').trim();
+        var maTuyen = (tds[tuyenIdx].textContent || '').trim().split(/[s.]/)[0];
+
+        var tdNot = document.createElement('td');
+        tdNot.style.cssText = 'text-align:center;font-weight:700;color:#1E3A8A;white-space:nowrap;';
+        tdNot.textContent = '—';
+        tds[tuyenIdx].insertAdjacentElement('afterend', tdNot);
+
+        (function(cell, route, veh) {
+          getRoster(route).then(function(d) {
+            if (!d || !d.configured || !Array.isArray(d.roster)) return;
+            var k = normBks(veh);
+            var f = d.roster.find(function(x) { return normBks(x.vehicle) === k; });
+            if (f) cell.textContent = shortSlot(f.slot);
+          });
+        })(tdNot, maTuyen, bks);
+      }
+    }
+  }
+
+  function scanCards() {
     var btns = document.querySelectorAll('button');
     for (var i = 0; i < btns.length; i++) {
       var btn = btns[i];
       if (btn.dataset.xnInjected === '1') continue;
       var m = (btn.textContent || '').match(/Xems+bi[ểe]us+đ[ồo]s+Tuy[ếe]ns+([A-Z0-9]+)/i);
-      if (!m || !btn.parentElement) continue;
-      var mb = (btn.parentElement.textContent || '').match(/(d{2}[A-Z]-?d{3}.?d{2})/i);
-      if (!mb) continue;
+      if (!m) continue;
+
+      var container = btn.parentElement;
+      var mb = null;
+      for (var up = 0; up < 5 && container; up++) {
+        mb = (container.textContent || '').match(/(d{2}[A-Z]-?d{3}.?d{2})/i);
+        if (mb) break;
+        container = container.parentElement;
+      }
+      if (!mb || !container) continue;
       btn.dataset.xnInjected = '1';
 
-      (function(targetBtn, maTuyen, bks) {
-        getRoster(maTuyen.toUpperCase()).then(function(d) {
+      (function(targetBtn, card, maTuyen, bks) {
+        getRoster(maTuyen).then(function(d) {
           if (!d || !d.configured || !Array.isArray(d.roster)) return;
-          var keyVeh = normBks(bks);
-          var found = d.roster.find(function(x) { return normBks(x.vehicle) === keyVeh; });
-          if (!found || !targetBtn.parentElement) return;
-          if (targetBtn.parentElement.querySelector('.xn-card-badge')) return;
-          var slot = String(found.slot || '').trim();
-          var text = found.timeRange ? (slot + ': ' + found.timeRange) : slot;
+          var k = normBks(bks);
+          var f = d.roster.find(function(x) { return normBks(x.vehicle) === k; });
+          if (!f || card.querySelector('.xn-card-badge')) return;
+          var slot = String(f.slot || '').trim();
+          var text = f.timeRange ? (slot + ': ' + f.timeRange) : slot;
           var div = document.createElement('div');
           div.className = 'xn-card-badge';
           div.style.cssText = 'margin:6px 0;padding:5px 10px;border-radius:6px;background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;font-size:13px;font-weight:700;';
           div.textContent = text;
           targetBtn.parentElement.insertBefore(div, targetBtn);
         });
-      })(btn, m[1], mb[1]);
+      })(btn, container, m[1], mb[1]);
     }
   }
 
+  function scanAll() { scanTable(); scanCards(); }
   var t = null;
-  function schedule() { if (t) clearTimeout(t); t = setTimeout(scan, 100); }
+  function schedule() { if (t) clearTimeout(t); t = setTimeout(scanAll, 120); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule);
   else schedule();
   if (typeof MutationObserver !== 'undefined') {
