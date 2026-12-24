@@ -2681,7 +2681,7 @@ app.post('/api/admin/luu-xep-not', verifyAdmin, async function(req, res) {
     var seenVeh = {};
     for (var vi = 0; vi < vehicles.length; vi++) {
       var vk = vehicles[vi].toUpperCase();
-      if (seenVeh[vk]) return res.status(400).json({ success: false, error: 'Biển số bị chọn trùng trong vòng: ' + vehicles[vi] });
+      if (vk && seenVeh[vk]) return res.status(400).json({ success: false, error: 'Biển số bị chọn trùng trong vòng: ' + vehicles[vi] });
       seenVeh[vk] = true;
     }
 
