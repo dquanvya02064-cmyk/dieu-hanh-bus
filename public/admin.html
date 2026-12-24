@@ -1555,7 +1555,7 @@
         'sec-lichhen': ['appointments.view', 'appointments.apply', 'appointments.cancel'],
         'sec-users': ['users.view', 'users.create', 'users.permissions', 'users.status', 'users.password', 'users.delete']
       };
-      const allowed = (allowedSections[sectionId] || []).some(coQuyenAdmin);
+      const allowed = sectionId === 'sec-bando' || (allowedSections[sectionId] || []).some(coQuyenAdmin);
       if (!allowed) return;
 
       $('.content-section').removeClass('active');
@@ -3996,7 +3996,7 @@
         'sec-lichhen': ['appointments.view', 'appointments.apply', 'appointments.cancel'],
         'sec-users': ['users.view', 'users.create', 'users.permissions', 'users.status', 'users.password', 'users.delete']
       };
-      const allowed = (allowedSections[sectionId] || []).some(coQuyenAdmin);
+      const allowed = sectionId === 'sec-bando' || (allowedSections[sectionId] || []).some(coQuyenAdmin);
       if (!allowed) return;
 
       $('.content-section').removeClass('active');
