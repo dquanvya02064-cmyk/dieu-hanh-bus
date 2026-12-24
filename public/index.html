@@ -2550,5 +2550,498 @@
 })();
 </script>
 
+<script>
+(function gselRuntime() {
+  /* GLOBAL_SEARCHABLE_SELECT_V1 */
+  if (window.__gselInstalled) return;
+  window.__gselInstalled = true;
+
+  var css = [
+    '.gsel-popover{position:fixed;z-index:2147483000;background:#fff;border:1px solid #94A3B8;border-radius:8px;box-shadow:0 12px 30px rgba(15,23,42,.22);display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;font-family:inherit;font-size:13px;color:#0F172A;}',
+    '.gsel-popover *{box-sizing:border-box;}',
+    '.gsel-search-wrap{display:flex;align-items:center;gap:6px;padding:7px 8px;border-bottom:1px solid #E2E8F0;background:#F8FAFC;flex:0 0 auto;}',
+    '.gsel-search-icon{flex:0 0 auto;color:#64748B;display:flex;align-items:center;}',
+    '.gsel-search-input{flex:1 1 auto;min-width:0;width:100%;height:30px;padding:4px 8px;border:1px solid #CBD5E1;border-radius:6px;font-size:13px;color:#0F172A;background:#fff;outline:none;line-height:1.3;}',
+    '.gsel-search-input:focus{border-color:#0284C7;box-shadow:0 0 0 2px rgba(2,132,199,.18);}',
+    '.gsel-clear-btn{flex:0 0 auto;border:none;background:transparent;color:#64748B;cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;border-radius:4px;display:none;}',
+    '.gsel-clear-btn:hover{background:#E2E8F0;color:#0F172A;}',
+    '.gsel-count{padding:3px 10px;font-size:11px;color:#64748B;background:#F8FAFC;border-bottom:1px solid #F1F5F9;flex:0 0 auto;display:none;}',
+    '.gsel-list{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0;margin:0;min-height:40px;}',
+    '.gsel-group{padding:6px 10px 3px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.03em;background:#F8FAFC;border-top:1px solid #F1F5F9;}',
+    '.gsel-group:first-child{border-top:none;}',
+    '.gsel-item{padding:7px 10px;cursor:pointer;white-space:normal;word-break:break-word;line-height:1.35;user-select:none;}',
+    '.gsel-item:hover,.gsel-item.gsel-active{background:#E0F2FE;color:#0C4A6E;}',
+    '.gsel-item.gsel-selected{background:#0284C7;color:#fff;font-weight:600;}',
+    '.gsel-item.gsel-selected.gsel-active{background:#0369A1;color:#fff;}',
+    '.gsel-item.gsel-disabled{color:#94A3B8;cursor:not-allowed;background:#fff;}',
+    '.gsel-item.gsel-disabled:hover{background:#fff;color:#94A3B8;}',
+    '.gsel-empty{padding:14px 10px;text-align:center;color:#64748B;font-size:12.5px;}',
+    'select:not([multiple]):not([data-no-search]):not(:disabled){cursor:pointer;}'
+  ].join('\n');
+
+  var styleEl = document.createElement('style');
+  styleEl.id = 'gsel-styles';
+  styleEl.textContent = css;
+  (document.head || document.documentElement).appendChild(styleEl);
+
+  function normText(s) {
+    var t = String(s == null ? '' : s);
+    if (t.normalize) t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return t.replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+  }
+
+  function compactText(s) {
+    return normText(s).replace(/[^a-z0-9]/g, '');
+  }
+
+  function matchesQuery(optText, optValue, qNorm, qTokens, qCompact) {
+    if (!qNorm) return true;
+    var hay = normText(optText + ' ' + optValue);
+    var hayCompact = compactText(optText + ' ' + optValue);
+    var allTokens = true;
+    for (var i = 0; i < qTokens.length; i++) {
+      var tk = qTokens[i];
+      var tkCompact = tk.replace(/[^a-z0-9]/g, '');
+      if (hay.indexOf(tk) === -1 && (!tkCompact || hayCompact.indexOf(tkCompact) === -1)) {
+        allTokens = false;
+        break;
+      }
+    }
+    if (allTokens) return true;
+    if (qCompact && hayCompact.indexOf(qCompact) !== -1) return true;
+    return false;
+  }
+
+  var activeSelect = null;
+  var popover = null;
+  var searchInput = null;
+  var clearBtn = null;
+  var countEl = null;
+  var listEl = null;
+  var activeItemIdx = -1;
+  var visibleItems = [];
+  var selectObserver = null;
+  var ignoreNextMouseUntil = 0;
+  var skipNextClickFor = null;
+  var touchState = null;
+
+  function isEnhanceable(el) {
+    if (!el || el.tagName !== 'SELECT') return false;
+    if (el.multiple) return false;
+    if ((el.size || 1) > 1) return false;
+    if (el.hasAttribute('data-no-search')) return false;
+    if (el.disabled) return false;
+    return true;
+  }
+
+  function ensurePopover() {
+    if (popover) return;
+    popover = document.createElement('div');
+    popover.className = 'gsel-popover';
+    popover.setAttribute('role', 'listbox');
+    popover.style.display = 'none';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'gsel-search-wrap';
+
+    var icon = document.createElement('span');
+    icon.className = 'gsel-search-icon';
+    icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+
+    searchInput = document.createElement('input');
+    searchInput.type = 'text';
+    searchInput.className = 'gsel-search-input';
+    searchInput.placeholder = 'Gõ để tìm...';
+    searchInput.setAttribute('autocomplete', 'off');
+    searchInput.setAttribute('autocorrect', 'off');
+    searchInput.setAttribute('autocapitalize', 'off');
+    searchInput.setAttribute('spellcheck', 'false');
+
+    clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'gsel-clear-btn';
+    clearBtn.title = 'Xóa từ khóa';
+    clearBtn.textContent = '×';
+
+    wrap.appendChild(icon);
+    wrap.appendChild(searchInput);
+    wrap.appendChild(clearBtn);
+
+    countEl = document.createElement('div');
+    countEl.className = 'gsel-count';
+
+    listEl = document.createElement('div');
+    listEl.className = 'gsel-list';
+
+    popover.appendChild(wrap);
+    popover.appendChild(countEl);
+    popover.appendChild(listEl);
+    document.body.appendChild(popover);
+
+    searchInput.addEventListener('input', function() {
+      clearBtn.style.display = searchInput.value ? 'inline-block' : 'none';
+      renderOptions(true);
+      positionPopover();
+    });
+
+    searchInput.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        moveActive(1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        moveActive(-1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeItemIdx >= 0 && visibleItems[activeItemIdx]) {
+          selectOptionByIndex(visibleItems[activeItemIdx].optIndex);
+        } else if (visibleItems.length > 0) {
+          selectOptionByIndex(visibleItems[0].optIndex);
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        var prev = activeSelect;
+        closePopover();
+        if (prev && prev.focus) prev.focus({ preventScroll: true });
+      } else if (e.key === 'Tab') {
+        closePopover();
+      }
+    });
+
+    clearBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      searchInput.value = '';
+      clearBtn.style.display = 'none';
+      renderOptions(false);
+      positionPopover();
+      searchInput.focus();
+    });
+
+    // Giữ focus trong ô tìm kiếm kể cả khi select nằm trong modal Bootstrap
+    document.addEventListener('focusin', function(e) {
+      if (popover && popover.style.display !== 'none' && popover.contains(e.target)) {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+  }
+
+  function moveActive(delta) {
+    if (!visibleItems.length) return;
+    if (activeItemIdx >= 0 && visibleItems[activeItemIdx]) {
+      visibleItems[activeItemIdx].el.classList.remove('gsel-active');
+    }
+    if (activeItemIdx === -1) {
+      activeItemIdx = delta > 0 ? 0 : visibleItems.length - 1;
+    } else {
+      activeItemIdx = (activeItemIdx + delta + visibleItems.length) % visibleItems.length;
+    }
+    var cur = visibleItems[activeItemIdx];
+    cur.el.classList.add('gsel-active');
+    if (cur.el.scrollIntoView) cur.el.scrollIntoView({ block: 'nearest' });
+  }
+
+  function positionPopover() {
+    if (!activeSelect || !popover || popover.style.display === 'none') return;
+    if (!document.body.contains(activeSelect)) {
+      closePopover();
+      return;
+    }
+    var rect = activeSelect.getBoundingClientRect();
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.visualViewport ? window.visualViewport.height : (window.innerHeight || document.documentElement.clientHeight);
+    var vOffsetTop = window.visualViewport ? window.visualViewport.offsetTop : 0;
+
+    if (rect.width === 0 && rect.height === 0) {
+      closePopover();
+      return;
+    }
+    if (rect.bottom < vOffsetTop || rect.top > vOffsetTop + vh) {
+      closePopover();
+      return;
+    }
+
+    var popW = Math.min(Math.max(rect.width, 230), vw - 16);
+    var left = Math.max(8, Math.min(rect.left, vw - popW - 8));
+    popover.style.width = popW + 'px';
+    popover.style.left = left + 'px';
+
+    var chromeH = 48 + (countEl.style.display !== 'none' ? 22 : 0);
+    var spaceBelow = (vOffsetTop + vh) - rect.bottom - 10;
+    var spaceAbove = rect.top - vOffsetTop - 10;
+
+    if (spaceBelow >= 200 || spaceBelow >= spaceAbove) {
+      var maxListH = Math.max(90, Math.min(300, spaceBelow - chromeH));
+      popover.style.top = (rect.bottom + 3) + 'px';
+      popover.style.bottom = 'auto';
+      listEl.style.maxHeight = maxListH + 'px';
+    } else {
+      var maxListHUp = Math.max(90, Math.min(300, spaceAbove - chromeH));
+      var fullWinH = window.innerHeight || document.documentElement.clientHeight;
+      popover.style.top = 'auto';
+      popover.style.bottom = Math.max(8, fullWinH - rect.top + 3) + 'px';
+      listEl.style.maxHeight = maxListHUp + 'px';
+    }
+  }
+
+  function selectOptionByIndex(optIndex) {
+    var sel = activeSelect;
+    if (!sel) {
+      closePopover();
+      return;
+    }
+    var changed = (sel.selectedIndex !== optIndex);
+    if (changed) sel.selectedIndex = optIndex;
+    closePopover();
+    if (sel.focus) sel.focus({ preventScroll: true });
+    if (changed) {
+      sel.dispatchEvent(new Event('input', { bubbles: true }));
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  function renderOptions(resetActiveToFirst) {
+    if (!activeSelect || !listEl) return;
+    listEl.innerHTML = '';
+    visibleItems = [];
+    activeItemIdx = -1;
+
+    var rawQ = searchInput ? searchInput.value : '';
+    var qNorm = normText(rawQ);
+    var qTokens = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
+    var qCompact = compactText(rawQ);
+
+    var opts = activeSelect.options;
+    var totalOpts = opts.length;
+    var curIdx = activeSelect.selectedIndex;
+    var shownOpts = 0;
+    var lastGroupNode = null;
+
+    for (var i = 0; i < totalOpts; i++) {
+      var opt = opts[i];
+      if (opt.hidden) continue;
+      var txt = String(opt.textContent || opt.label || '');
+      var val = String(opt.value || '');
+      var searchVal = val.indexOf('__') === 0 ? '' : val;
+
+      if (!matchesQuery(txt, searchVal, qNorm, qTokens, qCompact)) continue;
+
+      var parent = opt.parentElement;
+      if (parent && parent.tagName === 'OPTGROUP') {
+        if (parent !== lastGroupNode) {
+          lastGroupNode = parent;
+          var grp = document.createElement('div');
+          grp.className = 'gsel-group';
+          grp.textContent = parent.label || '';
+          listEl.appendChild(grp);
+        }
+      } else {
+        lastGroupNode = null;
+      }
+
+      shownOpts++;
+      var isDis = !!opt.disabled || (parent && parent.tagName === 'OPTGROUP' && !!parent.disabled);
+      var isSel = (i === curIdx);
+
+      var item = document.createElement('div');
+      item.className = 'gsel-item' + (isSel ? ' gsel-selected' : '') + (isDis ? ' gsel-disabled' : '');
+      item.textContent = txt.trim() || '(Trống)';
+      item.setAttribute('role', 'option');
+      if (isSel) item.setAttribute('aria-selected', 'true');
+
+      if (!isDis) {
+        (function(optIndex, node) {
+          var vIdx = visibleItems.length;
+          visibleItems.push({ optIndex: optIndex, el: node });
+          if (!resetActiveToFirst && isSel) activeItemIdx = vIdx;
+          node.addEventListener('mousedown', function(ev) {
+            ev.preventDefault();
+          });
+          node.addEventListener('click', function(ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            selectOptionByIndex(optIndex);
+          });
+        })(i, item);
+      }
+
+      listEl.appendChild(item);
+    }
+
+    if (qNorm && totalOpts > 0) {
+      countEl.style.display = 'block';
+      countEl.textContent = 'Tìm thấy ' + shownOpts + ' / ' + totalOpts + ' mục';
+    } else {
+      countEl.style.display = 'none';
+    }
+
+    if (shownOpts === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'gsel-empty';
+      empty.textContent = totalOpts === 0 ? 'Không có dữ liệu' : 'Không tìm thấy "' + rawQ.trim() + '"';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    if (resetActiveToFirst && visibleItems.length > 0) {
+      activeItemIdx = 0;
+    }
+    if (activeItemIdx >= 0 && visibleItems[activeItemIdx]) {
+      visibleItems[activeItemIdx].el.classList.add('gsel-active');
+      if (!resetActiveToFirst && visibleItems[activeItemIdx].el.scrollIntoView) {
+        visibleItems[activeItemIdx].el.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }
+
+  function closePopover() {
+    if (selectObserver) {
+      selectObserver.disconnect();
+      selectObserver = null;
+    }
+    activeSelect = null;
+    visibleItems = [];
+    activeItemIdx = -1;
+    if (popover) popover.style.display = 'none';
+  }
+
+  function openPopover(sel, focusSearch) {
+    if (!isEnhanceable(sel)) return;
+    ensurePopover();
+    if (activeSelect === sel && popover.style.display !== 'none') {
+      closePopover();
+      return;
+    }
+    closePopover();
+    activeSelect = sel;
+    searchInput.value = '';
+    clearBtn.style.display = 'none';
+    popover.style.display = 'flex';
+    renderOptions(false);
+    positionPopover();
+
+    if (typeof MutationObserver !== 'undefined') {
+      selectObserver = new MutationObserver(function() {
+        if (activeSelect === sel) {
+          if (sel.disabled || !document.body.contains(sel)) {
+            closePopover();
+          } else {
+            renderOptions(false);
+            positionPopover();
+          }
+        }
+      });
+      selectObserver.observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
+    }
+
+    if (focusSearch !== false) {
+      setTimeout(function() {
+        if (activeSelect === sel && searchInput) {
+          searchInput.focus({ preventScroll: true });
+        }
+      }, 0);
+    }
+  }
+
+  document.addEventListener('mousedown', function(e) {
+    if (popover && popover.style.display !== 'none' && popover.contains(e.target)) {
+      return;
+    }
+    var sel = e.target && e.target.closest ? e.target.closest('select') : null;
+    if (sel && isEnhanceable(sel)) {
+      if (Date.now() < ignoreNextMouseUntil) {
+        e.preventDefault();
+        return;
+      }
+      if (e.button !== 0) return;
+      e.preventDefault();
+      skipNextClickFor = sel;
+      setTimeout(function() {
+        if (skipNextClickFor === sel) skipNextClickFor = null;
+      }, 450);
+      openPopover(sel, true);
+      return;
+    }
+    if (popover && popover.style.display !== 'none') {
+      closePopover();
+    }
+  }, true);
+
+  document.addEventListener('touchstart', function(e) {
+    if (popover && popover.style.display !== 'none' && popover.contains(e.target)) {
+      touchState = null;
+      return;
+    }
+    var sel = e.target && e.target.closest ? e.target.closest('select') : null;
+    if (sel && isEnhanceable(sel) && e.touches && e.touches.length === 1) {
+      touchState = { el: sel, x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false };
+    } else {
+      touchState = null;
+    }
+  }, true);
+
+  document.addEventListener('touchmove', function(e) {
+    if (!touchState || !e.touches || e.touches.length !== 1) return;
+    if (Math.abs(e.touches[0].clientX - touchState.x) > 8 || Math.abs(e.touches[0].clientY - touchState.y) > 8) {
+      touchState.moved = true;
+    }
+  }, true);
+
+  document.addEventListener('touchend', function(e) {
+    if (!touchState) return;
+    var st = touchState;
+    touchState = null;
+    if (st.moved) return;
+    var sel = e.target && e.target.closest ? e.target.closest('select') : null;
+    if (sel === st.el && isEnhanceable(sel)) {
+      if (e.cancelable) e.preventDefault();
+      ignoreNextMouseUntil = Date.now() + 600;
+      openPopover(sel, false);
+    }
+  }, true);
+
+  document.addEventListener('click', function(e) {
+    if (popover && popover.style.display !== 'none' && popover.contains(e.target)) {
+      return;
+    }
+    var sel = e.target && e.target.closest ? e.target.closest('select') : null;
+    if (sel && isEnhanceable(sel)) {
+      if (Date.now() < ignoreNextMouseUntil) {
+        e.preventDefault();
+        return;
+      }
+      if (skipNextClickFor === sel) {
+        skipNextClickFor = null;
+        e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+      openPopover(sel, true);
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(e) {
+    var sel = e.target;
+    if (!sel || sel.tagName !== 'SELECT' || !isEnhanceable(sel)) return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || (e.altKey && e.key === 'ArrowDown')) {
+      e.preventDefault();
+      if (activeSelect !== sel) openPopover(sel, true);
+    }
+  }, true);
+
+  window.addEventListener('scroll', function(e) {
+    if (!popover || popover.style.display === 'none') return;
+    if (e.target && popover.contains(e.target)) return;
+    positionPopover();
+  }, true);
+  window.addEventListener('resize', positionPopover);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', positionPopover);
+    window.visualViewport.addEventListener('scroll', positionPopover);
+  }
+})();
+</script>
 </body>
 </html>
