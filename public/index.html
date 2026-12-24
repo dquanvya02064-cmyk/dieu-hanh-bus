@@ -643,6 +643,8 @@
 
 
 
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
 
@@ -1201,6 +1203,9 @@
               <div style="margin-top: 10px; border-top: 1px dashed #E1E4E8; padding-top: 8px; text-align: right;">
                 <button onclick="chuyenNhanhSangBieuDo('${String(xe.xn || '').replace(/'/g, "\\'")}', '${String(xe.tenTuyen || '').replace(/'/g, "\\'")}', '${xe.maTuyen}')" style="background: #27AE60; color: #FFF; border: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; width: 100%;">
                   <i class="fa fa-calendar"></i> Xem biểu đồ Tuyến ${xe.maTuyen}
+                </button>
+                <button onclick="openIdxRouteMap('${xe.maTuyen}')" style="background: #2980B9; color: #FFF; border: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 6px;">
+                  <i class="fa fa-map-o"></i> Xem bản đồ Tuyến ${xe.maTuyen}
                 </button>
               </div>` : ''}
             </div>
@@ -3172,6 +3177,99 @@
   if (typeof MutationObserver !== 'undefined') {
     new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
   }
+})();
+</script>
+
+<div id="rmIdxModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:99999;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;">
+  <div style="background:#fff;border-radius:10px;width:100%;max-width:780px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,0.28);">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#2980B9;color:#fff;">
+      <div style="font-weight:bold;font-size:15px;" id="rmIdxTitle">Bản đồ lộ trình</div>
+      <button type="button" onclick="closeIdxRouteMap()" style="background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:bold;">✕</button>
+    </div>
+    <div style="padding:10px 14px;border-bottom:1px solid #e5e7eb;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button type="button" id="rmIdxBtnDi" onclick="loadIdxRouteMapDir('di')" style="padding:6px 12px;border-radius:6px;border:1px solid #2980B9;background:#2980B9;color:#fff;font-weight:bold;cursor:pointer;">Chiều đi</button>
+      <button type="button" id="rmIdxBtnVe" onclick="loadIdxRouteMapDir('ve')" style="padding:6px 12px;border-radius:6px;border:1px solid #2980B9;background:#fff;color:#2980B9;font-weight:bold;cursor:pointer;">Chiều về</button>
+      <span id="rmIdxStatus" style="font-size:12px;color:#555;"></span>
+    </div>
+    <div id="rmIdxRouteText" style="padding:8px 14px;font-size:13px;color:#2c3e50;background:#f8fafc;border-bottom:1px solid #e5e7eb;line-height:1.45;"></div>
+    <div id="rmIdxMap" style="height:420px;width:100%;"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var _rmMap = null, _rmLine = null, _rmMarkers = [];
+  var _rmCurrentTuyen = '';
+
+  function initIdxMap() {
+    if (_rmMap) { setTimeout(function() { _rmMap.invalidateSize(); }, 120); return; }
+    _rmMap = L.map('rmIdxMap').setView([21.0285, 105.8342], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(_rmMap);
+  }
+
+  function clearIdxLayers() {
+    if (_rmLine) { _rmMap.removeLayer(_rmLine); _rmLine = null; }
+    _rmMarkers.forEach(function(m) { _rmMap.removeLayer(m); });
+    _rmMarkers = [];
+  }
+
+  window.openIdxRouteMap = function(maTuyen) {
+    _rmCurrentTuyen = String(maTuyen || '').trim();
+    if (!_rmCurrentTuyen) return;
+    document.getElementById('rmIdxTitle').textContent = 'Bản đồ lộ trình Tuyến ' + _rmCurrentTuyen;
+    var modal = document.getElementById('rmIdxModal');
+    modal.style.display = 'flex';
+    initIdxMap();
+    loadIdxRouteMapDir('di');
+  };
+
+  window.closeIdxRouteMap = function() {
+    document.getElementById('rmIdxModal').style.display = 'none';
+  };
+
+  window.loadIdxRouteMapDir = function(dir) {
+    var isDi = dir !== 've';
+    document.getElementById('rmIdxBtnDi').style.background = isDi ? '#2980B9' : '#fff';
+    document.getElementById('rmIdxBtnDi').style.color = isDi ? '#fff' : '#2980B9';
+    document.getElementById('rmIdxBtnVe').style.background = !isDi ? '#2980B9' : '#fff';
+    document.getElementById('rmIdxBtnVe').style.color = !isDi ? '#fff' : '#2980B9';
+
+    var statusEl = document.getElementById('rmIdxStatus');
+    var textEl = document.getElementById('rmIdxRouteText');
+    statusEl.textContent = 'Đang tải...';
+    textEl.textContent = '';
+
+    fetch('/api/route-map?tuyen=' + encodeURIComponent(_rmCurrentTuyen) + '&dir=' + (isDi ? 'di' : 've'))
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        initIdxMap();
+        clearIdxLayers();
+        if (!res.success || !res.data) {
+          statusEl.textContent = 'Chưa có lộ trình đã lưu cho chiều này.';
+          return;
+        }
+        var d = res.data;
+        textEl.textContent = d.routeText || '';
+        var poly = Array.isArray(d.polyline) ? d.polyline : [];
+        var wps = Array.isArray(d.waypoints) ? d.waypoints : [];
+        if (poly.length > 0) {
+          _rmLine = L.polyline(poly, { color: '#27ae60', weight: 5, opacity: 0.9 }).addTo(_rmMap);
+          _rmMap.fitBounds(L.latLngBounds(poly), { padding: [24, 24] });
+        }
+        wps.forEach(function(pt, idx) {
+          var m = L.marker([pt.lat, pt.lng]).addTo(_rmMap);
+          m.bindTooltip(idx === 0 ? 'Bắt đầu' : (idx === wps.length - 1 ? 'Kết thúc' : ('Điểm ' + (idx + 1))), { direction: 'top' });
+          _rmMarkers.push(m);
+        });
+        statusEl.textContent = 'Đã tải (' + (isDi ? 'Chiều đi' : 'Chiều về') + ').';
+      })
+      .catch(function() {
+        statusEl.textContent = 'Lỗi kết nối server.';
+      });
+  };
 })();
 </script>
 </body>
