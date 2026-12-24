@@ -2121,50 +2121,239 @@ app.post('/api/admin/xoa-xe-hang-loat', verifyAdmin, async (req, res) => {
 
 // --- XẾP NỐT CHẠY XE XOAY VÒNG ---
 function normRouteCodeForRoster(val) {
-  const s = String(val || '').trim().toUpperCase();
-  return s;
+  return String(val || '').trim().toUpperCase();
+}
+
+function extractRosterRoutePrefix(val) {
+  var s = String(val || '').trim().toUpperCase();
+  var m = s.match(/^([A-Z0-9]+)/);
+  return m ? m[1] : s;
+}
+
+function stripLeadingZeroCode(val) {
+  var s = String(val || '').trim().toUpperCase();
+  var m = s.match(/^0*(\d+)([A-Z]*)$/);
+  return m ? (m[1] + m[2]) : s;
 }
 
 function resolveRosterKey(xepNotList, rawVal) {
   if (!xepNotList || typeof xepNotList !== 'object') return null;
-  const full = normRouteCodeForRoster(rawVal);
+  var full = normRouteCodeForRoster(rawVal);
   if (full && xepNotList[full]) return full;
-  const m = full.match(/^([A-Za-z0-9]+)/);
-  if (m && xepNotList[m[1]]) return m[1];
-  return m ? m[1] : full;
+  var prefix = extractRosterRoutePrefix(full);
+  if (prefix && xepNotList[prefix]) return prefix;
+  var stripped = stripLeadingZeroCode(prefix);
+  var keys = Object.keys(xepNotList);
+  for (var i = 0; i < keys.length; i++) {
+    if (stripLeadingZeroCode(extractRosterRoutePrefix(keys[i])) === stripped) return keys[i];
+  }
+  return prefix || full;
 }
 
-function computeXepNotByDate(cfg, targetDateISO) {
+function isRestRosterLabel(label) {
+  return /ngh[iỉ]|ra\s*b[ảa]ng|d[uự]\s*ph[oò]ng|\bdp\b|\btr[uự]c\b|\boff\b/i.test(String(label || ''));
+}
+
+function normalizeRosterSlotLabel(label) {
+  var s = String(label || '').trim();
+  if (/\btr[uự]c\b/i.test(s)) return 'Trực';
+  if (/ngh[iỉ]|ra\s*b[ảa]ng|d[uự]\s*ph[oò]ng|\bdp\b|\boff\b/i.test(s)) return 'Nghỉ / Ra bảng';
+  var m = s.match(/^(?:n[ốo]t\s*)?(\d{1,3})$/i);
+  if (m) return 'Nốt ' + parseInt(m[1], 10);
+  return s;
+}
+
+function parseChartSlotsFromRawData(rawData) {
+  var rows = Array.isArray(rawData) ? rawData : [];
+  if (rows.length === 0) return { slots: [], meta: {}, source: 'empty' };
+
+  var slotCol = -1;
+  var luotCol = -1;
+  var headerRow = -1;
+  for (var r = 0; r < Math.min(rows.length, 15); r++) {
+    var row = rows[r];
+    if (!Array.isArray(row)) continue;
+    var bestCol = -1;
+    var bestPrio = 0;
+    for (var c = 0; c < Math.min(row.length, 4); c++) {
+      var cell = String(row[c] || '').trim().toUpperCase();
+      if (/^(N[ỐO]T|S[ỐO]\s*N[ỐO]T|N[ỐO]T\s*HO[ẠA]T\s*Đ[ỘO]NG)$/.test(cell)) {
+        bestCol = c; bestPrio = 2; break;
+      }
+      if (bestPrio < 1 && /^(STT|TT)$/.test(cell)) {
+        bestCol = c; bestPrio = 1;
+      }
+    }
+    if (bestCol !== -1) {
+      slotCol = bestCol;
+      headerRow = r;
+      for (var lc = slotCol + 1; lc < row.length; lc++) {
+        var lh = String(row[lc] || '').trim().toUpperCase();
+        if (/^(?:S[ỐO]\s*|T[ỔO]NG\s*)?L[ƯU][ỢO]T/.test(lh)) {
+          luotCol = lc;
+          break;
+        }
+      }
+      break;
+    }
+  }
+
+  function minsToHHMM(m) {
+    var hh = Math.floor(m / 60);
+    var mm = m % 60;
+    return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+
+  var slotOrder = [];
+  var meta = {};
+  if (headerRow !== -1) {
+    var currentKey = null;
+    for (var i = headerRow + 1; i < rows.length; i++) {
+      var rw = rows[i];
+      if (!Array.isArray(rw)) continue;
+      var firstText = String(rw[0] || '').trim();
+      var slotCell = String(rw[slotCol] || '').trim();
+      if (/^t[ổo]ng/i.test(firstText) || /^t[ổo]ng/i.test(slotCell)) break;
+
+      var mSlot = slotCell.match(/^(?:n[ốo]t\s*)?(\d{1,3})$/i);
+      if (mSlot) {
+        var num = parseInt(mSlot[1], 10);
+        currentKey = 'Nốt ' + num;
+        if (!meta[currentKey]) {
+          slotOrder.push(num);
+          meta[currentKey] = { minM: Infinity, maxM: -1, luot: '' };
+        }
+        if (luotCol !== -1) {
+          var lVal = String(rw[luotCol] || '').trim();
+          if (/^\d{1,3}$/.test(lVal)) meta[currentKey].luot = lVal;
+        }
+      }
+
+      if (currentKey && meta[currentKey]) {
+        for (var col = slotCol + 1; col < rw.length; col++) {
+          if (col === luotCol) continue;
+          var txt = String(rw[col] || '').trim();
+          if (!txt) continue;
+          var reTime = /\b(\d{1,2}):(\d{2})\b/g;
+          var tm;
+          while ((tm = reTime.exec(txt)) !== null) {
+            var hh = parseInt(tm[1], 10);
+            var mm = parseInt(tm[2], 10);
+            if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+              var total = hh * 60 + mm;
+              if (total < meta[currentKey].minM) meta[currentKey].minM = total;
+              if (total > meta[currentKey].maxM) meta[currentKey].maxM = total;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (slotOrder.length > 0) {
+    slotOrder.sort(function(a, b) { return a - b; });
+    var uniqueNums = [];
+    var seenN = {};
+    slotOrder.forEach(function(n) {
+      if (!seenN[n]) { seenN[n] = true; uniqueNums.push(n); }
+    });
+    var finalMeta = {};
+    var slots = uniqueNums.map(function(n) {
+      var k = 'Nốt ' + n;
+      var info = meta[k] || {};
+      var hasTime = info.maxM >= 0 && info.minM < Infinity;
+      var start = hasTime ? minsToHHMM(info.minM) : '';
+      var end = hasTime ? minsToHHMM(info.maxM) : '';
+      finalMeta[k] = {
+        start: start,
+        end: end,
+        timeRange: hasTime ? (start + ' – ' + end) : '',
+        luot: info.luot || ''
+      };
+      return k;
+    });
+    return { slots: slots, meta: finalMeta, source: 'table' };
+  }
+
+  for (var h = 0; h < Math.min(rows.length, 6); h++) {
+    var joined = (Array.isArray(rows[h]) ? rows[h].join(' ') : String(rows[h] || '')).toUpperCase();
+    var mXe = joined.match(/HO[ẠA]T\s*Đ[ỘO]NG[^\d]{0,12}(\d+)(?:\s*\/\s*\d+)?\s*XE/);
+    if (mXe) {
+      var cnt = parseInt(mXe[1], 10);
+      if (cnt > 0 && cnt <= 200) {
+        var arr = [];
+        for (var k = 1; k <= cnt; k++) arr.push('Nốt ' + k);
+        return { slots: arr, meta: {}, source: 'header' };
+      }
+    }
+  }
+  return { slots: [], meta: {}, source: 'none' };
+}
+
+function findChartForRoster(bieuDoList, maTuyen, chartTenTab) {
+  var list = Array.isArray(bieuDoList) ? bieuDoList : [];
+  var target = extractRosterRoutePrefix(maTuyen);
+  var targetStripped = stripLeadingZeroCode(target);
+  if (chartTenTab) {
+    var exact = list.find(function(b) { return b && b.tenTab === chartTenTab; });
+    if (exact) return exact;
+  }
+  var matched = list.filter(function(b) {
+    if (!b || !b.tuyen) return false;
+    return extractRosterRoutePrefix(b.tuyen) === target;
+  });
+  if (matched.length === 0) {
+    matched = list.filter(function(b) {
+      if (!b || !b.tuyen) return false;
+      return stripLeadingZeroCode(extractRosterRoutePrefix(b.tuyen)) === targetStripped;
+    });
+  }
+  if (matched.length === 0) return null;
+  var prefer = matched.find(function(b) {
+    return /ng[àa]y\s*th[uư][ờo]ng|c[ảa]\s*tu[ầa]n/i.test(String(b.bieuDo || ''));
+  });
+  return prefer || matched[0];
+}
+
+function computeXepNotByDate(cfg, targetDateISO, slotMeta) {
   if (!cfg || !Array.isArray(cfg.pattern) || !Array.isArray(cfg.vehicles)) return [];
-  const n = cfg.pattern.length;
+  var n = cfg.pattern.length;
   if (n === 0 || n !== cfg.vehicles.length) return [];
 
-  const baseISO = parseDateToISO(cfg.baseDate || getVietnamTodayISO());
-  const dTarget = new Date(targetDateISO + 'T00:00:00+07:00');
-  const dBase = new Date(baseISO + 'T00:00:00+07:00');
-  const diffDays = Math.round((dTarget - dBase) / 86400000);
+  var baseISO = parseDateToISO(cfg.baseDate || getVietnamTodayISO());
+  var dTarget = new Date(targetDateISO + 'T00:00:00+07:00');
+  var dBase = new Date(baseISO + 'T00:00:00+07:00');
+  var diffDays = Math.round((dTarget - dBase) / 86400000);
+  var meta = slotMeta || {};
 
-  const result = cfg.pattern.map((slot, i) => {
-    const vehicleIdx = ((i - diffDays) % n + n) % n;
-    const v = String(cfg.vehicles[vehicleIdx] || '').trim();
+  var result = cfg.pattern.map(function(slot, i) {
+    var vehicleIdx = ((i - diffDays) % n + n) % n;
+    var v = String(cfg.vehicles[vehicleIdx] || '').trim();
+    var label = normalizeRosterSlotLabel(slot);
+    var info = meta[label] || {};
     return {
       slotIndex: i,
-      slot: String(slot || '').trim(),
+      slot: label,
       vehicle: v,
       originalVehicle: v,
-      isOverride: false
+      isOverride: false,
+      timeRange: info.timeRange || '',
+      start: info.start || '',
+      end: info.end || '',
+      luot: info.luot || ''
     };
   });
 
-  const dayOverrides = (cfg.overrides && Array.isArray(cfg.overrides[targetDateISO]))
+  var dayOverrides = (cfg.overrides && Array.isArray(cfg.overrides[targetDateISO]))
     ? cfg.overrides[targetDateISO]
     : [];
-  dayOverrides.forEach(ov => {
-    let idx = -1;
+  dayOverrides.forEach(function(ov) {
+    var idx = -1;
     if (Number.isInteger(ov.slotIndex) && ov.slotIndex >= 0 && ov.slotIndex < result.length) {
       idx = ov.slotIndex;
     } else if (ov.slot) {
-      idx = result.findIndex(r => r.slot === ov.slot);
+      var ovNorm = normalizeRosterSlotLabel(ov.slot);
+      idx = result.findIndex(function(r) { return r.slot === ovNorm; });
     }
     if (idx !== -1) {
       result[idx].vehicle = String(ov.vehicle || '').trim();
@@ -2177,25 +2366,28 @@ function computeXepNotByDate(cfg, targetDateISO) {
 
 function checkRosterXnScope(req, raw, maTuyen) {
   if (typeof isRequestWithinUserXns !== 'function' || !req.adminUser) return { ok: true };
-  const fakeReq = { method: 'POST', body: { maTuyen, tuyen: maTuyen } };
+  var fakeReq = { method: 'POST', body: { maTuyen: maTuyen, tuyen: maTuyen } };
   return isRequestWithinUserXns(fakeReq, req.adminUser, raw);
 }
 
 // 1. Public: Tra cuu xep not theo tuyen & ngay
-app.get('/api/xep-not', async (req, res) => {
+app.get('/api/xep-not', async function(req, res) {
   try {
-    const qTuyen = normRouteCodeForRoster(req.query.tuyen || req.query.maTuyen || '');
-    const dateISO = parseDateToISO(req.query.date || getVietnamTodayISO());
+    var qTuyen = normRouteCodeForRoster(req.query.tuyen || req.query.maTuyen || '');
+    var dateISO = parseDateToISO(req.query.date || getVietnamTodayISO());
     if (!qTuyen) return res.status(400).json({ success: false, error: 'Thiếu mã tuyến' });
 
-    const doc = await BusModel.findOne({ key: 'main_data' }).lean();
-    const raw = (doc && doc.data) ? doc.data : {};
-    const list = (raw.xepNotList && typeof raw.xepNotList === 'object') ? raw.xepNotList : {};
-    const key = resolveRosterKey(list, qTuyen);
-    const cfg = key ? list[key] : null;
+    var doc = await BusModel.findOne({ key: 'main_data' }).lean();
+    var raw = (doc && doc.data) ? doc.data : {};
+    var list = (raw.xepNotList && typeof raw.xepNotList === 'object') ? raw.xepNotList : {};
+    var key = resolveRosterKey(list, qTuyen);
+    var cfg = key ? list[key] : null;
     if (!cfg) {
       return res.json({ success: true, tuyen: key || qTuyen, date: dateISO, configured: false, roster: [] });
     }
+
+    var chartDoc = findChartForRoster(raw.bieuDoList, key, cfg.chartTenTab || '');
+    var parsed = chartDoc ? parseChartSlotsFromRawData(chartDoc.rawData) : { slots: [], meta: {} };
 
     return res.json({
       success: true,
@@ -2203,10 +2395,12 @@ app.get('/api/xep-not', async (req, res) => {
       date: dateISO,
       configured: true,
       baseDate: cfg.baseDate,
-      pattern: cfg.pattern,
+      chartTenTab: cfg.chartTenTab || (chartDoc ? chartDoc.tenTab : ''),
+      pattern: cfg.pattern.map(normalizeRosterSlotLabel),
       vehicles: cfg.vehicles,
+      slotMeta: parsed.meta,
       dayOverrides: (cfg.overrides && Array.isArray(cfg.overrides[dateISO])) ? cfg.overrides[dateISO] : [],
-      roster: computeXepNotByDate(cfg, dateISO)
+      roster: computeXepNotByDate(cfg, dateISO, parsed.meta)
     });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
@@ -2214,59 +2408,107 @@ app.get('/api/xep-not', async (req, res) => {
 });
 
 // 2. Admin: Danh sach cac tuyen da cau hinh xep not
-app.get('/api/admin/xep-not-tong-hop', verifyAdmin, async (req, res) => {
+app.get('/api/admin/xep-not-tong-hop', verifyAdmin, async function(req, res) {
   try {
-    const doc = await BusModel.findOne({ key: 'main_data' }).lean();
-    const raw = (doc && doc.data) ? doc.data : {};
-    const list = (raw.xepNotList && typeof raw.xepNotList === 'object') ? raw.xepNotList : {};
-    const items = Object.keys(list).sort().map(ma => {
-      const cfg = list[ma] || {};
+    var doc = await BusModel.findOne({ key: 'main_data' }).lean();
+    var raw = (doc && doc.data) ? doc.data : {};
+    var list = (raw.xepNotList && typeof raw.xepNotList === 'object') ? raw.xepNotList : {};
+    var items = Object.keys(list).sort().map(function(ma) {
+      var cfg = list[ma] || {};
       return {
         maTuyen: ma,
         baseDate: cfg.baseDate || '',
+        chartTenTab: cfg.chartTenTab || '',
         count: Array.isArray(cfg.pattern) ? cfg.pattern.length : 0,
-        overrideDays: cfg.overrides ? Object.keys(cfg.overrides).filter(d => Array.isArray(cfg.overrides[d]) && cfg.overrides[d].length > 0).length : 0
+        overrideDays: cfg.overrides ? Object.keys(cfg.overrides).filter(function(d) { return Array.isArray(cfg.overrides[d]) && cfg.overrides[d].length > 0; }).length : 0
       };
     });
-    return res.json({ success: true, items });
+    return res.json({ success: true, items: items });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 3. Admin: Luu cau hinh xep not goc cho tuyen
-app.post('/api/admin/luu-xep-not', verifyAdmin, async (req, res) => {
+// 3. Admin: Luu cau hinh xep not goc cho tuyen (khoa chat theo bieu do + khong trung)
+app.post('/api/admin/luu-xep-not', verifyAdmin, async function(req, res) {
   try {
-    const maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
-    const baseDate = parseDateToISO(req.body.baseDate || getVietnamTodayISO());
-    const pattern = Array.isArray(req.body.pattern) ? req.body.pattern.map(x => String(x || '').trim()) : [];
-    const vehicles = Array.isArray(req.body.vehicles) ? req.body.vehicles.map(x => String(x || '').trim()) : [];
+    var maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
+    var baseDate = parseDateToISO(req.body.baseDate || getVietnamTodayISO());
+    var chartTenTab = String(req.body.chartTenTab || '').trim();
+    var pattern = Array.isArray(req.body.pattern) ? req.body.pattern.map(normalizeRosterSlotLabel) : [];
+    var vehicles = Array.isArray(req.body.vehicles) ? req.body.vehicles.map(function(x) { return String(x || '').trim(); }) : [];
 
     if (!maTuyen) return res.status(400).json({ success: false, error: 'Thiếu mã tuyến' });
     if (pattern.length === 0 || pattern.length !== vehicles.length) {
-      return res.status(400).json({ success: false, error: 'Số dòng nốt phải bằng số biển số xe đã chọn' });
+      return res.status(400).json({ success: false, error: 'Số dòng vị trí phải bằng số biển số xe đã chọn' });
     }
-    if (pattern.some(s => !s) || vehicles.some(v => !v)) {
-      return res.status(400).json({ success: false, error: 'Còn dòng chưa nhập tên nốt hoặc chưa chọn biển số xe' });
-    }
-    const seen = new Set();
-    for (const v of vehicles) {
-      const key = v.toUpperCase();
-      if (seen.has(key)) return res.status(400).json({ success: false, error: 'Biển số bị chọn trùng trong vòng: ' + v });
-      seen.add(key);
+    if (pattern.some(function(s) { return !s; }) || vehicles.some(function(v) { return !v; })) {
+      return res.status(400).json({ success: false, error: 'Còn dòng chưa chọn vị trí hoặc chưa chọn biển số xe' });
     }
 
-    const doc = await BusModel.findOne({ key: 'main_data' });
+    var seenVeh = {};
+    for (var vi = 0; vi < vehicles.length; vi++) {
+      var vk = vehicles[vi].toUpperCase();
+      if (seenVeh[vk]) return res.status(400).json({ success: false, error: 'Biển số bị chọn trùng trong vòng: ' + vehicles[vi] });
+      seenVeh[vk] = true;
+    }
+
+    var seenActive = {};
+    var activeCount = 0;
+    for (var pi = 0; pi < pattern.length; pi++) {
+      var sl = pattern[pi];
+      if (!isRestRosterLabel(sl)) {
+        if (!/^Nốt \d+$/.test(sl)) {
+          return res.status(400).json({ success: false, error: 'Vị trí không hợp lệ: ' + sl });
+        }
+        if (seenActive[sl]) {
+          return res.status(400).json({ success: false, error: 'Bị trùng nốt chạy: ' + sl });
+        }
+        seenActive[sl] = true;
+        activeCount++;
+      } else if (sl !== 'Nghỉ / Ra bảng' && sl !== 'Trực') {
+        return res.status(400).json({ success: false, error: 'Loại nghỉ không hợp lệ: ' + sl });
+      }
+    }
+
+    var doc = await BusModel.findOne({ key: 'main_data' });
     if (!doc) return res.status(404).json({ success: false, error: 'Không tìm thấy main_data' });
-    const raw = doc.data || {};
-    const scope = checkRosterXnScope(req, raw, maTuyen);
+    var raw = doc.data || {};
+    var scope = checkRosterXnScope(req, raw, maTuyen);
     if (!scope.ok) return res.status(403).json({ success: false, error: scope.message });
 
+    if (chartTenTab) {
+      var chartDoc = findChartForRoster(raw.bieuDoList, maTuyen, chartTenTab);
+      if (chartDoc) {
+        var parsed = parseChartSlotsFromRawData(chartDoc.rawData);
+        if (parsed.slots.length > 0 && activeCount !== parsed.slots.length) {
+          return res.status(400).json({
+            success: false,
+            error: 'Biểu đồ [' + chartTenTab + '] có đúng ' + parsed.slots.length + ' nốt chạy, hiện tại đang có ' + activeCount + ' nốt!'
+          });
+        }
+        for (var si = 0; si < parsed.slots.length; si++) {
+          if (!seenActive[parsed.slots[si]]) {
+            return res.status(400).json({
+              success: false,
+              error: 'Thiếu vị trí ' + parsed.slots[si] + ' theo biểu đồ [' + chartTenTab + ']!'
+            });
+          }
+        }
+      }
+    }
+
     if (!raw.xepNotList || typeof raw.xepNotList !== 'object') raw.xepNotList = {};
-    const oldOverrides = (!req.body.clearOverrides && raw.xepNotList[maTuyen] && raw.xepNotList[maTuyen].overrides)
+    var oldOverrides = (!req.body.clearOverrides && raw.xepNotList[maTuyen] && raw.xepNotList[maTuyen].overrides)
       ? raw.xepNotList[maTuyen].overrides
       : {};
-    raw.xepNotList[maTuyen] = { baseDate, pattern, vehicles, overrides: oldOverrides };
+    raw.xepNotList[maTuyen] = {
+      baseDate: baseDate,
+      chartTenTab: chartTenTab,
+      pattern: pattern,
+      vehicles: vehicles,
+      overrides: oldOverrides
+    };
 
     doc.data = raw;
     doc.markModified('data');
@@ -2277,46 +2519,49 @@ app.post('/api/admin/luu-xep-not', verifyAdmin, async (req, res) => {
       ok: true,
       success: true,
       tuyen: maTuyen,
-      baseDate,
+      baseDate: baseDate,
+      chartTenTab: chartTenTab,
       count: pattern.length,
-      message: 'Đã lưu cấu hình xếp nốt tuyến ' + maTuyen + ' (' + pattern.length + ' vị trí)!'
+      message: 'Đã lưu xếp nốt tuyến ' + maTuyen + ' (' + activeCount + ' nốt chạy + ' + (pattern.length - activeCount) + ' nghỉ/trực)!'
     });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 4. Admin: Doi not nong cho 1 ngay (ho tro slotIndex cho nhieu dong Nghi trung ten)
-app.post('/api/admin/doi-not-nong', verifyAdmin, async (req, res) => {
+// 4. Admin: Doi not nong cho 1 ngay
+app.post('/api/admin/doi-not-nong', verifyAdmin, async function(req, res) {
   try {
-    const maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
-    const dateISO = parseDateToISO(req.body.date || getVietnamTodayISO());
-    const slotIndex = Number.isInteger(req.body.slotIndex) ? req.body.slotIndex : (req.body.slotIndex !== undefined && req.body.slotIndex !== '' ? parseInt(req.body.slotIndex, 10) : -1);
-    const slot = String(req.body.slot || '').trim();
-    const vehicle = String(req.body.vehicle || '').trim();
+    var maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
+    var dateISO = parseDateToISO(req.body.date || getVietnamTodayISO());
+    var slotIndex = Number.isInteger(req.body.slotIndex) ? req.body.slotIndex : (req.body.slotIndex !== undefined && req.body.slotIndex !== '' ? parseInt(req.body.slotIndex, 10) : -1);
+    var slot = normalizeRosterSlotLabel(req.body.slot || '');
+    var vehicle = String(req.body.vehicle || '').trim();
 
     if (!maTuyen || (!slot && slotIndex < 0)) {
       return res.status(400).json({ success: false, error: 'Thiếu mã tuyến hoặc vị trí nốt' });
     }
     if (!vehicle) return res.status(400).json({ success: false, error: 'Chưa chọn biển số thay thế' });
 
-    const doc = await BusModel.findOne({ key: 'main_data' });
+    var doc = await BusModel.findOne({ key: 'main_data' });
     if (!doc) return res.status(404).json({ success: false, error: 'Không tìm thấy main_data' });
-    const raw = doc.data || {};
-    const scope = checkRosterXnScope(req, raw, maTuyen);
+    var raw = doc.data || {};
+    var scope = checkRosterXnScope(req, raw, maTuyen);
     if (!scope.ok) return res.status(403).json({ success: false, error: scope.message });
 
     if (!raw.xepNotList || !raw.xepNotList[maTuyen]) {
       return res.status(404).json({ success: false, error: 'Tuyến này chưa cấu hình xếp nốt' });
     }
-    const cfg = raw.xepNotList[maTuyen];
+    var cfg = raw.xepNotList[maTuyen];
     if (!cfg.overrides) cfg.overrides = {};
     if (!Array.isArray(cfg.overrides[dateISO])) cfg.overrides[dateISO] = [];
 
-    const list = cfg.overrides[dateISO];
-    const resolvedSlot = (slotIndex >= 0 && cfg.pattern && cfg.pattern[slotIndex]) ? cfg.pattern[slotIndex] : slot;
-    const idx = list.findIndex(x => (slotIndex >= 0 && x.slotIndex === slotIndex) || (slotIndex < 0 && x.slot === resolvedSlot));
-    const entry = slotIndex >= 0 ? { slotIndex, slot: resolvedSlot, vehicle } : { slot: resolvedSlot, vehicle };
+    var list = cfg.overrides[dateISO];
+    var resolvedSlot = (slotIndex >= 0 && cfg.pattern && cfg.pattern[slotIndex]) ? normalizeRosterSlotLabel(cfg.pattern[slotIndex]) : slot;
+    var idx = list.findIndex(function(x) {
+      return (slotIndex >= 0 && x.slotIndex === slotIndex) || (slotIndex < 0 && normalizeRosterSlotLabel(x.slot) === resolvedSlot);
+    });
+    var entry = slotIndex >= 0 ? { slotIndex: slotIndex, slot: resolvedSlot, vehicle: vehicle } : { slot: resolvedSlot, vehicle: vehicle };
     if (idx !== -1) list[idx] = entry;
     else list.push(entry);
 
@@ -2330,9 +2575,9 @@ app.post('/api/admin/doi-not-nong', verifyAdmin, async (req, res) => {
       success: true,
       tuyen: maTuyen,
       date: dateISO,
-      slotIndex,
+      slotIndex: slotIndex,
       slot: resolvedSlot,
-      vehicle,
+      vehicle: vehicle,
       message: 'Đã đổi nóng [' + resolvedSlot + '] → ' + vehicle + ' ngày ' + dateISO
     });
   } catch (err) {
@@ -2341,24 +2586,24 @@ app.post('/api/admin/doi-not-nong', verifyAdmin, async (req, res) => {
 });
 
 // 5. Admin: Go doi not nong cua 1 dong trong 1 ngay
-app.post('/api/admin/huy-doi-not-nong', verifyAdmin, async (req, res) => {
+app.post('/api/admin/huy-doi-not-nong', verifyAdmin, async function(req, res) {
   try {
-    const maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
-    const dateISO = parseDateToISO(req.body.date || getVietnamTodayISO());
-    const slotIndex = Number.isInteger(req.body.slotIndex) ? req.body.slotIndex : (req.body.slotIndex !== undefined && req.body.slotIndex !== '' ? parseInt(req.body.slotIndex, 10) : -1);
-    const slot = String(req.body.slot || '').trim();
+    var maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
+    var dateISO = parseDateToISO(req.body.date || getVietnamTodayISO());
+    var slotIndex = Number.isInteger(req.body.slotIndex) ? req.body.slotIndex : (req.body.slotIndex !== undefined && req.body.slotIndex !== '' ? parseInt(req.body.slotIndex, 10) : -1);
+    var slot = normalizeRosterSlotLabel(req.body.slot || '');
 
-    const doc = await BusModel.findOne({ key: 'main_data' });
+    var doc = await BusModel.findOne({ key: 'main_data' });
     if (!doc) return res.status(404).json({ success: false, error: 'Không tìm thấy main_data' });
-    const raw = doc.data || {};
-    const scope = checkRosterXnScope(req, raw, maTuyen);
+    var raw = doc.data || {};
+    var scope = checkRosterXnScope(req, raw, maTuyen);
     if (!scope.ok) return res.status(403).json({ success: false, error: scope.message });
 
-    const cfg = raw.xepNotList && raw.xepNotList[maTuyen];
+    var cfg = raw.xepNotList && raw.xepNotList[maTuyen];
     if (cfg && cfg.overrides && Array.isArray(cfg.overrides[dateISO])) {
-      cfg.overrides[dateISO] = cfg.overrides[dateISO].filter(x => {
+      cfg.overrides[dateISO] = cfg.overrides[dateISO].filter(function(x) {
         if (slotIndex >= 0 && Number.isInteger(x.slotIndex)) return x.slotIndex !== slotIndex;
-        return x.slot !== slot;
+        return normalizeRosterSlotLabel(x.slot) !== slot;
       });
       if (cfg.overrides[dateISO].length === 0) delete cfg.overrides[dateISO];
       doc.data = raw;
@@ -2373,15 +2618,15 @@ app.post('/api/admin/huy-doi-not-nong', verifyAdmin, async (req, res) => {
 });
 
 // 6. Admin: Xoa cau hinh xep not cua 1 tuyen
-app.post('/api/admin/xoa-xep-not', verifyAdmin, async (req, res) => {
+app.post('/api/admin/xoa-xep-not', verifyAdmin, async function(req, res) {
   try {
-    const maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
+    var maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
     if (!maTuyen) return res.status(400).json({ success: false, error: 'Thiếu mã tuyến' });
 
-    const doc = await BusModel.findOne({ key: 'main_data' });
+    var doc = await BusModel.findOne({ key: 'main_data' });
     if (!doc) return res.status(404).json({ success: false, error: 'Không tìm thấy main_data' });
-    const raw = doc.data || {};
-    const scope = checkRosterXnScope(req, raw, maTuyen);
+    var raw = doc.data || {};
+    var scope = checkRosterXnScope(req, raw, maTuyen);
     if (!scope.ok) return res.status(403).json({ success: false, error: scope.message });
 
     if (raw.xepNotList && raw.xepNotList[maTuyen]) {

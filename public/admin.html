@@ -803,14 +803,18 @@
             <div class="panel-body" style="padding:16px;">
               <div id="xnAdmConfiguredBar" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center;"></div>
 
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:14px;">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px;">
                 <div>
                   <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Đơn vị / Xí nghiệp</label>
                   <select id="xnAdmXn" class="form-control"></select>
                 </div>
                 <div>
-                  <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Chọn tuyến (tự lọc theo đơn vị)</label>
+                  <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Tuyến (tự lọc theo đơn vị)</label>
                   <select id="xnAdmTuyen" class="form-control"></select>
+                </div>
+                <div>
+                  <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Biểu đồ áp dụng (khóa số nốt)</label>
+                  <select id="xnAdmChart" class="form-control"></select>
                 </div>
                 <div>
                   <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Ngày gốc (mốc chu kỳ)</label>
@@ -819,27 +823,25 @@
               </div>
 
               <div id="xnAdmWorkspace" style="display:none;">
-                <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:12px;margin-bottom:14px;">
-                  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-                    <strong style="font-size:13px;color:#0F172A;" id="xnAdmFleetTitle">Đội xe hiện có của tuyến</strong>
+                <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px;">
+                  <span id="xnAdmSummaryText" style="color:#1E3A8A;font-weight:600;"></span>
+                  <div style="margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;">
+                    <button type="button" id="xnAdmAutoFillBtn" class="btn btn-primary btn-sm" style="padding:4px 10px;"><i class="fa fa-magic"></i> Điền nhanh lần lượt</button>
+                    <button type="button" id="xnAdmResetFrameBtn" class="btn btn-default btn-sm" style="padding:4px 10px;"><i class="fa fa-refresh"></i> Dựng lại khung chuẩn</button>
+                    <button type="button" id="xnAdmClearVehBtn" class="btn btn-default btn-sm" style="padding:4px 10px;"><i class="fa fa-eraser"></i> Xóa trắng biển số</button>
+                  </div>
+                </div>
+
+                <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:10px 12px;margin-bottom:12px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                    <strong style="font-size:12px;color:#0F172A;" id="xnAdmFleetTitle">Đội xe hiện có của tuyến</strong>
                     <span id="xnAdmChartHint" style="font-size:12px;color:#0369A1;"></span>
                   </div>
                   <div id="xnAdmFleetChips" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
                 </div>
 
-                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:10px 12px;font-size:12px;">
-                  <strong style="color:#1E3A8A;">Khởi tạo nhanh:</strong>
-                  <span>Số nốt chạy</span>
-                  <input id="xnAdmQuickActive" type="number" min="1" value="5" style="width:60px;padding:4px 6px;border:1px solid #93C5FD;border-radius:4px;">
-                  <span>+ Số dòng nghỉ</span>
-                  <input id="xnAdmQuickRest" type="number" min="0" value="1" style="width:60px;padding:4px 6px;border:1px solid #93C5FD;border-radius:4px;">
-                  <button type="button" id="xnAdmQuickGenBtn" class="btn btn-primary btn-sm" style="padding:4px 10px;">Tạo khung &amp; gán lần lượt</button>
-                  <button type="button" id="xnAdmUseChartBtn" class="btn btn-info btn-sm" style="display:none;padding:4px 10px;"></button>
-                  <button type="button" id="xnAdmAutoFillBtn" class="btn btn-default btn-sm" style="padding:4px 10px;">Điền nhanh xe vào dòng trống</button>
-                </div>
-
                 <div style="font-size:12px;color:#475569;margin-bottom:8px;">
-                  Mỗi ngày từng xe sẽ tiến <strong>1 dòng xuống dưới</strong> (hết dòng cuối quay lại dòng 1). Muốn nghỉ giữa vòng, bấm <strong>+ Nghỉ</strong> ở dòng cần chèn hoặc dùng nút <strong>↑ / ↓</strong> để đổi vị trí.
+                  Toàn bộ vị trí và biển số đều chọn bằng dropdown và <strong>tự động lọc bỏ mục đã xếp</strong> ở các dòng còn lại. Mỗi ngày từng xe tiến <strong>1 dòng xuống dưới</strong> (hết dòng cuối quay lại dòng 1). Dùng <strong>↑ / ↓</strong> để đưa dòng <em>Nghỉ / Ra bảng</em> hoặc <em>Trực</em> vào đúng vị trí giữa vòng.
                 </div>
 
                 <div class="table-responsive-wrapper" style="border:1px solid #CBD5E1;border-radius:6px;margin-bottom:12px;">
@@ -847,19 +849,18 @@
                     <thead>
                       <tr>
                         <th style="width:48px;text-align:center;">STT</th>
-                        <th style="width:200px;">Vị trí (Nốt / Nghỉ)</th>
+                        <th style="width:190px;">Vị trí (Nốt / Nghỉ / Trực)</th>
+                        <th style="width:175px;">Giờ chạy (BĐ – KT)</th>
                         <th>Biển số xe ở ngày gốc</th>
-                        <th style="width:190px;text-align:center;">Thao tác</th>
+                        <th style="width:92px;text-align:center;">Thứ tự</th>
                       </tr>
                     </thead>
                     <tbody id="xnAdmRowsBody"></tbody>
                   </table>
                 </div>
 
-                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;">
-                  <button type="button" id="xnAdmAddSlotBtn" class="btn btn-default btn-sm"><i class="fa fa-plus"></i> Thêm dòng nốt</button>
-                  <button type="button" id="xnAdmAddRestBtn" class="btn btn-warning btn-sm"><i class="fa fa-pause"></i> Thêm dòng nghỉ</button>
-                  <button type="button" id="xnAdmSaveBtn" class="btn btn-success btn-sm" style="font-weight:600;padding:6px 16px;"><i class="fa fa-save"></i> Lưu cấu hình xếp nốt</button>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
+                  <button type="button" id="xnAdmSaveBtn" class="btn btn-success btn-sm" style="font-weight:600;padding:6px 18px;"><i class="fa fa-save"></i> Lưu cấu hình xếp nốt</button>
                   <button type="button" id="xnAdmDeleteBtn" class="btn btn-danger btn-sm" style="margin-left:auto;display:none;"><i class="fa fa-trash"></i> Xóa cấu hình tuyến</button>
                 </div>
 
@@ -4117,13 +4118,18 @@
 </script>
 
 <script>
-/* XEP_NOT_ADMIN_V2 */
+/* XEP_NOT_ADMIN_V3 */
 (function() {
   var rowsState = [];
   var configuredItems = [];
   var currentMaTuyen = '';
   var currentFleet = [];
-  var detectedChartSlots = [];
+  var routeCharts = [];
+  var activeChartTenTab = '';
+  var activeChartSlots = [];
+  var activeSlotMeta = {};
+  var REST_LABEL = 'Nghỉ / Ra bảng';
+  var STANDBY_LABEL = 'Trực';
 
   function apiBase() {
     return (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
@@ -4144,6 +4150,163 @@
     var d = new Date(iso + 'T12:00:00+07:00');
     d.setDate(d.getDate() + delta);
     return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  }
+
+  function extractPrefix(val) {
+    var s = String(val || '').trim().toUpperCase();
+    var m = s.match(/^([A-Z0-9]+)/);
+    return m ? m[1] : s;
+  }
+
+  function stripZeroCode(val) {
+    var s = String(val || '').trim().toUpperCase();
+    var m = s.match(/^0*(\d+)([A-Z]*)$/);
+    return m ? (m[1] + m[2]) : s;
+  }
+
+  function isRestLabel(label) {
+    return /ngh[iỉ]|ra\s*b[ảa]ng|d[uự]\s*ph[oò]ng|\bdp\b|\btr[uự]c\b|\boff\b/i.test(String(label || ''));
+  }
+
+  function isStandbyLabel(label) {
+    return /\btr[uự]c\b/i.test(String(label || ''));
+  }
+
+  function normalizeSlotLabel(label) {
+    var s = String(label || '').trim();
+    if (!s) return '';
+    if (isStandbyLabel(s)) return STANDBY_LABEL;
+    if (isRestLabel(s)) return REST_LABEL;
+    var m = s.match(/^(?:n[ốo]t\s*)?(\d{1,3})$/i);
+    if (m) return 'Nốt ' + parseInt(m[1], 10);
+    return s;
+  }
+
+  function parseChartSlots(rawData) {
+    var rows = Array.isArray(rawData) ? rawData : [];
+    if (rows.length === 0) return { slots: [], meta: {}, source: 'empty' };
+
+    var slotCol = -1;
+    var luotCol = -1;
+    var headerRow = -1;
+    for (var r = 0; r < Math.min(rows.length, 15); r++) {
+      var row = rows[r];
+      if (!Array.isArray(row)) continue;
+      var bestCol = -1;
+      var bestPrio = 0;
+      for (var c = 0; c < Math.min(row.length, 4); c++) {
+        var cell = String(row[c] || '').trim().toUpperCase();
+        if (/^(N[ỐO]T|S[ỐO]\s*N[ỐO]T|N[ỐO]T\s*HO[ẠA]T\s*Đ[ỘO]NG)$/.test(cell)) {
+          bestCol = c; bestPrio = 2; break;
+        }
+        if (bestPrio < 1 && /^(STT|TT)$/.test(cell)) {
+          bestCol = c; bestPrio = 1;
+        }
+      }
+      if (bestCol !== -1) {
+        slotCol = bestCol;
+        headerRow = r;
+        for (var lc = slotCol + 1; lc < row.length; lc++) {
+          var lh = String(row[lc] || '').trim().toUpperCase();
+          if (/^(?:S[ỐO]\s*|T[ỔO]NG\s*)?L[ƯU][ỢO]T/.test(lh)) {
+            luotCol = lc;
+            break;
+          }
+        }
+        break;
+      }
+    }
+
+    function minsToHHMM(m) {
+      var hh = Math.floor(m / 60);
+      var mm = m % 60;
+      return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    }
+
+    var slotOrder = [];
+    var meta = {};
+    if (headerRow !== -1) {
+      var currentKey = null;
+      for (var i = headerRow + 1; i < rows.length; i++) {
+        var rw = rows[i];
+        if (!Array.isArray(rw)) continue;
+        var firstText = String(rw[0] || '').trim();
+        var slotCell = String(rw[slotCol] || '').trim();
+        if (/^t[ổo]ng/i.test(firstText) || /^t[ổo]ng/i.test(slotCell)) break;
+
+        var mSlot = slotCell.match(/^(?:n[ốo]t\s*)?(\d{1,3})$/i);
+        if (mSlot) {
+          var num = parseInt(mSlot[1], 10);
+          currentKey = 'Nốt ' + num;
+          if (!meta[currentKey]) {
+            slotOrder.push(num);
+            meta[currentKey] = { minM: Infinity, maxM: -1, luot: '' };
+          }
+          if (luotCol !== -1) {
+            var lVal = String(rw[luotCol] || '').trim();
+            if (/^\d{1,3}$/.test(lVal)) meta[currentKey].luot = lVal;
+          }
+        }
+
+        if (currentKey && meta[currentKey]) {
+          for (var col = slotCol + 1; col < rw.length; col++) {
+            if (col === luotCol) continue;
+            var txt = String(rw[col] || '').trim();
+            if (!txt) continue;
+            var reTime = /\b(\d{1,2}):(\d{2})\b/g;
+            var tm;
+            while ((tm = reTime.exec(txt)) !== null) {
+              var hh = parseInt(tm[1], 10);
+              var mm = parseInt(tm[2], 10);
+              if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+                var total = hh * 60 + mm;
+                if (total < meta[currentKey].minM) meta[currentKey].minM = total;
+                if (total > meta[currentKey].maxM) meta[currentKey].maxM = total;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (slotOrder.length > 0) {
+      slotOrder.sort(function(a, b) { return a - b; });
+      var uniqueNums = [];
+      var seenN = {};
+      slotOrder.forEach(function(n) {
+        if (!seenN[n]) { seenN[n] = true; uniqueNums.push(n); }
+      });
+      var finalMeta = {};
+      var slots = uniqueNums.map(function(n) {
+        var k = 'Nốt ' + n;
+        var info = meta[k] || {};
+        var hasTime = info.maxM >= 0 && info.minM < Infinity;
+        var start = hasTime ? minsToHHMM(info.minM) : '';
+        var end = hasTime ? minsToHHMM(info.maxM) : '';
+        finalMeta[k] = {
+          start: start,
+          end: end,
+          timeRange: hasTime ? (start + ' – ' + end) : '',
+          luot: info.luot || ''
+        };
+        return k;
+      });
+      return { slots: slots, meta: finalMeta, source: 'table' };
+    }
+
+    for (var h = 0; h < Math.min(rows.length, 6); h++) {
+      var joined = (Array.isArray(rows[h]) ? rows[h].join(' ') : String(rows[h] || '')).toUpperCase();
+      var mXe = joined.match(/HO[ẠA]T\s*Đ[ỘO]NG[^\d]{0,12}(\d+)(?:\s*\/\s*\d+)?\s*XE/);
+      if (mXe) {
+        var cnt = parseInt(mXe[1], 10);
+        if (cnt > 0 && cnt <= 200) {
+          var arr = [];
+          for (var k = 1; k <= cnt; k++) arr.push('Nốt ' + k);
+          return { slots: arr, meta: {}, source: 'header' };
+        }
+      }
+    }
+    return { slots: [], meta: {}, source: 'none' };
   }
 
   function notify(msg, type) {
@@ -4178,85 +4341,98 @@
 
   function getVehiclesForRoute(maTuyen) {
     var target = String(maTuyen || '').trim().toUpperCase();
+    var targetStripped = stripZeroCode(target);
     var all = (typeof tatCaXeHeThong !== 'undefined' && Array.isArray(tatCaXeHeThong)) ? tatCaXeHeThong : [];
     var seen = {};
     var res = [];
-    all.forEach(function(x) {
-      var m = String((x && (x.maTuyen || x.tuyen)) || '').trim().toUpperCase();
-      var bks = String((x && x.bks) || '').trim();
-      if (m === target && bks && !seen[bks.toUpperCase()]) {
-        seen[bks.toUpperCase()] = true;
-        res.push(bks);
-      }
-    });
+    function collect(useStripped) {
+      all.forEach(function(x) {
+        var m = String((x && (x.maTuyen || x.tuyen)) || '').trim().toUpperCase();
+        var match = useStripped ? (stripZeroCode(m) === targetStripped) : (m === target);
+        var bks = String((x && x.bks) || '').trim();
+        if (match && bks && !seen[bks.toUpperCase()]) {
+          seen[bks.toUpperCase()] = true;
+          res.push(bks);
+        }
+      });
+    }
+    collect(false);
+    if (res.length === 0) collect(true);
     res.sort(function(a, b) { return a.localeCompare(b, 'vi', { numeric: true }); });
     return res;
   }
 
-  function detectChartSlotsForRoute(maTuyen) {
-    var target = String(maTuyen || '').trim().toUpperCase();
+  function getChartsForRoute(maTuyen) {
+    var target = extractPrefix(maTuyen);
+    var targetStripped = stripZeroCode(target);
     var charts = (typeof dsBieuDoLuu !== 'undefined' && Array.isArray(dsBieuDoLuu)) ? dsBieuDoLuu : [];
     var matched = charts.filter(function(b) {
-      var bt = String((b && b.tuyen) || '').trim().toUpperCase();
-      var m = bt.match(/^([A-Za-z0-9]+)/);
-      return bt === target || (m && m[1] === target);
+      return b && b.tuyen && extractPrefix(b.tuyen) === target;
     });
-    if (matched.length === 0) return { slots: [], hint: 'Chưa thấy biểu đồ lưu cho tuyến này.' };
-
-    var bestSlots = [];
-    var xeCountFromText = 0;
-    matched.forEach(function(b) {
-      var rows = Array.isArray(b.rawData) ? b.rawData : [];
-      var hdrCount = 0;
-      rows.slice(0, 6).forEach(function(r) {
-        var joined = (Array.isArray(r) ? r.join(' ') : String(r || '')).toUpperCase();
-        var mXe = joined.match(/HOẠT ĐỘNG[^\d]{0,10}(\d+)\s*XE/);
-        if (mXe) hdrCount = parseInt(mXe[1], 10);
+    if (matched.length === 0) {
+      matched = charts.filter(function(b) {
+        return b && b.tuyen && stripZeroCode(extractPrefix(b.tuyen)) === targetStripped;
       });
-      if (hdrCount > xeCountFromText) xeCountFromText = hdrCount;
-
-      var nums = {};
-      var foundCol = -1;
-      var startRow = 0;
-      for (var rIdx = 0; rIdx < Math.min(rows.length, 15); rIdx++) {
-        var r = rows[rIdx];
-        if (!Array.isArray(r)) continue;
-        for (var cIdx = 0; cIdx < Math.min(r.length, 4); cIdx++) {
-          var cell = String(r[cIdx] || '').trim().toUpperCase();
-          if (cell === 'STT' || cell === 'NỐT' || cell === 'NOT' || cell === 'SỐ NỐT' || cell === 'TT') {
-            foundCol = cIdx;
-            startRow = rIdx + 1;
-            break;
-          }
-        }
-        if (foundCol !== -1) break;
-      }
-      if (foundCol !== -1) {
-        for (var i = startRow; i < rows.length; i++) {
-          var v = String((rows[i] && rows[i][foundCol]) || '').trim();
-          var mv = v.match(/^(\d{1,3})$/);
-          if (mv) nums[parseInt(mv[1], 10)] = true;
-        }
-      }
-      var listNums = Object.keys(nums).map(Number).sort(function(a, b) { return a - b; });
-      if (listNums.length > bestSlots.length) {
-        bestSlots = listNums.map(function(n) { return 'Nốt ' + n; });
-      }
+    }
+    return matched.map(function(b) {
+      var parsed = parseChartSlots(b.rawData);
+      return {
+        tenTab: String(b.tenTab || '').trim(),
+        bieuDo: String(b.bieuDo || 'Biểu đồ').trim(),
+        slots: parsed.slots,
+        meta: parsed.meta,
+        source: parsed.source
+      };
     });
-
-    if (bestSlots.length > 0) {
-      return { slots: bestSlots, hint: 'Phát hiện ' + bestSlots.length + ' nốt từ biểu đồ đã lưu.' };
-    }
-    if (xeCountFromText > 0) {
-      var arr = [];
-      for (var k = 1; k <= xeCountFromText; k++) arr.push('Nốt ' + k);
-      return { slots: arr, hint: 'Phát hiện ' + xeCountFromText + ' xe vận doanh từ tiêu đề biểu đồ.' };
-    }
-    return { slots: [], hint: 'Có ' + matched.length + ' biểu đồ nhưng không tự đọc được cột số nốt.' };
   }
 
-  function isRestLabel(label) {
-    return /ngh[iỉ]|d[uự]\s*ph[oò]ng|dp\b|off\b|b[aả]o\s*d[uư][oỡ]ng/i.test(String(label || ''));
+  function getMaxRestCount() {
+    return Math.max(0, currentFleet.length - activeChartSlots.length);
+  }
+
+  function buildStandardFrame(preserveExisting) {
+    var K = activeChartSlots.length;
+    var M = currentFleet.length;
+    var maxRest = Math.max(0, M - K);
+    var validActive = {};
+    activeChartSlots.forEach(function(s) { validActive[s] = true; });
+    var validFleet = {};
+    currentFleet.forEach(function(b) { validFleet[b.toUpperCase()] = true; });
+
+    if (!preserveExisting) {
+      var fresh = activeChartSlots.map(function(s) { return { slot: s, vehicle: '' }; });
+      for (var r = 0; r < maxRest; r++) fresh.push({ slot: REST_LABEL, vehicle: '' });
+      return fresh;
+    }
+
+    var kept = [];
+    var usedActive = {};
+    var usedVeh = {};
+    var restKept = 0;
+    rowsState.forEach(function(rw) {
+      var sl = normalizeSlotLabel(rw.slot);
+      var vh = String(rw.vehicle || '').trim();
+      var vhClean = (vh && validFleet[vh.toUpperCase()] && !usedVeh[vh.toUpperCase()]) ? vh : '';
+
+      if (validActive[sl] && !usedActive[sl]) {
+        usedActive[sl] = true;
+        if (vhClean) usedVeh[vhClean.toUpperCase()] = true;
+        kept.push({ slot: sl, vehicle: vhClean });
+      } else if (isRestLabel(sl) && restKept < maxRest) {
+        restKept++;
+        if (vhClean) usedVeh[vhClean.toUpperCase()] = true;
+        kept.push({ slot: isStandbyLabel(sl) ? STANDBY_LABEL : REST_LABEL, vehicle: vhClean });
+      }
+    });
+
+    activeChartSlots.forEach(function(s) {
+      if (!usedActive[s]) kept.push({ slot: s, vehicle: '' });
+    });
+    while (restKept < maxRest) {
+      kept.push({ slot: REST_LABEL, vehicle: '' });
+      restKept++;
+    }
+    return kept;
   }
 
   function populateXnSelect() {
@@ -4305,6 +4481,69 @@
     });
     if (old && routes.some(function(r) { return r.maTuyen === old; })) {
       selT.value = old;
+    }
+  }
+
+  function populateChartSelect(preferredTenTab) {
+    var selC = document.getElementById('xnAdmChart');
+    if (!selC) return;
+    selC.innerHTML = '';
+    if (routeCharts.length === 0) {
+      var op = document.createElement('option');
+      op.value = '';
+      op.textContent = '(Chưa có biểu đồ cho tuyến này)';
+      selC.appendChild(op);
+      selC.disabled = true;
+      activeChartTenTab = '';
+      activeChartSlots = [];
+      activeSlotMeta = {};
+      return;
+    }
+    selC.disabled = false;
+    routeCharts.forEach(function(c) {
+      var op = document.createElement('option');
+      op.value = c.tenTab;
+      op.textContent = c.bieuDo + ' — ' + c.tenTab + ' (' + c.slots.length + ' nốt)';
+      selC.appendChild(op);
+    });
+    var chosen = null;
+    if (preferredTenTab) {
+      chosen = routeCharts.find(function(c) { return c.tenTab === preferredTenTab; });
+    }
+    if (!chosen) {
+      chosen = routeCharts.find(function(c) { return /ng[àa]y\s*th[uư][ờo]ng|c[ảa]\s*tu[ầa]n/i.test(c.bieuDo); }) || routeCharts[0];
+    }
+    selC.value = chosen.tenTab;
+    activeChartTenTab = chosen.tenTab;
+    activeChartSlots = chosen.slots.slice();
+    activeSlotMeta = chosen.meta || {};
+  }
+
+  function renderSummaryBar() {
+    var sumEl = document.getElementById('xnAdmSummaryText');
+    var hintEl = document.getElementById('xnAdmChartHint');
+    var K = activeChartSlots.length;
+    var M = currentFleet.length;
+    var rest = M - K;
+    if (sumEl) {
+      if (K === 0) {
+        sumEl.textContent = '⚠ Tuyến này chưa có biểu đồ đọc được số nốt. Đội xe hiện có: ' + M + ' xe.';
+        sumEl.style.color = '#B45309';
+      } else if (rest < 0) {
+        sumEl.textContent = '⚠ Biểu đồ cần ' + K + ' xe chạy/ngày nhưng đội xe chỉ có ' + M + ' xe (thiếu ' + (-rest) + ' xe)!';
+        sumEl.style.color = '#DC2626';
+      } else {
+        sumEl.textContent = 'Biểu đồ: ' + K + ' nốt chạy  |  Đội xe tuyến: ' + M + ' xe  |  Còn lại: ' + rest + ' xe (Nghỉ / Ra bảng hoặc Trực)';
+        sumEl.style.color = '#1E3A8A';
+      }
+    }
+    if (hintEl) {
+      var chart = routeCharts.find(function(c) { return c.tenTab === activeChartTenTab; });
+      if (chart) {
+        hintEl.textContent = 'Đang khóa theo: ' + chart.bieuDo + ' (' + chart.tenTab + ') — ' + chart.slots.length + ' nốt';
+      } else {
+        hintEl.textContent = 'Chưa có biểu đồ đã lưu cho tuyến này.';
+      }
     }
   }
 
@@ -4357,7 +4596,7 @@
     rowsState.forEach(function(rw) { if (rw.vehicle) used[rw.vehicle.toUpperCase()] = true; });
     var unassignedCount = currentFleet.filter(function(b) { return !used[b.toUpperCase()]; }).length;
     title.textContent = 'Đội xe tuyến ' + currentMaTuyen + ': ' + currentFleet.length + ' xe' +
-      (unassignedCount > 0 ? ' (chưa xếp vào vòng: ' + unassignedCount + ')' : ' (đã xếp đủ)');
+      (unassignedCount > 0 ? ' (còn ' + unassignedCount + ' xe chưa xếp)' : ' (đã xếp hết 100%)');
     chips.innerHTML = '';
     if (currentFleet.length === 0) {
       chips.innerHTML = '<span style="font-size:12px;color:#DC2626;">Tuyến này chưa có xe nào trong tab Danh sách xe. Hãy gán xe vào tuyến trước rồi quay lại xếp nốt.</span>';
@@ -4377,114 +4616,171 @@
     var tbody = document.getElementById('xnAdmRowsBody');
     if (!tbody) return;
     tbody.innerHTML = '';
-
-    var counts = {};
-    rowsState.forEach(function(rw) {
-      if (rw.vehicle) {
-        var k = rw.vehicle.toUpperCase();
-        counts[k] = (counts[k] || 0) + 1;
-      }
-    });
+    renderSummaryBar();
 
     if (rowsState.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748B;padding:16px;">Chưa có dòng chu kỳ nào. Bấm "Tạo khung &amp; gán lần lượt" hoặc "+ Thêm dòng nốt".</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748B;padding:16px;">Chưa có dữ liệu biểu đồ hoặc đội xe để dựng khung xếp nốt.</td></tr>';
       renderFleetChips();
       return;
     }
 
+    var maxRest = getMaxRestCount();
+    var validFleetSet = {};
+    currentFleet.forEach(function(b) { validFleetSet[b.toUpperCase()] = true; });
+
     rowsState.forEach(function(rw, idx) {
       var tr = document.createElement('tr');
-      var isRest = isRestLabel(rw.slot);
-      if (isRest) tr.style.background = '#FFFBEB';
+      var normSl = normalizeSlotLabel(rw.slot);
+      rw.slot = normSl;
+      var isStandby = isStandbyLabel(normSl);
+      var isRest = isRestLabel(normSl);
+      if (isStandby) tr.style.background = '#EFF6FF';
+      else if (isRest) tr.style.background = '#FFFBEB';
 
+      // STT
       var tdIdx = document.createElement('td');
       tdIdx.style.cssText = 'text-align:center;font-weight:600;color:#475569;';
       tdIdx.textContent = String(idx + 1);
 
+      // Vi tri (dropdown 100%, tu loc)
       var tdSlot = document.createElement('td');
-      var inp = document.createElement('input');
-      inp.type = 'text';
-      inp.value = rw.slot;
-      inp.className = 'form-control';
-      inp.style.cssText = 'padding:4px 8px;height:30px;font-weight:600;' + (isRest ? 'color:#B45309;background:#FEF3C7;' : '');
-      inp.oninput = function() {
-        rw.slot = inp.value;
-        var restNow = isRestLabel(inp.value);
-        tr.style.background = restNow ? '#FFFBEB' : '';
-        inp.style.color = restNow ? '#B45309' : '';
-        inp.style.background = restNow ? '#FEF3C7' : '';
-      };
-      tdSlot.appendChild(inp);
+      var selSlot = document.createElement('select');
+      selSlot.className = 'form-control';
+      selSlot.style.cssText = 'padding:4px 8px;height:30px;font-weight:600;' +
+        (isStandby ? 'color:#1D4ED8;background:#DBEAFE;' : (isRest ? 'color:#B45309;background:#FEF3C7;' : ''));
 
-      var tdVeh = document.createElement('td');
-      var sel = document.createElement('select');
-      sel.className = 'form-control';
-      var isDup = rw.vehicle && counts[rw.vehicle.toUpperCase()] > 1;
-      sel.style.cssText = 'padding:4px 8px;height:30px;' + (isDup ? 'border:1.5px solid #DC2626;background:#FEF2F2;' : '');
-      var optEmpty = document.createElement('option');
-      optEmpty.value = '';
-      optEmpty.textContent = '-- Chọn biển số xe --';
-      sel.appendChild(optEmpty);
-
-      var opts = currentFleet.slice();
-      if (rw.vehicle && !opts.some(function(b) { return b.toUpperCase() === rw.vehicle.toUpperCase(); })) {
-        opts.unshift(rw.vehicle);
-      }
-      opts.forEach(function(bks) {
-        var o = document.createElement('option');
-        o.value = bks;
-        var inFleet = currentFleet.some(function(b) { return b.toUpperCase() === bks.toUpperCase(); });
-        o.textContent = bks + (inFleet ? '' : ' (không còn trong tuyến)');
-        sel.appendChild(o);
+      var usedActiveByOthers = {};
+      var restByOthers = 0;
+      rowsState.forEach(function(other, j) {
+        if (j === idx) return;
+        var os = normalizeSlotLabel(other.slot);
+        if (isRestLabel(os)) restByOthers++;
+        else if (os) usedActiveByOthers[os] = true;
       });
-      sel.value = rw.vehicle || '';
-      sel.onchange = function() {
-        rw.vehicle = sel.value;
+
+      var opEmptySlot = document.createElement('option');
+      opEmptySlot.value = '';
+      opEmptySlot.textContent = '-- Chọn vị trí --';
+      selSlot.appendChild(opEmptySlot);
+
+      var addedCurrent = !normSl;
+      activeChartSlots.forEach(function(s) {
+        if (usedActiveByOthers[s] && s !== normSl) return;
+        var o = document.createElement('option');
+        o.value = s;
+        o.textContent = s;
+        selSlot.appendChild(o);
+        if (s === normSl) addedCurrent = true;
+      });
+
+      var canPickRest = restByOthers < maxRest;
+      if (canPickRest || normSl === REST_LABEL) {
+        var oR = document.createElement('option');
+        oR.value = REST_LABEL;
+        oR.textContent = REST_LABEL;
+        selSlot.appendChild(oR);
+        if (normSl === REST_LABEL) addedCurrent = true;
+      }
+      if (canPickRest || normSl === STANDBY_LABEL) {
+        var oS = document.createElement('option');
+        oS.value = STANDBY_LABEL;
+        oS.textContent = STANDBY_LABEL;
+        selSlot.appendChild(oS);
+        if (normSl === STANDBY_LABEL) addedCurrent = true;
+      }
+      if (!addedCurrent && normSl) {
+        var oLegacy = document.createElement('option');
+        oLegacy.value = normSl;
+        oLegacy.textContent = normSl + ' (ngoài biểu đồ)';
+        selSlot.appendChild(oLegacy);
+      }
+
+      selSlot.value = normSl;
+      selSlot.onchange = function() {
+        rw.slot = selSlot.value;
         renderRows();
       };
-      tdVeh.appendChild(sel);
-      if (isDup) {
-        var warn = document.createElement('div');
-        warn.style.cssText = 'font-size:11px;color:#DC2626;margin-top:2px;';
-        warn.textContent = '⚠ Biển số này đang bị chọn trùng!';
-        tdVeh.appendChild(warn);
+      tdSlot.appendChild(selSlot);
+
+      // Gio chay (chi doc tu bieu do)
+      var tdTime = document.createElement('td');
+      tdTime.style.cssText = 'font-size:12px;color:#334155;white-space:nowrap;';
+      var meta = activeSlotMeta[normSl];
+      if (!isRest && meta && meta.timeRange) {
+        tdTime.textContent = meta.timeRange + (meta.luot ? (' · ' + meta.luot + ' lượt') : '');
+      } else {
+        tdTime.textContent = '—';
+        tdTime.style.color = '#94A3B8';
       }
 
+      // Bien so xe (dropdown 100%, tu loc bo xe da dung o dong khac)
+      var tdVeh = document.createElement('td');
+      var selVeh = document.createElement('select');
+      selVeh.className = 'form-control';
+      var isLeftFleet = rw.vehicle && !validFleetSet[rw.vehicle.toUpperCase()];
+      selVeh.style.cssText = 'padding:4px 8px;height:30px;' + (isLeftFleet ? 'border:1.5px solid #DC2626;background:#FEF2F2;' : '');
+
+      var usedVehByOthers = {};
+      rowsState.forEach(function(other, j) {
+        if (j !== idx && other.vehicle) usedVehByOthers[other.vehicle.toUpperCase()] = true;
+      });
+
+      var opEmptyV = document.createElement('option');
+      opEmptyV.value = '';
+      opEmptyV.textContent = '-- Chọn biển số xe --';
+      selVeh.appendChild(opEmptyV);
+
+      var optsVeh = currentFleet.filter(function(b) {
+        return !usedVehByOthers[b.toUpperCase()] || (rw.vehicle && b.toUpperCase() === rw.vehicle.toUpperCase());
+      });
+      if (isLeftFleet) {
+        var oOld = document.createElement('option');
+        oOld.value = rw.vehicle;
+        oOld.textContent = rw.vehicle + ' (đã rời tuyến)';
+        selVeh.appendChild(oOld);
+      }
+      optsVeh.forEach(function(bks) {
+        var o = document.createElement('option');
+        o.value = bks;
+        o.textContent = bks;
+        selVeh.appendChild(o);
+      });
+      selVeh.value = rw.vehicle || '';
+      selVeh.onchange = function() {
+        rw.vehicle = selVeh.value;
+        renderRows();
+      };
+      tdVeh.appendChild(selVeh);
+
+      // Thu tu len/xuong
       var tdAct = document.createElement('td');
       tdAct.style.cssText = 'text-align:center;white-space:nowrap;';
-      function mkBtn(txt, title, bg, fn, disabled) {
+      function mkBtn(txt, title, fn, disabled) {
         var b = document.createElement('button');
         b.type = 'button';
         b.textContent = txt;
         b.title = title;
         b.disabled = !!disabled;
-        b.style.cssText = 'margin:0 2px;padding:2px 7px;font-size:12px;border:1px solid #CBD5E1;border-radius:4px;cursor:pointer;background:' + bg + ';' + (disabled ? 'opacity:.4;cursor:not-allowed;' : '');
+        b.style.cssText = 'margin:0 2px;padding:3px 9px;font-size:12px;border:1px solid #CBD5E1;border-radius:4px;background:#FFFFFF;cursor:pointer;' + (disabled ? 'opacity:.35;cursor:not-allowed;' : '');
         b.onclick = fn;
         return b;
       }
-      tdAct.appendChild(mkBtn('↑', 'Lên trên', '#FFFFFF', function() {
+      tdAct.appendChild(mkBtn('↑', 'Đẩy dòng lên trên', function() {
         var tmp = rowsState[idx - 1];
         rowsState[idx - 1] = rowsState[idx];
         rowsState[idx] = tmp;
         renderRows();
       }, idx === 0));
-      tdAct.appendChild(mkBtn('↓', 'Xuống dưới', '#FFFFFF', function() {
+      tdAct.appendChild(mkBtn('↓', 'Đẩy dòng xuống dưới', function() {
         var tmp = rowsState[idx + 1];
         rowsState[idx + 1] = rowsState[idx];
         rowsState[idx] = tmp;
         renderRows();
       }, idx === rowsState.length - 1));
-      tdAct.appendChild(mkBtn('+ Nghỉ', 'Chèn 1 dòng Nghỉ ngay dưới dòng này', '#FEF3C7', function() {
-        rowsState.splice(idx + 1, 0, { slot: 'Nghỉ', vehicle: '' });
-        renderRows();
-      }));
-      tdAct.appendChild(mkBtn('✕', 'Xóa dòng này', '#FEE2E2', function() {
-        rowsState.splice(idx, 1);
-        renderRows();
-      }));
 
       tr.appendChild(tdIdx);
       tr.appendChild(tdSlot);
+      tr.appendChild(tdTime);
       tr.appendChild(tdVeh);
       tr.appendChild(tdAct);
       tbody.appendChild(tr);
@@ -4507,19 +4803,27 @@
         return;
       }
       var roster = d.roster || [];
+      var statusByVeh = {};
+      roster.forEach(function(it) {
+        if (it.vehicle) statusByVeh[it.vehicle.toUpperCase()] = it.slot;
+      });
+
       var tbl = document.createElement('table');
       tbl.className = 'table-custom';
       tbl.style.cssText = 'margin:0;width:100%;font-size:12px;';
-      tbl.innerHTML = '<thead><tr><th style="width:45px;text-align:center;">STT</th><th style="width:140px;">Vị trí</th><th>Biển số ngày ' + dateISO + '</th><th style="width:270px;">Đổi nốt nóng riêng ngày này</th></tr></thead>';
+      tbl.innerHTML = '<thead><tr><th style="width:45px;text-align:center;">STT</th><th style="width:140px;">Vị trí</th><th style="width:130px;">Giờ chạy</th><th>Biển số ngày ' + dateISO + '</th><th style="width:310px;">Đổi nốt nóng riêng ngày này</th></tr></thead>';
       var tb = document.createElement('tbody');
       roster.forEach(function(item) {
         var tr = document.createElement('tr');
         if (item.isOverride) tr.style.background = '#FEF3C7';
+        else if (isStandbyLabel(item.slot)) tr.style.background = '#EFF6FF';
         else if (isRestLabel(item.slot)) tr.style.background = '#F8FAFC';
 
         var origNote = item.isOverride ? ' <span style="color:#B45309;font-size:11px;">(Đổi nóng từ ' + item.originalVehicle + ')</span>' : '';
+        var timeTxt = item.timeRange ? item.timeRange : '—';
         tr.innerHTML = '<td style="text-align:center;">' + (item.slotIndex + 1) + '</td>' +
           '<td style="font-weight:600;">' + item.slot + '</td>' +
+          '<td style="color:#475569;white-space:nowrap;">' + timeTxt + '</td>' +
           '<td><strong>' + item.vehicle + '</strong>' + origNote + '</td>';
 
         var tdOv = document.createElement('td');
@@ -4531,7 +4835,8 @@
         opts.forEach(function(b) {
           var o = document.createElement('option');
           o.value = b;
-          o.textContent = b;
+          var curRole = statusByVeh[b.toUpperCase()];
+          o.textContent = b + (curRole && b.toUpperCase() !== item.vehicle.toUpperCase() ? (' (đang: ' + curRole + ')') : '');
           sel.appendChild(o);
         });
         sel.value = item.vehicle;
@@ -4593,70 +4898,55 @@
   async function loadRouteWorkspace(maTuyen) {
     var ws = document.getElementById('xnAdmWorkspace');
     var delBtn = document.getElementById('xnAdmDeleteBtn');
-    var chartHint = document.getElementById('xnAdmChartHint');
-    var useChartBtn = document.getElementById('xnAdmUseChartBtn');
     var baseEl = document.getElementById('xnAdmBaseDate');
     currentMaTuyen = String(maTuyen || '').trim().toUpperCase();
     notify('', 'success');
     if (!currentMaTuyen) {
       if (ws) ws.style.display = 'none';
+      routeCharts = [];
+      populateChartSelect('');
       renderConfiguredBar();
       return;
     }
     if (ws) ws.style.display = 'block';
     currentFleet = getVehiclesForRoute(currentMaTuyen);
-
-    var det = detectChartSlotsForRoute(currentMaTuyen);
-    detectedChartSlots = det.slots || [];
-    if (chartHint) chartHint.textContent = det.hint || '';
-    if (useChartBtn) {
-      if (detectedChartSlots.length > 0) {
-        useChartBtn.style.display = 'inline-block';
-        useChartBtn.textContent = 'Lấy ' + detectedChartSlots.length + ' nốt từ biểu đồ';
-      } else {
-        useChartBtn.style.display = 'none';
-      }
-    }
-
-    var qAct = document.getElementById('xnAdmQuickActive');
-    var qRest = document.getElementById('xnAdmQuickRest');
-    if (qAct && qRest) {
-      var actGuess = detectedChartSlots.length > 0 ? detectedChartSlots.length : Math.max(1, currentFleet.length);
-      var restGuess = Math.max(0, currentFleet.length - actGuess);
-      qAct.value = String(actGuess);
-      qRest.value = String(restGuess);
-    }
+    routeCharts = getChartsForRoute(currentMaTuyen);
 
     try {
       var r = await fetch(apiBase() + '/api/xep-not?tuyen=' + encodeURIComponent(currentMaTuyen) + '&date=' + encodeURIComponent(todayVN()));
       var d = await r.json();
       if (d && d.configured && Array.isArray(d.pattern) && Array.isArray(d.vehicles)) {
+        populateChartSelect(d.chartTenTab || '');
         if (baseEl && d.baseDate) baseEl.value = d.baseDate;
         rowsState = d.pattern.map(function(slot, i) {
-          return { slot: slot, vehicle: d.vehicles[i] || '' };
+          return { slot: normalizeSlotLabel(slot), vehicle: d.vehicles[i] || '' };
         });
+        var K = activeChartSlots.length;
+        var M = currentFleet.length;
+        var expectedLen = Math.max(K, M);
+        if (K > 0 && rowsState.length !== expectedLen) {
+          rowsState = buildStandardFrame(true);
+          notify('Đội xe hoặc biểu đồ đã thay đổi — đã đồng bộ lại khung ' + K + ' nốt + ' + Math.max(0, M - K) + ' nghỉ/trực. Kiểm tra và bấm Lưu.', 'warn');
+        } else {
+          notify('Đã tải cấu hình đang lưu (' + rowsState.length + ' vị trí, ngày gốc ' + d.baseDate + ').', 'success');
+        }
         if (delBtn) delBtn.style.display = 'inline-block';
-        notify('Đã tải cấu hình đang lưu (' + rowsState.length + ' vị trí, ngày gốc ' + d.baseDate + ').', 'success');
       } else {
+        populateChartSelect('');
         if (baseEl && !baseEl.value) baseEl.value = todayVN();
-        rowsState = [];
+        rowsState = buildStandardFrame(false);
         if (delBtn) delBtn.style.display = 'none';
-        if (currentFleet.length > 0) {
-          notify('Tuyến này chưa xếp nốt. Dùng "Khởi tạo nhanh" hoặc "+ Thêm dòng nốt" để tạo.', 'warn');
+        if (activeChartSlots.length > 0) {
+          notify('Đã dựng sẵn khung cố định: ' + activeChartSlots.length + ' nốt chạy + ' + getMaxRestCount() + ' nghỉ/trực. Chọn xe ở dropdown rồi bấm Lưu.', 'warn');
         }
       }
     } catch (e) {
-      rowsState = [];
+      populateChartSelect('');
+      rowsState = buildStandardFrame(false);
     }
     renderRows();
     renderConfiguredBar();
     loadPreviewByDate();
-  }
-
-  function autoAssignSequential(slots) {
-    return slots.map(function(slot, i) {
-      return { slot: slot, vehicle: currentFleet[i] || '' };
-    });
   }
 
   window.xnOnOpenAdminTab = function() {
@@ -4669,6 +4959,8 @@
     refreshConfiguredSummary();
     if (currentMaTuyen) {
       currentFleet = getVehiclesForRoute(currentMaTuyen);
+      routeCharts = getChartsForRoute(currentMaTuyen);
+      populateChartSelect(activeChartTenTab);
       renderRows();
     }
   };
@@ -4676,7 +4968,8 @@
   function bindEvents() {
     var selXn = document.getElementById('xnAdmXn');
     var selT = document.getElementById('xnAdmTuyen');
-    if (!selXn || !selT) return;
+    var selC = document.getElementById('xnAdmChart');
+    if (!selXn || !selT || !selC) return;
 
     selXn.onchange = function() {
       populateTuyenSelect('');
@@ -4685,62 +4978,76 @@
     selT.onchange = function() {
       loadRouteWorkspace(selT.value);
     };
-    document.getElementById('xnAdmQuickGenBtn').onclick = function() {
-      var act = Math.max(0, parseInt(document.getElementById('xnAdmQuickActive').value || '0', 10));
-      var rest = Math.max(0, parseInt(document.getElementById('xnAdmQuickRest').value || '0', 10));
-      var slots = [];
-      for (var i = 1; i <= act; i++) slots.push('Nốt ' + i);
-      for (var j = 1; j <= rest; j++) slots.push(rest === 1 ? 'Nghỉ' : ('Nghỉ ' + j));
-      rowsState = autoAssignSequential(slots);
+    selC.onchange = function() {
+      var chosen = routeCharts.find(function(c) { return c.tenTab === selC.value; });
+      if (!chosen) return;
+      activeChartTenTab = chosen.tenTab;
+      activeChartSlots = chosen.slots.slice();
+      activeSlotMeta = chosen.meta || {};
+      rowsState = buildStandardFrame(true);
       renderRows();
-    };
-    document.getElementById('xnAdmUseChartBtn').onclick = function() {
-      if (detectedChartSlots.length === 0) return;
-      var slots = detectedChartSlots.slice();
-      var rem = currentFleet.length - slots.length;
-      for (var j = 1; j <= rem; j++) slots.push(rem === 1 ? 'Nghỉ' : ('Nghỉ ' + j));
-      rowsState = autoAssignSequential(slots);
-      renderRows();
+      notify('Đã đồng bộ khung theo biểu đồ [' + chosen.bieuDo + ' — ' + chosen.tenTab + ']: ' + activeChartSlots.length + ' nốt + ' + getMaxRestCount() + ' nghỉ/trực.', 'warn');
     };
     document.getElementById('xnAdmAutoFillBtn').onclick = function() {
-      var used = {};
-      rowsState.forEach(function(rw) { if (rw.vehicle) used[rw.vehicle.toUpperCase()] = true; });
-      var avail = currentFleet.filter(function(b) { return !used[b.toUpperCase()]; });
-      var ptr = 0;
+      var usedActive = {};
+      var restUsed = 0;
+      var maxRest = getMaxRestCount();
       rowsState.forEach(function(rw) {
-        if (!rw.vehicle && ptr < avail.length) {
-          rw.vehicle = avail[ptr++];
+        var sl = normalizeSlotLabel(rw.slot);
+        if (isRestLabel(sl)) restUsed++;
+        else if (sl) usedActive[sl] = true;
+      });
+      var availSlots = activeChartSlots.filter(function(s) { return !usedActive[s]; });
+      var sPtr = 0;
+      rowsState.forEach(function(rw) {
+        if (!rw.slot) {
+          if (sPtr < availSlots.length) rw.slot = availSlots[sPtr++];
+          else if (restUsed < maxRest) { rw.slot = REST_LABEL; restUsed++; }
         }
       });
-      renderRows();
-    };
-    document.getElementById('xnAdmAddSlotBtn').onclick = function() {
-      var maxN = 0;
+
+      var usedVeh = {};
+      rowsState.forEach(function(rw) { if (rw.vehicle) usedVeh[rw.vehicle.toUpperCase()] = true; });
+      var availVeh = currentFleet.filter(function(b) { return !usedVeh[b.toUpperCase()]; });
+      var vPtr = 0;
       rowsState.forEach(function(rw) {
-        var m = String(rw.slot || '').match(/(\d+)/);
-        if (m && !isRestLabel(rw.slot)) maxN = Math.max(maxN, parseInt(m[1], 10));
+        if (!rw.vehicle && vPtr < availVeh.length) rw.vehicle = availVeh[vPtr++];
       });
-      rowsState.push({ slot: 'Nốt ' + (maxN + 1), vehicle: '' });
       renderRows();
     };
-    document.getElementById('xnAdmAddRestBtn').onclick = function() {
-      rowsState.push({ slot: 'Nghỉ', vehicle: '' });
+    document.getElementById('xnAdmResetFrameBtn').onclick = function() {
+      rowsState = buildStandardFrame(false);
+      renderRows();
+      notify('Đã dựng lại khung chuẩn (' + activeChartSlots.length + ' nốt + ' + getMaxRestCount() + ' Nghỉ / Ra bảng).', 'warn');
+    };
+    document.getElementById('xnAdmClearVehBtn').onclick = function() {
+      rowsState.forEach(function(rw) { rw.vehicle = ''; });
       renderRows();
     };
     document.getElementById('xnAdmSaveBtn').onclick = async function() {
       if (!currentMaTuyen) { notify('Chưa chọn tuyến!', 'error'); return; }
+      if (activeChartSlots.length > 0 && currentFleet.length < activeChartSlots.length) {
+        notify('Đội xe tuyến (' + currentFleet.length + ' xe) chưa đủ cho ' + activeChartSlots.length + ' nốt của biểu đồ!', 'error');
+        return;
+      }
       var baseDate = document.getElementById('xnAdmBaseDate').value || todayVN();
-      var pattern = rowsState.map(function(rw) { return String(rw.slot || '').trim(); });
+      var pattern = rowsState.map(function(rw) { return normalizeSlotLabel(rw.slot); });
       var vehicles = rowsState.map(function(rw) { return String(rw.vehicle || '').trim(); });
-      if (pattern.length === 0) { notify('Bảng chu kỳ đang trống!', 'error'); return; }
-      if (pattern.some(function(s) { return !s; })) { notify('Còn dòng chưa đặt tên nốt/nghỉ!', 'error'); return; }
+      if (pattern.length === 0) { notify('Khung xếp nốt đang trống!', 'error'); return; }
+      if (pattern.some(function(s) { return !s; })) { notify('Còn dòng chưa chọn vị trí (Nốt / Nghỉ / Trực)!', 'error'); return; }
       if (vehicles.some(function(v) { return !v; })) { notify('Còn dòng chưa chọn biển số xe!', 'error'); return; }
 
       notify('Đang lưu...', 'warn');
       var resp = await fetch(apiBase() + '/api/admin/luu-xep-not', {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({ maTuyen: currentMaTuyen, baseDate: baseDate, pattern: pattern, vehicles: vehicles })
+        body: JSON.stringify({
+          maTuyen: currentMaTuyen,
+          baseDate: baseDate,
+          chartTenTab: activeChartTenTab,
+          pattern: pattern,
+          vehicles: vehicles
+        })
       });
       var d = await resp.json();
       if (resp.ok && d.success !== false) {
@@ -4763,7 +5070,7 @@
       var d = await resp.json();
       notify(d.message || d.error || 'Đã xóa', resp.ok ? 'success' : 'error');
       if (resp.ok) {
-        rowsState = [];
+        rowsState = buildStandardFrame(false);
         document.getElementById('xnAdmDeleteBtn').style.display = 'none';
         renderRows();
         await refreshConfiguredSummary();

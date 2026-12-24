@@ -2384,7 +2384,7 @@
 </script>
 
 <script>
-/* XEP_NOT_INDEX_V2 */
+/* XEP_NOT_INDEX_V3 */
 (function() {
   var bar = document.getElementById('xepNotBar');
   var titleEl = document.getElementById('xnTitleLabel');
@@ -2405,7 +2405,10 @@
     return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
   }
   function isRestLabel(s) {
-    return /ngh[iỉ]|d[uự]\s*ph[oò]ng|dp\b|off\b/i.test(String(s || ''));
+    return /ngh[iỉ]|ra\s*b[ảa]ng|d[uự]\s*ph[oò]ng|\bdp\b|\btr[uự]c\b|\boff\b/i.test(String(s || ''));
+  }
+  function isStandbyLabel(s) {
+    return /\btr[uự]c\b/i.test(String(s || ''));
   }
 
   dateInp.value = todayVN();
@@ -2438,22 +2441,30 @@
     currentRoster.forEach(function(item) {
       var isHit = k && item.vehicle.toLowerCase().includes(k);
       if (isHit) matched = item;
+      var standby = isStandbyLabel(item.slot);
       var rest = isRestLabel(item.slot);
       var el = document.createElement('span');
       el.textContent = item.slot + ': ' + item.vehicle + (item.isOverride ? ' *' : '');
-      if (item.isOverride) el.title = 'Đổi nốt nóng (gốc: ' + (item.originalVehicle || '') + ')';
-      var bg = isHit ? '#FEF3C7' : (item.isOverride ? '#FFEDD5' : (rest ? '#F1F5F9' : '#FFFFFF'));
-      var bd = isHit ? '#D97706' : (item.isOverride ? '#EA580C' : '#CBD5E1');
+      var tips = [];
+      if (item.timeRange) tips.push('Giờ chạy: ' + item.timeRange);
+      if (item.luot) tips.push(item.luot + ' lượt');
+      if (item.isOverride) tips.push('Đổi nóng từ: ' + (item.originalVehicle || ''));
+      if (tips.length > 0) el.title = tips.join(' | ');
+
+      var bg = isHit ? '#FEF3C7' : (item.isOverride ? '#FFEDD5' : (standby ? '#DBEAFE' : (rest ? '#F1F5F9' : '#FFFFFF')));
+      var bd = isHit ? '#D97706' : (item.isOverride ? '#EA580C' : (standby ? '#3B82F6' : '#CBD5E1'));
+      var fg = (standby && !isHit) ? '#1E3A8A' : ((rest && !isHit) ? '#475569' : '#0F172A');
       el.style.cssText = 'padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid ' + bd +
-        ';background:' + bg + ';color:' + (rest && !isHit ? '#475569' : '#0F172A') +
-        ';font-weight:' + (isHit ? '700' : '500') + ';cursor:' + (rest ? 'default' : 'pointer') + ';';
+        ';background:' + bg + ';color:' + fg + ';font-weight:' + (isHit ? '700' : '500') +
+        ';cursor:' + (rest ? 'default' : 'pointer') + ';';
       if (!rest) {
         el.onclick = function() { highlightTableSlot(item.slot); };
       }
       chips.appendChild(el);
     });
     if (k && matched) {
-      resSpan.textContent = '→ ' + matched.vehicle + ': ' + matched.slot + (matched.isOverride ? ' (đổi nóng)' : '');
+      var extra = matched.timeRange ? (' (' + matched.timeRange + ')') : '';
+      resSpan.textContent = '→ ' + matched.vehicle + ': ' + matched.slot + extra + (matched.isOverride ? ' [đổi nóng]' : '');
       resSpan.style.color = '#B45309';
     } else if (k) {
       resSpan.textContent = 'Không tìm thấy xe trong tuyến ' + activeTuyen;
@@ -2499,7 +2510,6 @@
   });
   vehInp.addEventListener('input', function() { renderChips(vehInp.value); });
 
-  // Tu dong bat ma tuyen dang mo tu request /api/chi-tiet-tuyen hoac /api/table-data
   var origFetch = window.fetch.bind(window);
   window.fetch = function(input, init) {
     try {
@@ -2515,7 +2525,6 @@
     return origFetch(input, init);
   };
 
-  // An thanh xep not khi man hinh bieu do bi an/reset
   var vw = document.getElementById('viewerWrapper');
   if (vw && window.MutationObserver) {
     new MutationObserver(function() {
