@@ -324,6 +324,7 @@
     overflow-y: auto !important;
   }
 </style>
+<style id="xn-perm-style">#xnAdmPreviewBox.xn-no-swap table th:nth-child(5),#xnAdmPreviewBox.xn-no-swap table td:nth-child(5){display:none !important;}</style>
 </head>
 <body class="locked">
 
@@ -1203,6 +1204,7 @@
       { title: 'Đội xe', items: [['fleet.view', 'Xem'], ['fleet.edit', 'Sửa đội xe'], ['fleet.transfer', 'Điều chuyển'], ['fleet.schedule', 'Lên lịch đổi đội xe']] },
       { title: 'Danh mục xe mẫu', items: [['vehicleModels.view', 'Xem'], ['vehicleModels.edit', 'Thêm / sửa / xóa / nhập']] },
       { title: 'Biểu đồ', items: [['charts.view', 'Xem'], ['charts.edit', 'Thêm / sửa / xóa']] },
+      { title: 'Xếp nốt chạy xe', items: [['roster.view', 'Xem'], ['roster.edit', 'Cấu hình vòng gốc / ghim lịch'], ['roster.swap', 'Đổi nốt nóng'], ['roster.delete', 'Xóa cấu hình']] },
       { title: 'Thông báo', items: [['notifications.view', 'Xem'], ['notifications.edit', 'Sửa và quản lý lịch']] },
       { title: 'Lịch hẹn', items: [['appointments.view', 'Xem'], ['appointments.apply', 'Áp dụng ngay'], ['appointments.cancel', 'Hủy lịch']] },
       { title: 'Tài khoản', items: [['users.view', 'Xem danh sách'], ['users.create', 'Tạo tài khoản'], ['users.permissions', 'Sửa quyền / vai trò'], ['users.status', 'Khóa / mở'], ['users.password', 'Đổi mật khẩu'], ['users.delete', 'Xóa tài khoản']] }
@@ -1326,7 +1328,7 @@
         'sec-xe': ['fleet.view', 'fleet.edit', 'fleet.transfer', 'fleet.schedule'],
         'sec-xemau': ['vehicleModels.view', 'vehicleModels.edit'],
         'sec-bieudo': ['charts.view', 'charts.edit'],
-        'sec-xepnot': ['charts.view', 'charts.edit', 'fleet.view', 'fleet.edit'],
+        'sec-xepnot': ['roster.view', 'roster.edit', 'roster.swap', 'roster.delete'],
         'sec-thongbao': ['notifications.view', 'notifications.edit'],
         'sec-lichhen': ['appointments.view', 'appointments.apply', 'appointments.cancel'],
         'sec-users': ['users.view', 'users.create', 'users.permissions', 'users.status', 'users.password', 'users.delete']
@@ -1338,6 +1340,7 @@
       $('#menuXe').toggle(allowed('sec-xe'));
       $('#menuXeMau').toggle(allowed('sec-xemau'));
       $('#menuBieudo').toggle(allowed('sec-bieudo'));
+      $('#menuXepNot').toggle(allowed('sec-xepnot'));
       $('#menuThongBao').toggle(allowed('sec-thongbao'));
       $('#menuLichHen').toggle(allowed('sec-lichhen'));
       $('#menuQuanTriUser').toggle(allowed('sec-users'));
@@ -1396,8 +1399,12 @@
       const $active = $('.content-section.active');
       if (!$active.length || !allowed($active.attr('id'))) {
         const firstSection = Object.keys(sectionPermissions).find(allowed);
-        if (firstSection) chuyenTabAdmin(firstSection, $(`.sidebar-menu a[data-section="${firstSection}"]`));
+        if (firstSection) {
+          chuyenTabAdmin(firstSection, $(`.sidebar-menu a[data-section="${firstSection}"]`));
+          if (firstSection === 'sec-xepnot' && typeof window.xnOnOpenAdminTab === 'function') window.xnOnOpenAdminTab();
+        }
       }
+      if (typeof window.xnApplyPermissions === 'function') window.xnApplyPermissions();
     }
 
     function veCheckboxQuyenMoi() {
@@ -1513,7 +1520,7 @@
         'sec-xe': ['fleet.view', 'fleet.edit', 'fleet.transfer', 'fleet.schedule'],
         'sec-xemau': ['vehicleModels.view', 'vehicleModels.edit'],
         'sec-bieudo': ['charts.view', 'charts.edit'],
-        'sec-xepnot': ['charts.view', 'charts.edit', 'fleet.view', 'fleet.edit'],
+        'sec-xepnot': ['roster.view', 'roster.edit', 'roster.swap', 'roster.delete'],
         'sec-thongbao': ['notifications.view', 'notifications.edit'],
         'sec-lichhen': ['appointments.view', 'appointments.apply', 'appointments.cancel'],
         'sec-users': ['users.view', 'users.create', 'users.permissions', 'users.status', 'users.password', 'users.delete']
@@ -3954,7 +3961,7 @@
         'sec-xe': ['fleet.view', 'fleet.edit', 'fleet.transfer', 'fleet.schedule'],
         'sec-xemau': ['vehicleModels.view', 'vehicleModels.edit'],
         'sec-bieudo': ['charts.view', 'charts.edit'],
-        'sec-xepnot': ['charts.view', 'charts.edit', 'fleet.view', 'fleet.edit'],
+        'sec-xepnot': ['roster.view', 'roster.edit', 'roster.swap', 'roster.delete'],
         'sec-thongbao': ['notifications.view', 'notifications.edit'],
         'sec-lichhen': ['appointments.view', 'appointments.apply', 'appointments.cancel'],
         'sec-users': ['users.view', 'users.create', 'users.permissions', 'users.status', 'users.password', 'users.delete']
@@ -5926,6 +5933,126 @@
     window.visualViewport.addEventListener('resize', positionPopover);
     window.visualViewport.addEventListener('scroll', positionPopover);
   }
+})();
+</script>
+<script>
+/* XEP_NOT_PERM_SYNC_V1 */
+(function() {
+  var isApplying = false;
+  var observer = null;
+
+  function can(perm) {
+    return typeof coQuyenAdmin === 'function' && !!coQuyenAdmin(perm);
+  }
+
+  function setPermDisabled(el, shouldDisable) {
+    if (!el) return;
+    if (shouldDisable) {
+      if (!el.disabled) el.dataset.xnPermLocked = '1';
+      el.disabled = true;
+    } else if (el.dataset.xnPermLocked === '1') {
+      el.disabled = false;
+      delete el.dataset.xnPermLocked;
+    }
+  }
+
+  function setPermVisible(el, visible) {
+    if (!el) return;
+    if (!visible) {
+      if (el.style.getPropertyPriority('display') !== 'important') {
+        el.dataset.xnOrigDisplay = el.style.display || '';
+      }
+      el.style.setProperty('display', 'none', 'important');
+      setPermDisabled(el, true);
+    } else {
+      if (el.style.getPropertyPriority('display') === 'important') {
+        var orig = el.dataset.xnOrigDisplay || '';
+        el.style.removeProperty('display');
+        if (orig) el.style.display = orig;
+        delete el.dataset.xnOrigDisplay;
+      }
+      setPermDisabled(el, false);
+    }
+  }
+
+  window.xnApplyPermissions = function() {
+    if (isApplying) return;
+    if (!sessionStorage.getItem('admin_token')) return;
+    isApplying = true;
+    try {
+      var canEdit = can('roster.edit');
+      var canSwap = can('roster.swap');
+      var canDelete = can('roster.delete');
+
+      ['xnAdmSaveBtn', 'xnAdmAutoFillBtn', 'xnAdmResetFrameBtn', 'xnAdmClearVehBtn', 'xnAdmToggleManualBtn'].forEach(function(id) {
+        setPermVisible(document.getElementById(id), canEdit);
+      });
+      ['xnAdmBaseDate', 'xnAdmChart', 'xnAdmSundayChart'].forEach(function(id) {
+        setPermDisabled(document.getElementById(id), !canEdit);
+      });
+      var manualWrap = document.getElementById('xnAdmManualChartsWrap');
+      if (manualWrap && !canEdit) manualWrap.style.display = 'none';
+
+      var tbody = document.getElementById('xnAdmRowsBody');
+      if (tbody) {
+        tbody.querySelectorAll('select, button').forEach(function(el) {
+          setPermDisabled(el, !canEdit);
+        });
+      }
+
+      var delBtn = document.getElementById('xnAdmDeleteBtn');
+      if (delBtn) {
+        if (!canDelete) {
+          setPermVisible(delBtn, false);
+        } else if (delBtn.style.getPropertyPriority('display') === 'important') {
+          setPermVisible(delBtn, true);
+        }
+      }
+
+      var prevBox = document.getElementById('xnAdmPreviewBox');
+      if (prevBox) {
+        prevBox.classList.toggle('xn-no-swap', !canSwap);
+        prevBox.querySelectorAll('select, button').forEach(function(el) {
+          setPermDisabled(el, !canSwap);
+        });
+      }
+    } finally {
+      isApplying = false;
+    }
+  };
+
+  function setupGuards() {
+    var sec = document.getElementById('sec-xepnot');
+    if (!sec) return;
+
+    sec.addEventListener('click', function(e) {
+      if (!sessionStorage.getItem('admin_token')) return;
+      var t = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!t) return;
+      if (['xnAdmSaveBtn', 'xnAdmAutoFillBtn', 'xnAdmResetFrameBtn', 'xnAdmClearVehBtn', 'xnAdmToggleManualBtn'].includes(t.id) && !can('roster.edit')) {
+        e.preventDefault(); e.stopImmediatePropagation();
+      } else if (t.id === 'xnAdmDeleteBtn' && !can('roster.delete')) {
+        e.preventDefault(); e.stopImmediatePropagation();
+      } else if (t.closest('#xnAdmPreviewBox') && !can('roster.swap')) {
+        e.preventDefault(); e.stopImmediatePropagation();
+      }
+    }, true);
+
+    if (typeof MutationObserver !== 'undefined') {
+      observer = new MutationObserver(function() { window.xnApplyPermissions(); });
+      ['xnAdmRowsBody', 'xnAdmPreviewBox'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) observer.observe(el, { childList: true, subtree: true });
+      });
+      var delEl = document.getElementById('xnAdmDeleteBtn');
+      if (delEl) observer.observe(delEl, { attributes: true, attributeFilter: ['style'] });
+    }
+
+    if (sessionStorage.getItem('admin_token')) window.xnApplyPermissions();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupGuards);
+  else setupGuards();
 })();
 </script>
 </body>

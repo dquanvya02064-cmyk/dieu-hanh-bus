@@ -1287,8 +1287,8 @@ app.get('/api/danh-muc', (req, res, next) => {
     const isAdmin = req.query.admin === 'true';
     const raw = await getRawData();
     const canViewRouteDetails = !isAdmin || hasAdminPermission(req.adminUser, 'routes.view') || hasAdminPermission(req.adminUser, 'fleet.view');
-    const canViewAdminRoutes = canViewRouteDetails || (isAdmin && hasAdminPermission(req.adminUser, 'charts.view'));
-    const canViewAdminCharts = !isAdmin || hasAdminPermission(req.adminUser, 'charts.view');
+    const canViewAdminRoutes = canViewRouteDetails || (isAdmin && (hasAdminPermission(req.adminUser, 'charts.view') || hasAdminPermission(req.adminUser, 'roster.view')));
+    const canViewAdminCharts = !isAdmin || hasAdminPermission(req.adminUser, 'charts.view') || hasAdminPermission(req.adminUser, 'roster.view');
     const scopedXns = isAdmin ? getUserScopedXns(req.adminUser) : [];
     let danhMucList = [];
     let allRoutesList = [];
@@ -2625,6 +2625,19 @@ app.get('/api/admin/xep-not-tong-hop', verifyAdmin, async function(req, res) {
         overrideDays: cfg.overrides ? Object.keys(cfg.overrides).filter(function(d) { return Array.isArray(cfg.overrides[d]) && cfg.overrides[d].length > 0; }).length : 0
       };
     });
+    var _xnAllowed = getAllowedXns(req.adminUser);
+    if (_xnAllowed.length > 0 && raw.tuyenList && typeof raw.tuyenList === 'object') {
+      var _tKeys = Object.keys(raw.tuyenList);
+      items = items.filter(function(it) {
+        var _c = String((it && it.maTuyen) || '').trim().toUpperCase();
+        var _mk = raw.tuyenList[_c] ? _c : _tKeys.find(function(k) {
+          var _info = raw.tuyenList[k];
+          return _info && String(_info.maTuyen || k).trim().toUpperCase() === _c;
+        });
+        var _xn = (_mk && raw.tuyenList[_mk]) ? raw.tuyenList[_mk].xn : '';
+        return canAccessXn(req.adminUser, _xn);
+      });
+    }
     return res.json({ success: true, items: items });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });

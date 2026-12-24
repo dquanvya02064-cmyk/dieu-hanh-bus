@@ -10,6 +10,7 @@ const ADMIN_PERMISSIONS = [
   'fleet.view', 'fleet.edit', 'fleet.transfer', 'fleet.schedule',
   'vehicleModels.view', 'vehicleModels.edit',
   'charts.view', 'charts.edit',
+  'roster.view', 'roster.edit', 'roster.swap', 'roster.delete',
   'notifications.view', 'notifications.edit',
   'appointments.view', 'appointments.apply', 'appointments.cancel',
   'users.view', 'users.create', 'users.permissions', 'users.status', 'users.password', 'users.delete'
@@ -146,6 +147,10 @@ function canAccessAdminRequest(path, query, user, body = {}) {
   if (path === '/api/admin/huy-lich-hen') return hasPermission(user, 'appointments.cancel');
 
   if (path === '/api/luu-bieu-do' || path === '/api/xoa-bieu-do') return hasPermission(user, 'charts.edit');
+  if (path === '/api/admin/xep-not-tong-hop') return hasPermission(user, 'roster.view');
+  if (path === '/api/admin/luu-xep-not') return hasPermission(user, 'roster.edit');
+  if (path === '/api/admin/doi-not-nong' || path === '/api/admin/huy-doi-not-nong') return hasPermission(user, 'roster.swap');
+  if (path === '/api/admin/xoa-xep-not') return hasPermission(user, 'roster.delete');
   if (path === '/api/toggle-status-tuyen') return hasPermission(user, 'routes.status');
   if (path === '/api/save-tuyen' || path === '/api/tuyen-moi') {
     return hasPermission(user, 'routes.edit') && (!needsSchedulePermission(body) || hasPermission(user, 'routes.schedule'));
@@ -156,9 +161,9 @@ function canAccessAdminRequest(path, query, user, body = {}) {
   if (path === '/api/dieu-chuyen-xe' || path === '/api/dieu-chuyen-xe-hang-loat') return hasPermission(user, 'fleet.transfer');
   if (path === '/api/xoa-xe' || path === '/api/import-xe-excel' || path === '/api/import-danh-sach-xe') return hasPermission(user, 'fleet.edit');
   if (path === '/api/danh-muc' && query.admin === 'true') {
-    return hasAnyPermission(user, ['dashboard.view', 'routes.view', 'fleet.view', 'charts.view']);
+    return hasAnyPermission(user, ['dashboard.view', 'routes.view', 'fleet.view', 'charts.view', 'roster.view']);
   }
-  if (path === '/api/tim-kiem-xe' && query.all === 'true') return hasPermission(user, 'fleet.view');
+  if (path === '/api/tim-kiem-xe' && query.all === 'true') return hasAnyPermission(user, ['fleet.view', 'roster.view']);
 
   return false;
 }
