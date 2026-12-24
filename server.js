@@ -2895,6 +2895,53 @@ app.post('/api/admin/xoa-xep-not', verifyAdmin, async function(req, res) {
   }
 });
 
+
+// ================= API BAN DO & LO TRINH TUYEN =================
+app.get('/api/route-map', async function(req, res) {
+  try {
+    var maTuyen = normRouteCodeForRoster(req.query.tuyen || req.query.maTuyen || '');
+    var dir = String(req.query.dir || 'di').toLowerCase() === 've' ? 've' : 'di';
+    if (!maTuyen) return res.status(400).json({ success: false, error: 'Thiếu mã tuyến' });
+
+    var doc = await BusModel.findOne({ key: 'main_data' }, { 'data.routeMaps': 1 }).lean();
+    var maps = (doc && doc.data && doc.data.routeMaps && typeof doc.data.routeMaps === 'object') ? doc.data.routeMaps : {};
+    var key = maTuyen + '_' + dir;
+    var item = maps[key] || null;
+    return res.json({ success: true, tuyen: maTuyen, dir: dir, data: item });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: String(err && err.message || err) });
+  }
+});
+
+app.post('/api/route-map', async function(req, res) {
+  try {
+    var maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
+    var dir = String(req.body.dir || 'di').toLowerCase() === 've' ? 've' : 'di';
+    if (!maTuyen) return res.status(400).json({ success: false, error: 'Thiếu mã tuyến' });
+
+    var waypoints = Array.isArray(req.body.waypoints) ? req.body.waypoints : [];
+    var polyline = Array.isArray(req.body.polyline) ? req.body.polyline : [];
+    var routeText = String(req.body.routeText || '').trim();
+    var key = maTuyen + '_' + dir;
+
+    var payload = {
+      maTuyen: maTuyen,
+      dir: dir,
+      waypoints: waypoints,
+      polyline: polyline,
+      routeText: routeText,
+      updatedAt: new Date().toISOString()
+    };
+
+    var setObj = {};
+    setObj['data.routeMaps.' + key] = payload;
+    await BusModel.updateOne({ key: 'main_data' }, { $set: setObj }, { upsert: true });
+    return res.json({ success: true, data: payload });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: String(err && err.message || err) });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`=== SERVER RUNNING ON PORT ${PORT} ===`);
 });

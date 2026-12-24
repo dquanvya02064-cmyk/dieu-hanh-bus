@@ -325,6 +325,8 @@
   }
 </style>
 <style id="xn-perm-style">#xnAdmPreviewBox.xn-no-swap table th:nth-child(5),#xnAdmPreviewBox.xn-no-swap table td:nth-child(5){display:none !important;}</style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body class="locked">
 
@@ -460,6 +462,7 @@
         <li id="menuXeMau"><a data-section="sec-xemau" onclick="chuyenTabAdmin('sec-xemau', this)"><i class="fa fa-car"></i> Quản trị Danh mục Xe mẫu</a></li>
         <li id="menuBieudo"><a data-section="sec-bieudo" onclick="chuyenTabAdmin('sec-bieudo', this)"><i class="fa fa-calendar-plus-o"></i> Quản trị Biểu đồ chạy xe</a></li>
         <li id="menuXepNot"><a data-section="sec-xepnot" onclick="chuyenTabAdmin('sec-xepnot', this); if (window.xnOnOpenAdminTab) window.xnOnOpenAdminTab();"><i class="fa fa-random"></i> Xếp nốt chạy xe</a></li>
+        <li id="menuBanDo"><a data-section="sec-bando" onclick="chuyenTabAdmin('sec-bando', this); if (window.rmOnOpenTab) window.rmOnOpenTab();"><i class="fa fa-map-o"></i> Bản đồ / Lộ trình</a></li>
         <li id="menuThongBao"><a data-section="sec-thongbao" onclick="chuyenTabAdmin('sec-thongbao', this)"><i class="fa fa-bullhorn"></i> Quản lý Thông báo chạy</a></li>
         <li id="menuLichHen"><a data-section="sec-lichhen" onclick="chuyenTabAdmin('sec-lichhen', this)"><i class="fa fa-clock-o"></i> Quản lý Lịch hẹn</a></li>
         <li id="menuQuanTriUser" style="display:none;"><a data-section="sec-users" onclick="chuyenTabAdmin('sec-users', this)"><i class="fa fa-users"></i> Quản trị người dùng</a></li>
@@ -535,6 +538,33 @@
         </div>
 
         <!-- SECTION 2: QUẢN LÝ TUYẾN -->
+        
+        <div id="sec-bando" class="content-section">
+          <div style="background:#fff;border:1px solid #d0d7de;border-radius:8px;padding:16px;margin-bottom:16px;">
+            <h3 style="margin:0 0 12px 0;">Bản đồ &amp; Lộ trình tuyến (Leaflet + OSRM)</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;">
+              <input id="rmTuyen" type="text" placeholder="Mã tuyến (vd: 43, 16)" style="padding:7px 10px;border:1px solid #ccc;border-radius:6px;width:160px;">
+              <select id="rmDir" style="padding:7px 10px;border:1px solid #ccc;border-radius:6px;">
+                <option value="di">Chiều đi</option>
+                <option value="ve">Chiều về</option>
+              </select>
+              <button type="button" class="btn" onclick="rmLoad()" style="padding:7px 12px;border-radius:6px;cursor:pointer;">Tải lộ trình</button>
+              <button type="button" class="btn" onclick="rmUndo()" style="padding:7px 12px;border-radius:6px;cursor:pointer;">Hoàn tác điểm</button>
+              <button type="button" class="btn" onclick="rmClear()" style="padding:7px 12px;border-radius:6px;cursor:pointer;color:#c0392b;">Xóa hết</button>
+              <button type="button" class="btn" onclick="rmSave()" style="padding:7px 14px;border-radius:6px;cursor:pointer;background:#27ae60;color:#fff;border:none;font-weight:bold;">Lưu lộ trình</button>
+              <span id="rmStatus" style="font-size:13px;color:#555;"></span>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label style="font-weight:bold;display:block;margin-bottom:4px;">Lộ trình dạng chữ (tự sinh từ OSRM, có thể sửa tay):</label>
+              <textarea id="rmRouteText" rows="2" placeholder="Kim Mã - Giảng Võ - Hào Nam - Ô Chợ Dừa - ..." style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-family:inherit;"></textarea>
+            </div>
+            <div style="font-size:12px;color:#666;margin-bottom:8px;">
+              Click lên bản đồ để thêm điểm dừng / điểm ép đường. Kéo thả điểm neo để bẻ đường theo đúng phố bạn muốn.
+            </div>
+            <div id="rmMap" style="height:520px;width:100%;border:1px solid #ccc;border-radius:8px;z-index:1;"></div>
+          </div>
+        </div>
+
         <div id="sec-tuyen" class="content-section">
           <div class="panel-custom">
             <div class="panel-heading"><span><i class="fa fa-map-signs"></i> Quản lý Thông tin Tuyến</span></div>
@@ -6059,6 +6089,166 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupGuards);
   else setupGuards();
+})();
+</script>
+
+<script>
+(function() {
+  var map = null, markers = [], lineLayer = null;
+  var waypoints = []; // [{lat, lng}]
+  var polyline = [];  // [[lat, lng], ...]
+
+  function setStatus(msg, isErr) {
+    var el = document.getElementById('rmStatus');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.style.color = isErr ? '#c0392b' : '#2c3e50';
+  }
+
+  function cleanStreetName(name) {
+    if (!name) return '';
+    return String(name)
+      .replace(/^(Phố|Đường|Ngõ|Đại lộ|Quốc lộ)s+/i, '')
+      .trim();
+  }
+
+  function initMap() {
+    if (map) { setTimeout(function() { map.invalidateSize(); }, 150); return; }
+    map = L.map('rmMap').setView([21.0285, 105.8342], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    map.on('click', function(e) {
+      waypoints.push({ lat: Number(e.latlng.lat.toFixed(6)), lng: Number(e.latlng.lng.toFixed(6)) });
+      renderMarkers();
+      fetchOsrmRoute(true);
+    });
+  }
+
+  function renderMarkers() {
+    markers.forEach(function(m) { map.removeLayer(m); });
+    markers = [];
+    waypoints.forEach(function(pt, idx) {
+      var m = L.marker([pt.lat, pt.lng], { draggable: true }).addTo(map);
+      m.bindTooltip(idx === 0 ? 'Bắt đầu' : ('Điểm ' + (idx + 1)), { direction: 'top' });
+      m.on('dragend', function(ev) {
+        var ll = ev.target.getLatLng();
+        waypoints[idx] = { lat: Number(ll.lat.toFixed(6)), lng: Number(ll.lng.toFixed(6)) };
+        fetchOsrmRoute(true);
+      });
+      markers.push(m);
+    });
+  }
+
+  function drawPolyline(coords) {
+    if (lineLayer) map.removeLayer(lineLayer);
+    if (!coords || !coords.length) { lineLayer = null; return; }
+    lineLayer = L.polyline(coords, { color: '#27ae60', weight: 5, opacity: 0.9 }).addTo(map);
+  }
+
+  function fetchOsrmRoute(updateText) {
+    if (waypoints.length < 2) {
+      polyline = waypoints.map(function(p) { return [p.lat, p.lng]; });
+      drawPolyline(polyline);
+      if (updateText && waypoints.length === 0) document.getElementById('rmRouteText').value = '';
+      setStatus(waypoints.length === 1 ? 'Thêm ít nhất 1 điểm nữa để tự nối đường.' : '');
+      return;
+    }
+    setStatus('Đang tính đường OSRM...');
+    var coordStr = waypoints.map(function(p) { return p.lng + ',' + p.lat; }).join(';');
+    var url = 'https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson&steps=true';
+    fetch(url)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data || data.code !== 'Ok' || !data.routes || !data.routes.length) {
+          setStatus('OSRM không tìm được đường đi giữa các điểm này.', true);
+          return;
+        }
+        var route = data.routes[0];
+        polyline = route.geometry.coordinates.map(function(c) { return [c[1], c[0]]; });
+        drawPolyline(polyline);
+
+        if (updateText && Array.isArray(route.legs)) {
+          var streets = [];
+          route.legs.forEach(function(leg) {
+            (leg.steps || []).forEach(function(st) {
+              var s = cleanStreetName(st.name);
+              if (s && streets[streets.length - 1] !== s) streets.push(s);
+            });
+          });
+          document.getElementById('rmRouteText').value = streets.join(' - ');
+        }
+        setStatus('Đã nối ' + waypoints.length + ' điểm (' + (route.distance / 1000).toFixed(2) + ' km).');
+      })
+      .catch(function() {
+        setStatus('Lỗi kết nối OSRM.', true);
+      });
+  }
+
+  window.rmOnOpenTab = function() {
+    setTimeout(initMap, 100);
+  };
+  window.rmUndo = function() {
+    if (!waypoints.length) return;
+    waypoints.pop();
+    renderMarkers();
+    fetchOsrmRoute(true);
+  };
+  window.rmClear = function() {
+    waypoints = [];
+    polyline = [];
+    renderMarkers();
+    drawPolyline([]);
+    document.getElementById('rmRouteText').value = '';
+    setStatus('Đã xóa sạch điểm.');
+  };
+  window.rmLoad = function() {
+    initMap();
+    var tuyen = document.getElementById('rmTuyen').value.trim();
+    var dir = document.getElementById('rmDir').value;
+    if (!tuyen) { setStatus('Nhập mã tuyến trước khi tải.', true); return; }
+    setStatus('Đang tải lộ trình...');
+    fetch('/api/route-map?tuyen=' + encodeURIComponent(tuyen) + '&dir=' + encodeURIComponent(dir))
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (!res.success) { setStatus(res.error || 'Lỗi tải dữ liệu.', true); return; }
+        if (!res.data) {
+          waypoints = []; polyline = [];
+          renderMarkers(); drawPolyline([]);
+          document.getElementById('rmRouteText').value = '';
+          setStatus('Tuyến ' + tuyen + ' (' + (dir === 'di' ? 'Chiều đi' : 'Chiều về') + ') chưa có lộ trình lưu.');
+          return;
+        }
+        waypoints = Array.isArray(res.data.waypoints) ? res.data.waypoints : [];
+        polyline = Array.isArray(res.data.polyline) ? res.data.polyline : [];
+        document.getElementById('rmRouteText').value = res.data.routeText || '';
+        renderMarkers();
+        drawPolyline(polyline);
+        if (polyline.length > 0) map.fitBounds(L.latLngBounds(polyline), { padding: [24, 24] });
+        setStatus('Đã tải lộ trình tuyến ' + tuyen + ' (' + (dir === 'di' ? 'Chiều đi' : 'Chiều về') + ').');
+      })
+      .catch(function() { setStatus('Lỗi kết nối server.', true); });
+  };
+  window.rmSave = function() {
+    var tuyen = document.getElementById('rmTuyen').value.trim();
+    var dir = document.getElementById('rmDir').value;
+    var routeText = document.getElementById('rmRouteText').value.trim();
+    if (!tuyen) { setStatus('Nhập mã tuyến trước khi lưu.', true); return; }
+    setStatus('Đang lưu...');
+    fetch('/api/route-map', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ maTuyen: tuyen, dir: dir, waypoints: waypoints, polyline: polyline, routeText: routeText })
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (!res.success) { setStatus(res.error || 'Lỗi lưu.', true); return; }
+        setStatus('Đã lưu lộ trình tuyến ' + tuyen + ' (' + (dir === 'di' ? 'Chiều đi' : 'Chiều về') + ')!');
+      })
+      .catch(function() { setStatus('Lỗi kết nối server.', true); });
+  };
 })();
 </script>
 </body>
