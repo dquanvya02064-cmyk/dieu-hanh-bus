@@ -1363,7 +1363,7 @@
         'sec-lichhen': ['appointments.view', 'appointments.apply', 'appointments.cancel'],
         'sec-users': ['users.view', 'users.create', 'users.permissions', 'users.status', 'users.password', 'users.delete']
       };
-      const allowed = sectionId => sectionPermissions[sectionId].some(can);
+      const allowed = sectionId => !Array.isArray(sectionPermissions[sectionId]) || sectionPermissions[sectionId].some(can);
 
       $('#menuTongQuan').toggle(allowed('sec-tongquan'));
       $('#menuTuyen').toggle(allowed('sec-tuyen'));
