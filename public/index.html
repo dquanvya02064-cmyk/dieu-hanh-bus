@@ -1116,15 +1116,17 @@
 
       if (useTable) {
         html += `
-          
-<div id="xepNotBar" style="margin:12px 0;padding:10px 12px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;">
-  <strong style="color:#0F172A;">🔁 Tra cứu xếp nốt:</strong>
-  <input id="xnTuyenInput" type="text" placeholder="Mã tuyến (VD: 13)" style="width:120px;padding:5px 8px;border:1px solid #CBD5E1;border-radius:6px;">
-  <input id="xnDateInput" type="date" style="padding:5px 8px;border:1px solid #CBD5E1;border-radius:6px;">
-  <input id="xnVehicleInput" type="text" placeholder="Tìm biển số xe..." style="width:150px;padding:5px 8px;border:1px solid #CBD5E1;border-radius:6px;">
-  <button id="xnLoadBtn" type="button" style="padding:5px 12px;background:#0284C7;color:#FFF;border:none;border-radius:6px;cursor:pointer;font-weight:600;">Xem nốt</button>
-  <span id="xnSearchResult" style="font-weight:600;color:#B45309;margin-left:4px;"></span>
-  <div id="xnRosterChips" style="width:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+
+<div id="xepNotBar" style="display:none;margin:10px 0 12px 0;padding:10px 12px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+    <strong id="xnTitleLabel" style="color:#0F172A;">🔁 Phân nốt:</strong>
+    <button id="xnPrevDayBtn" type="button" style="padding:3px 8px;border:1px solid #CBD5E1;background:#FFF;border-radius:6px;cursor:pointer;">◀</button>
+    <input id="xnDateInput" type="date" style="padding:4px 8px;border:1px solid #CBD5E1;border-radius:6px;">
+    <button id="xnNextDayBtn" type="button" style="padding:3px 8px;border:1px solid #CBD5E1;background:#FFF;border-radius:6px;cursor:pointer;">▶</button>
+    <input id="xnVehicleInput" type="text" placeholder="Tìm nhanh biển số xe..." style="width:170px;padding:4px 8px;border:1px solid #CBD5E1;border-radius:6px;">
+    <span id="xnSearchResult" style="font-weight:700;color:#B45309;"></span>
+  </div>
+  <div id="xnRosterChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
 </div>
 
 <div class="table-scroll">
@@ -2382,74 +2384,145 @@
 </script>
 
 <script>
+/* XEP_NOT_INDEX_V2 */
 (function() {
-  const dateInp = document.getElementById('xnDateInput');
-  const tuyenInp = document.getElementById('xnTuyenInput');
-  const vehInp = document.getElementById('xnVehicleInput');
-  const btn = document.getElementById('xnLoadBtn');
-  const chips = document.getElementById('xnRosterChips');
-  const resSpan = document.getElementById('xnSearchResult');
-  if (!dateInp || !btn) return;
+  var bar = document.getElementById('xepNotBar');
+  var titleEl = document.getElementById('xnTitleLabel');
+  var dateInp = document.getElementById('xnDateInput');
+  var prevBtn = document.getElementById('xnPrevDayBtn');
+  var nextBtn = document.getElementById('xnNextDayBtn');
+  var vehInp = document.getElementById('xnVehicleInput');
+  var chips = document.getElementById('xnRosterChips');
+  var resSpan = document.getElementById('xnSearchResult');
+  if (!bar || !dateInp) return;
 
-  dateInp.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-  let currentRoster = [];
-
-  function renderChips(highlightKey) {
-    const k = (highlightKey || '').trim().toLowerCase();
-    chips.innerHTML = '';
-    let matched = null;
-    currentRoster.forEach(item => {
-      const isHit = k && item.vehicle.toLowerCase().includes(k);
-      if (isHit) matched = item;
-      const el = document.createElement('span');
-      el.textContent = item.slot + ': ' + item.vehicle + (item.isOverride ? ' *' : '');
-      el.style.cssText = 'padding:3px 8px;border-radius:999px;font-size:12px;border:1px solid ' +
-        (isHit ? '#D97706' : '#CBD5E1') + ';background:' + (isHit ? '#FEF3C7' : '#FFFFFF') +
-        ';font-weight:' + (isHit ? '700' : '500') + ';cursor:pointer;';
-      el.onclick = () => {
-        const m = item.slot.match(/\d+/);
-        if (!m) return;
-        const rows = document.querySelectorAll('.table-schedule tr');
-        rows.forEach(r => r.style.outline = '');
-        for (const r of rows) {
-          const stt = r.querySelector('.colstt');
-          if (stt && stt.innerText.trim() === m[0]) {
-            r.style.outline = '2px solid #0284C7';
-            r.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            break;
-          }
-        }
-      };
-      chips.appendChild(el);
-    });
-    if (k && matched) resSpan.textContent = '→ Xe ' + matched.vehicle + ': ' + matched.slot;
-    else if (k) resSpan.textContent = 'Không tìm thấy xe';
-    else resSpan.textContent = '';
+  function todayVN() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  }
+  function shiftDate(iso, delta) {
+    var d = new Date(iso + 'T12:00:00+07:00');
+    d.setDate(d.getDate() + delta);
+    return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  }
+  function isRestLabel(s) {
+    return /ngh[iỉ]|d[uự]\s*ph[oò]ng|dp\b|off\b/i.test(String(s || ''));
   }
 
-  async function loadXepNot() {
-    const tuyen = tuyenInp.value.trim();
-    const date = dateInp.value;
-    if (!tuyen) { resSpan.textContent = 'Nhập mã tuyến!'; return; }
-    resSpan.textContent = 'Đang tải...';
-    try {
-      const r = await fetch('/api/xep-not?tuyen=' + encodeURIComponent(tuyen) + '&date=' + encodeURIComponent(date));
-      const data = await r.json();
-      if (!data.configured) {
-        currentRoster = [];
-        chips.innerHTML = '';
-        resSpan.textContent = 'Tuyến ' + tuyen + ' chưa cấu hình xếp nốt.';
-        return;
+  dateInp.value = todayVN();
+  var activeTuyen = '';
+  var currentRoster = [];
+  var lastReqSeq = 0;
+
+  function highlightTableSlot(slotLabel) {
+    var m = String(slotLabel || '').match(/(\d+)/);
+    if (!m || isRestLabel(slotLabel)) return;
+    var targetNum = String(parseInt(m[1], 10));
+    var rows = document.querySelectorAll('.table-schedule tr');
+    rows.forEach(function(r) { r.style.outline = ''; });
+    for (var i = 0; i < rows.length; i++) {
+      var stt = rows[i].querySelector('.colstt');
+      if (!stt) continue;
+      var txt = stt.innerText.trim().replace(/^0+/, '') || '0';
+      if (txt === targetNum) {
+        rows[i].style.outline = '2px solid #0284C7';
+        rows[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        break;
       }
-      currentRoster = data.roster || [];
-      renderChips(vehInp.value);
-    } catch (e) {
-      resSpan.textContent = 'Lỗi tải dữ liệu';
     }
   }
 
-  btn.addEventListener('click', loadXepNot);
-  vehInp.addEventListener('input', () => renderChips(vehInp.value));
+  function renderChips(keyword) {
+    var k = String(keyword || '').trim().toLowerCase();
+    chips.innerHTML = '';
+    var matched = null;
+    currentRoster.forEach(function(item) {
+      var isHit = k && item.vehicle.toLowerCase().includes(k);
+      if (isHit) matched = item;
+      var rest = isRestLabel(item.slot);
+      var el = document.createElement('span');
+      el.textContent = item.slot + ': ' + item.vehicle + (item.isOverride ? ' *' : '');
+      if (item.isOverride) el.title = 'Đổi nốt nóng (gốc: ' + (item.originalVehicle || '') + ')';
+      var bg = isHit ? '#FEF3C7' : (item.isOverride ? '#FFEDD5' : (rest ? '#F1F5F9' : '#FFFFFF'));
+      var bd = isHit ? '#D97706' : (item.isOverride ? '#EA580C' : '#CBD5E1');
+      el.style.cssText = 'padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid ' + bd +
+        ';background:' + bg + ';color:' + (rest && !isHit ? '#475569' : '#0F172A') +
+        ';font-weight:' + (isHit ? '700' : '500') + ';cursor:' + (rest ? 'default' : 'pointer') + ';';
+      if (!rest) {
+        el.onclick = function() { highlightTableSlot(item.slot); };
+      }
+      chips.appendChild(el);
+    });
+    if (k && matched) {
+      resSpan.textContent = '→ ' + matched.vehicle + ': ' + matched.slot + (matched.isOverride ? ' (đổi nóng)' : '');
+      resSpan.style.color = '#B45309';
+    } else if (k) {
+      resSpan.textContent = 'Không tìm thấy xe trong tuyến ' + activeTuyen;
+      resSpan.style.color = '#DC2626';
+    } else {
+      resSpan.textContent = '';
+    }
+  }
+
+  async function loadXepNot(tuyen) {
+    var clean = String(tuyen || '').trim().toUpperCase();
+    if (!clean) return;
+    activeTuyen = clean;
+    var seq = ++lastReqSeq;
+    var date = dateInp.value || todayVN();
+    try {
+      var base = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
+      var r = await origFetch(base + '/api/xep-not?tuyen=' + encodeURIComponent(clean) + '&date=' + encodeURIComponent(date));
+      var d = await r.json();
+      if (seq !== lastReqSeq) return;
+      if (!d || !d.configured || !Array.isArray(d.roster) || d.roster.length === 0) {
+        currentRoster = [];
+        bar.style.display = 'none';
+        return;
+      }
+      currentRoster = d.roster;
+      if (titleEl) titleEl.textContent = '🔁 Phân nốt tuyến ' + (d.tuyen || clean) + ':';
+      bar.style.display = 'block';
+      renderChips(vehInp.value);
+    } catch (e) {
+      if (seq === lastReqSeq) bar.style.display = 'none';
+    }
+  }
+
+  dateInp.addEventListener('change', function() { if (activeTuyen) loadXepNot(activeTuyen); });
+  prevBtn.addEventListener('click', function() {
+    dateInp.value = shiftDate(dateInp.value || todayVN(), -1);
+    if (activeTuyen) loadXepNot(activeTuyen);
+  });
+  nextBtn.addEventListener('click', function() {
+    dateInp.value = shiftDate(dateInp.value || todayVN(), 1);
+    if (activeTuyen) loadXepNot(activeTuyen);
+  });
+  vehInp.addEventListener('input', function() { renderChips(vehInp.value); });
+
+  // Tu dong bat ma tuyen dang mo tu request /api/chi-tiet-tuyen hoac /api/table-data
+  var origFetch = window.fetch.bind(window);
+  window.fetch = function(input, init) {
+    try {
+      var urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      if (urlStr.includes('/api/chi-tiet-tuyen') || urlStr.includes('/api/table-data')) {
+        var u = new URL(urlStr, window.location.origin);
+        var t = u.searchParams.get('tuyen') || u.searchParams.get('maTuyen') || '';
+        if (t && t.trim()) {
+          setTimeout(function() { loadXepNot(t.trim()); }, 50);
+        }
+      }
+    } catch (e) {}
+    return origFetch(input, init);
+  };
+
+  // An thanh xep not khi man hinh bieu do bi an/reset
+  var vw = document.getElementById('viewerWrapper');
+  if (vw && window.MutationObserver) {
+    new MutationObserver(function() {
+      var hidden = vw.style.display === 'none';
+      if (hidden) bar.style.display = 'none';
+    }).observe(vw, { attributes: true, attributeFilter: ['style'] });
+  }
 })();
 </script>
 

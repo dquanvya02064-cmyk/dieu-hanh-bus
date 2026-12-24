@@ -2120,6 +2120,20 @@ app.post('/api/admin/xoa-xe-hang-loat', verifyAdmin, async (req, res) => {
 
 
 // --- XẾP NỐT CHẠY XE XOAY VÒNG ---
+function normRouteCodeForRoster(val) {
+  const s = String(val || '').trim().toUpperCase();
+  return s;
+}
+
+function resolveRosterKey(xepNotList, rawVal) {
+  if (!xepNotList || typeof xepNotList !== 'object') return null;
+  const full = normRouteCodeForRoster(rawVal);
+  if (full && xepNotList[full]) return full;
+  const m = full.match(/^([A-Za-z0-9]+)/);
+  if (m && xepNotList[m[1]]) return m[1];
+  return m ? m[1] : full;
+}
+
 function computeXepNotByDate(cfg, targetDateISO) {
   if (!cfg || !Array.isArray(cfg.pattern) || !Array.isArray(cfg.vehicles)) return [];
   const n = cfg.pattern.length;
@@ -2132,19 +2146,26 @@ function computeXepNotByDate(cfg, targetDateISO) {
 
   const result = cfg.pattern.map((slot, i) => {
     const vehicleIdx = ((i - diffDays) % n + n) % n;
+    const v = String(cfg.vehicles[vehicleIdx] || '').trim();
     return {
+      slotIndex: i,
       slot: String(slot || '').trim(),
-      vehicle: String(cfg.vehicles[vehicleIdx] || '').trim(),
+      vehicle: v,
+      originalVehicle: v,
       isOverride: false
     };
   });
 
-  // Đè dữ liệu đổi nốt nóng nếu có
   const dayOverrides = (cfg.overrides && Array.isArray(cfg.overrides[targetDateISO]))
     ? cfg.overrides[targetDateISO]
     : [];
   dayOverrides.forEach(ov => {
-    const idx = result.findIndex(r => r.slot === ov.slot);
+    let idx = -1;
+    if (Number.isInteger(ov.slotIndex) && ov.slotIndex >= 0 && ov.slotIndex < result.length) {
+      idx = ov.slotIndex;
+    } else if (ov.slot) {
+      idx = result.findIndex(r => r.slot === ov.slot);
+    }
     if (idx !== -1) {
       result[idx].vehicle = String(ov.vehicle || '').trim();
       result[idx].isOverride = true;
@@ -2154,52 +2175,97 @@ function computeXepNotByDate(cfg, targetDateISO) {
   return result;
 }
 
-// 1. Tra cứu xếp nốt theo tuyến & ngày (public cho index.html)
+function checkRosterXnScope(req, raw, maTuyen) {
+  if (typeof isRequestWithinUserXns !== 'function' || !req.adminUser) return { ok: true };
+  const fakeReq = { method: 'POST', body: { maTuyen, tuyen: maTuyen } };
+  return isRequestWithinUserXns(fakeReq, req.adminUser, raw);
+}
+
+// 1. Public: Tra cuu xep not theo tuyen & ngay
 app.get('/api/xep-not', async (req, res) => {
   try {
-    const maTuyen = String(req.query.tuyen || '').trim().toUpperCase();
+    const qTuyen = normRouteCodeForRoster(req.query.tuyen || req.query.maTuyen || '');
     const dateISO = parseDateToISO(req.query.date || getVietnamTodayISO());
-    if (!maTuyen) return res.status(400).json({ error: 'Thiếu mã tuyến' });
+    if (!qTuyen) return res.status(400).json({ success: false, error: 'Thiếu mã tuyến' });
 
     const doc = await BusModel.findOne({ key: 'main_data' }).lean();
     const raw = (doc && doc.data) ? doc.data : {};
-    const cfg = (raw.xepNotList && raw.xepNotList[maTuyen]) ? raw.xepNotList[maTuyen] : null;
+    const list = (raw.xepNotList && typeof raw.xepNotList === 'object') ? raw.xepNotList : {};
+    const key = resolveRosterKey(list, qTuyen);
+    const cfg = key ? list[key] : null;
     if (!cfg) {
-      return res.json({ tuyen: maTuyen, date: dateISO, configured: false, roster: [] });
+      return res.json({ success: true, tuyen: key || qTuyen, date: dateISO, configured: false, roster: [] });
     }
 
     return res.json({
-      tuyen: maTuyen,
+      success: true,
+      tuyen: key,
       date: dateISO,
       configured: true,
       baseDate: cfg.baseDate,
       pattern: cfg.pattern,
+      vehicles: cfg.vehicles,
+      dayOverrides: (cfg.overrides && Array.isArray(cfg.overrides[dateISO])) ? cfg.overrides[dateISO] : [],
       roster: computeXepNotByDate(cfg, dateISO)
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 2. Quản trị: Lưu cấu hình xếp nốt cho tuyến
+// 2. Admin: Danh sach cac tuyen da cau hinh xep not
+app.get('/api/admin/xep-not-tong-hop', verifyAdmin, async (req, res) => {
+  try {
+    const doc = await BusModel.findOne({ key: 'main_data' }).lean();
+    const raw = (doc && doc.data) ? doc.data : {};
+    const list = (raw.xepNotList && typeof raw.xepNotList === 'object') ? raw.xepNotList : {};
+    const items = Object.keys(list).sort().map(ma => {
+      const cfg = list[ma] || {};
+      return {
+        maTuyen: ma,
+        baseDate: cfg.baseDate || '',
+        count: Array.isArray(cfg.pattern) ? cfg.pattern.length : 0,
+        overrideDays: cfg.overrides ? Object.keys(cfg.overrides).filter(d => Array.isArray(cfg.overrides[d]) && cfg.overrides[d].length > 0).length : 0
+      };
+    });
+    return res.json({ success: true, items });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 3. Admin: Luu cau hinh xep not goc cho tuyen
 app.post('/api/admin/luu-xep-not', verifyAdmin, async (req, res) => {
   try {
-    const maTuyen = String(req.body.maTuyen || req.body.tuyen || '').trim().toUpperCase();
+    const maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
     const baseDate = parseDateToISO(req.body.baseDate || getVietnamTodayISO());
-    const pattern = Array.isArray(req.body.pattern) ? req.body.pattern.map(x => String(x || '').trim()).filter(Boolean) : [];
-    const vehicles = Array.isArray(req.body.vehicles) ? req.body.vehicles.map(x => String(x || '').trim()).filter(Boolean) : [];
+    const pattern = Array.isArray(req.body.pattern) ? req.body.pattern.map(x => String(x || '').trim()) : [];
+    const vehicles = Array.isArray(req.body.vehicles) ? req.body.vehicles.map(x => String(x || '').trim()) : [];
 
-    if (!maTuyen) return res.status(400).json({ error: 'Thiếu mã tuyến' });
+    if (!maTuyen) return res.status(400).json({ success: false, error: 'Thiếu mã tuyến' });
     if (pattern.length === 0 || pattern.length !== vehicles.length) {
-      return res.status(400).json({ error: 'Số lượng xe phải bằng đúng số phần tử trong pattern' });
+      return res.status(400).json({ success: false, error: 'Số dòng nốt phải bằng số biển số xe đã chọn' });
+    }
+    if (pattern.some(s => !s) || vehicles.some(v => !v)) {
+      return res.status(400).json({ success: false, error: 'Còn dòng chưa nhập tên nốt hoặc chưa chọn biển số xe' });
+    }
+    const seen = new Set();
+    for (const v of vehicles) {
+      const key = v.toUpperCase();
+      if (seen.has(key)) return res.status(400).json({ success: false, error: 'Biển số bị chọn trùng trong vòng: ' + v });
+      seen.add(key);
     }
 
     const doc = await BusModel.findOne({ key: 'main_data' });
-    if (!doc) return res.status(404).json({ error: 'Không tìm thấy main_data' });
+    if (!doc) return res.status(404).json({ success: false, error: 'Không tìm thấy main_data' });
     const raw = doc.data || {};
-    if (!raw.xepNotList || typeof raw.xepNotList !== 'object') raw.xepNotList = {};
+    const scope = checkRosterXnScope(req, raw, maTuyen);
+    if (!scope.ok) return res.status(403).json({ success: false, error: scope.message });
 
-    const oldOverrides = (raw.xepNotList[maTuyen] && raw.xepNotList[maTuyen].overrides) ? raw.xepNotList[maTuyen].overrides : {};
+    if (!raw.xepNotList || typeof raw.xepNotList !== 'object') raw.xepNotList = {};
+    const oldOverrides = (!req.body.clearOverrides && raw.xepNotList[maTuyen] && raw.xepNotList[maTuyen].overrides)
+      ? raw.xepNotList[maTuyen].overrides
+      : {};
     raw.xepNotList[maTuyen] = { baseDate, pattern, vehicles, overrides: oldOverrides };
 
     doc.data = raw;
@@ -2207,47 +2273,127 @@ app.post('/api/admin/luu-xep-not', verifyAdmin, async (req, res) => {
     await doc.save();
     clearCache();
 
-    return res.json({ ok: true, tuyen: maTuyen, baseDate, count: pattern.length });
+    return res.json({
+      ok: true,
+      success: true,
+      tuyen: maTuyen,
+      baseDate,
+      count: pattern.length,
+      message: 'Đã lưu cấu hình xếp nốt tuyến ' + maTuyen + ' (' + pattern.length + ' vị trí)!'
+    });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// 3. Quản trị: Đổi nốt nóng cho 1 ngày
+// 4. Admin: Doi not nong cho 1 ngay (ho tro slotIndex cho nhieu dong Nghi trung ten)
 app.post('/api/admin/doi-not-nong', verifyAdmin, async (req, res) => {
   try {
-    const maTuyen = String(req.body.maTuyen || req.body.tuyen || '').trim().toUpperCase();
+    const maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
     const dateISO = parseDateToISO(req.body.date || getVietnamTodayISO());
+    const slotIndex = Number.isInteger(req.body.slotIndex) ? req.body.slotIndex : (req.body.slotIndex !== undefined && req.body.slotIndex !== '' ? parseInt(req.body.slotIndex, 10) : -1);
     const slot = String(req.body.slot || '').trim();
     const vehicle = String(req.body.vehicle || '').trim();
 
-    if (!maTuyen || !slot) return res.status(400).json({ error: 'Thiếu mã tuyến hoặc tên nốt' });
+    if (!maTuyen || (!slot && slotIndex < 0)) {
+      return res.status(400).json({ success: false, error: 'Thiếu mã tuyến hoặc vị trí nốt' });
+    }
+    if (!vehicle) return res.status(400).json({ success: false, error: 'Chưa chọn biển số thay thế' });
 
     const doc = await BusModel.findOne({ key: 'main_data' });
-    if (!doc) return res.status(404).json({ error: 'Không tìm thấy main_data' });
+    if (!doc) return res.status(404).json({ success: false, error: 'Không tìm thấy main_data' });
     const raw = doc.data || {};
+    const scope = checkRosterXnScope(req, raw, maTuyen);
+    if (!scope.ok) return res.status(403).json({ success: false, error: scope.message });
+
     if (!raw.xepNotList || !raw.xepNotList[maTuyen]) {
-      return res.status(404).json({ error: 'Tuyến này chưa được cấu hình xếp nốt' });
+      return res.status(404).json({ success: false, error: 'Tuyến này chưa cấu hình xếp nốt' });
     }
+    const cfg = raw.xepNotList[maTuyen];
+    if (!cfg.overrides) cfg.overrides = {};
+    if (!Array.isArray(cfg.overrides[dateISO])) cfg.overrides[dateISO] = [];
 
-    if (!raw.xepNotList[maTuyen].overrides) raw.xepNotList[maTuyen].overrides = {};
-    if (!Array.isArray(raw.xepNotList[maTuyen].overrides[dateISO])) {
-      raw.xepNotList[maTuyen].overrides[dateISO] = [];
-    }
-
-    const list = raw.xepNotList[maTuyen].overrides[dateISO];
-    const idx = list.findIndex(x => x.slot === slot);
-    if (idx !== -1) list[idx].vehicle = vehicle;
-    else list.push({ slot, vehicle });
+    const list = cfg.overrides[dateISO];
+    const resolvedSlot = (slotIndex >= 0 && cfg.pattern && cfg.pattern[slotIndex]) ? cfg.pattern[slotIndex] : slot;
+    const idx = list.findIndex(x => (slotIndex >= 0 && x.slotIndex === slotIndex) || (slotIndex < 0 && x.slot === resolvedSlot));
+    const entry = slotIndex >= 0 ? { slotIndex, slot: resolvedSlot, vehicle } : { slot: resolvedSlot, vehicle };
+    if (idx !== -1) list[idx] = entry;
+    else list.push(entry);
 
     doc.data = raw;
     doc.markModified('data');
     await doc.save();
     clearCache();
 
-    return res.json({ ok: true, tuyen: maTuyen, date: dateISO, slot, vehicle });
+    return res.json({
+      ok: true,
+      success: true,
+      tuyen: maTuyen,
+      date: dateISO,
+      slotIndex,
+      slot: resolvedSlot,
+      vehicle,
+      message: 'Đã đổi nóng [' + resolvedSlot + '] → ' + vehicle + ' ngày ' + dateISO
+    });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 5. Admin: Go doi not nong cua 1 dong trong 1 ngay
+app.post('/api/admin/huy-doi-not-nong', verifyAdmin, async (req, res) => {
+  try {
+    const maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
+    const dateISO = parseDateToISO(req.body.date || getVietnamTodayISO());
+    const slotIndex = Number.isInteger(req.body.slotIndex) ? req.body.slotIndex : (req.body.slotIndex !== undefined && req.body.slotIndex !== '' ? parseInt(req.body.slotIndex, 10) : -1);
+    const slot = String(req.body.slot || '').trim();
+
+    const doc = await BusModel.findOne({ key: 'main_data' });
+    if (!doc) return res.status(404).json({ success: false, error: 'Không tìm thấy main_data' });
+    const raw = doc.data || {};
+    const scope = checkRosterXnScope(req, raw, maTuyen);
+    if (!scope.ok) return res.status(403).json({ success: false, error: scope.message });
+
+    const cfg = raw.xepNotList && raw.xepNotList[maTuyen];
+    if (cfg && cfg.overrides && Array.isArray(cfg.overrides[dateISO])) {
+      cfg.overrides[dateISO] = cfg.overrides[dateISO].filter(x => {
+        if (slotIndex >= 0 && Number.isInteger(x.slotIndex)) return x.slotIndex !== slotIndex;
+        return x.slot !== slot;
+      });
+      if (cfg.overrides[dateISO].length === 0) delete cfg.overrides[dateISO];
+      doc.data = raw;
+      doc.markModified('data');
+      await doc.save();
+      clearCache();
+    }
+    return res.json({ ok: true, success: true, message: 'Đã hoàn tác về chu kỳ gốc!' });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 6. Admin: Xoa cau hinh xep not cua 1 tuyen
+app.post('/api/admin/xoa-xep-not', verifyAdmin, async (req, res) => {
+  try {
+    const maTuyen = normRouteCodeForRoster(req.body.maTuyen || req.body.tuyen || '');
+    if (!maTuyen) return res.status(400).json({ success: false, error: 'Thiếu mã tuyến' });
+
+    const doc = await BusModel.findOne({ key: 'main_data' });
+    if (!doc) return res.status(404).json({ success: false, error: 'Không tìm thấy main_data' });
+    const raw = doc.data || {};
+    const scope = checkRosterXnScope(req, raw, maTuyen);
+    if (!scope.ok) return res.status(403).json({ success: false, error: scope.message });
+
+    if (raw.xepNotList && raw.xepNotList[maTuyen]) {
+      delete raw.xepNotList[maTuyen];
+      doc.data = raw;
+      doc.markModified('data');
+      await doc.save();
+      clearCache();
+    }
+    return res.json({ ok: true, success: true, message: 'Đã xóa cấu hình xếp nốt tuyến ' + maTuyen });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
   }
 });
 

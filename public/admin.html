@@ -458,6 +458,7 @@
         <li id="menuXe"><a data-section="sec-xe" onclick="chuyenTabAdmin('sec-xe', this)"><i class="fa fa-bus"></i> Danh sách xe</a></li>
         <li id="menuXeMau"><a data-section="sec-xemau" onclick="chuyenTabAdmin('sec-xemau', this)"><i class="fa fa-car"></i> Quản trị Danh mục Xe mẫu</a></li>
         <li id="menuBieudo"><a data-section="sec-bieudo" onclick="chuyenTabAdmin('sec-bieudo', this)"><i class="fa fa-calendar-plus-o"></i> Quản trị Biểu đồ chạy xe</a></li>
+        <li id="menuXepNot"><a data-section="sec-xepnot" onclick="chuyenTabAdmin('sec-xepnot', this); if (window.xnOnOpenAdminTab) window.xnOnOpenAdminTab();"><i class="fa fa-random"></i> Xếp nốt chạy xe</a></li>
         <li id="menuThongBao"><a data-section="sec-thongbao" onclick="chuyenTabAdmin('sec-thongbao', this)"><i class="fa fa-bullhorn"></i> Quản lý Thông báo chạy</a></li>
         <li id="menuLichHen"><a data-section="sec-lichhen" onclick="chuyenTabAdmin('sec-lichhen', this)"><i class="fa fa-clock-o"></i> Quản lý Lịch hẹn</a></li>
         <li id="menuQuanTriUser" style="display:none;"><a data-section="sec-users" onclick="chuyenTabAdmin('sec-users', this)"><i class="fa fa-users"></i> Quản trị người dùng</a></li>
@@ -786,6 +787,94 @@
                   </thead>
                   <tbody id="tblDanhSachXeMau"></tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        
+        <!-- SECTION: XẾP NỐT CHẠY XE -->
+        <div id="sec-xepnot" class="content-section">
+          <div class="panel-custom">
+            <div class="panel-heading" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <span><i class="fa fa-random"></i> XẾP NỐT CHẠY XE XOAY VÒNG</span>
+              <span id="xnAdmSavedCount" style="font-size:12px;font-weight:normal;color:#475569;"></span>
+            </div>
+            <div class="panel-body" style="padding:16px;">
+              <div id="xnAdmConfiguredBar" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center;"></div>
+
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:14px;">
+                <div>
+                  <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Đơn vị / Xí nghiệp</label>
+                  <select id="xnAdmXn" class="form-control"></select>
+                </div>
+                <div>
+                  <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Chọn tuyến (tự lọc theo đơn vị)</label>
+                  <select id="xnAdmTuyen" class="form-control"></select>
+                </div>
+                <div>
+                  <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Ngày gốc (mốc chu kỳ)</label>
+                  <input id="xnAdmBaseDate" type="date" class="form-control">
+                </div>
+              </div>
+
+              <div id="xnAdmWorkspace" style="display:none;">
+                <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:12px;margin-bottom:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                    <strong style="font-size:13px;color:#0F172A;" id="xnAdmFleetTitle">Đội xe hiện có của tuyến</strong>
+                    <span id="xnAdmChartHint" style="font-size:12px;color:#0369A1;"></span>
+                  </div>
+                  <div id="xnAdmFleetChips" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:10px 12px;font-size:12px;">
+                  <strong style="color:#1E3A8A;">Khởi tạo nhanh:</strong>
+                  <span>Số nốt chạy</span>
+                  <input id="xnAdmQuickActive" type="number" min="1" value="5" style="width:60px;padding:4px 6px;border:1px solid #93C5FD;border-radius:4px;">
+                  <span>+ Số dòng nghỉ</span>
+                  <input id="xnAdmQuickRest" type="number" min="0" value="1" style="width:60px;padding:4px 6px;border:1px solid #93C5FD;border-radius:4px;">
+                  <button type="button" id="xnAdmQuickGenBtn" class="btn btn-primary btn-sm" style="padding:4px 10px;">Tạo khung &amp; gán lần lượt</button>
+                  <button type="button" id="xnAdmUseChartBtn" class="btn btn-info btn-sm" style="display:none;padding:4px 10px;"></button>
+                  <button type="button" id="xnAdmAutoFillBtn" class="btn btn-default btn-sm" style="padding:4px 10px;">Điền nhanh xe vào dòng trống</button>
+                </div>
+
+                <div style="font-size:12px;color:#475569;margin-bottom:8px;">
+                  Mỗi ngày từng xe sẽ tiến <strong>1 dòng xuống dưới</strong> (hết dòng cuối quay lại dòng 1). Muốn nghỉ giữa vòng, bấm <strong>+ Nghỉ</strong> ở dòng cần chèn hoặc dùng nút <strong>↑ / ↓</strong> để đổi vị trí.
+                </div>
+
+                <div class="table-responsive-wrapper" style="border:1px solid #CBD5E1;border-radius:6px;margin-bottom:12px;">
+                  <table class="table-custom" style="margin:0;width:100%;">
+                    <thead>
+                      <tr>
+                        <th style="width:48px;text-align:center;">STT</th>
+                        <th style="width:200px;">Vị trí (Nốt / Nghỉ)</th>
+                        <th>Biển số xe ở ngày gốc</th>
+                        <th style="width:190px;text-align:center;">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody id="xnAdmRowsBody"></tbody>
+                  </table>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;">
+                  <button type="button" id="xnAdmAddSlotBtn" class="btn btn-default btn-sm"><i class="fa fa-plus"></i> Thêm dòng nốt</button>
+                  <button type="button" id="xnAdmAddRestBtn" class="btn btn-warning btn-sm"><i class="fa fa-pause"></i> Thêm dòng nghỉ</button>
+                  <button type="button" id="xnAdmSaveBtn" class="btn btn-success btn-sm" style="font-weight:600;padding:6px 16px;"><i class="fa fa-save"></i> Lưu cấu hình xếp nốt</button>
+                  <button type="button" id="xnAdmDeleteBtn" class="btn btn-danger btn-sm" style="margin-left:auto;display:none;"><i class="fa fa-trash"></i> Xóa cấu hình tuyến</button>
+                </div>
+
+                <div id="xnAdmMsg" style="font-size:13px;font-weight:600;margin-bottom:14px;min-height:20px;"></div>
+
+                <div style="border-top:1px solid #CBD5E1;padding-top:14px;">
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+                    <strong style="font-size:13px;color:#0F172A;"><i class="fa fa-calendar"></i> Xem phân nốt &amp; Đổi nốt nóng theo ngày:</strong>
+                    <button type="button" id="xnAdmPrevDay" class="btn btn-default btn-sm" style="padding:3px 9px;">◀</button>
+                    <input id="xnAdmPreviewDate" type="date" class="form-control" style="width:155px;display:inline-block;padding:4px 8px;height:30px;">
+                    <button type="button" id="xnAdmNextDay" class="btn btn-default btn-sm" style="padding:3px 9px;">▶</button>
+                    <button type="button" id="xnAdmTodayBtn" class="btn btn-default btn-sm" style="padding:3px 10px;">Hôm nay</button>
+                  </div>
+                  <div id="xnAdmPreviewBox" style="font-size:13px;color:#64748B;">Lưu cấu hình chu kỳ gốc để xem phân nốt và đổi nốt nóng theo từng ngày.</div>
+                </div>
               </div>
             </div>
           </div>
@@ -4024,73 +4113,682 @@
   })();
 </script>
 
-<button id="openXepNotAdminBtn" type="button" style="position:fixed;right:18px;bottom:18px;z-index:999;padding:10px 14px;background:#0F172A;color:#FFF;border:none;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer;font-weight:600;">🔁 Cấu hình Xếp nốt</button>
-<div id="xepNotAdminModal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;">
-  <div style="background:#FFF;width:92%;max-width:520px;border-radius:10px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <strong style="font-size:15px;">Cấu hình xếp nốt xoay vòng</strong>
-      <button type="button" id="closeXepNotAdminBtn" style="border:none;background:none;font-size:18px;cursor:pointer;">✕</button>
-    </div>
-    <div style="display:grid;gap:8px;">
-      <input id="admXnTuyen" placeholder="Mã tuyến (VD: 13)" style="padding:7px;border:1px solid #CBD5E1;border-radius:6px;">
-      <input id="admXnBaseDate" type="date" style="padding:7px;border:1px solid #CBD5E1;border-radius:6px;">
-      <textarea id="admXnPattern" rows="3" placeholder="Khuôn chu kỳ (phân cách bằng dấu phẩy). VD: Nốt 1, Nốt 2, Nốt 3, Nốt 4, Nghỉ, Nốt 5, Nốt 6, Nốt 7, Nghỉ" style="padding:7px;border:1px solid #CBD5E1;border-radius:6px;"></textarea>
-      <textarea id="admXnVehicles" rows="3" placeholder="Danh sách biển số xe theo đúng thứ tự ngày gốc (phân cách bằng dấu phẩy)" style="padding:7px;border:1px solid #CBD5E1;border-radius:6px;"></textarea>
-      <button type="button" id="saveXepNotAdminBtn" style="padding:8px;background:#0284C7;color:#FFF;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Lưu cấu hình chu kỳ gốc</button>
-      <hr style="border:none;border-top:1px solid #E2E8F0;margin:4px 0;">
-      <strong>Đổi nốt nóng (chỉ áp dụng 1 ngày)</strong>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <input id="admOvDate" type="date" style="padding:6px;border:1px solid #CBD5E1;border-radius:6px;">
-        <input id="admOvSlot" placeholder="Tên nốt (VD: Nốt 1)" style="width:120px;padding:6px;border:1px solid #CBD5E1;border-radius:6px;">
-        <input id="admOvVehicle" placeholder="Biển số mới" style="flex:1;min-width:120px;padding:6px;border:1px solid #CBD5E1;border-radius:6px;">
-      </div>
-      <button type="button" id="saveOverrideBtn" style="padding:7px;background:#D97706;color:#FFF;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Áp dụng đổi nốt nóng</button>
-      <div id="admXnMsg" style="font-weight:600;color:#0F766E;"></div>
-    </div>
-  </div>
-</div>
 <script>
+/* XEP_NOT_ADMIN_V2 */
 (function() {
-  const modal = document.getElementById('xepNotAdminModal');
-  const openBtn = document.getElementById('openXepNotAdminBtn');
-  const closeBtn = document.getElementById('closeXepNotAdminBtn');
-  const msg = document.getElementById('admXnMsg');
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-  document.getElementById('admXnBaseDate').value = today;
-  document.getElementById('admOvDate').value = today;
+  var rowsState = [];
+  var configuredItems = [];
+  var currentMaTuyen = '';
+  var currentFleet = [];
+  var detectedChartSlots = [];
 
-  openBtn.onclick = () => { modal.style.display = 'flex'; msg.textContent = ''; };
-  closeBtn.onclick = () => { modal.style.display = 'none'; };
+  function apiBase() {
+    return (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
+  }
 
-  document.getElementById('saveXepNotAdminBtn').onclick = async () => {
-    const maTuyen = document.getElementById('admXnTuyen').value.trim();
-    const baseDate = document.getElementById('admXnBaseDate').value;
-    const pattern = document.getElementById('admXnPattern').value.split(',').map(s => s.trim()).filter(Boolean);
-    const vehicles = document.getElementById('admXnVehicles').value.split(',').map(s => s.trim()).filter(Boolean);
-    msg.textContent = 'Đang lưu...';
-    const r = await fetch((typeof API_BASE !== 'undefined' ? API_BASE : '') + '/api/admin/luu-xep-not', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') || '' },
-      body: JSON.stringify({ maTuyen, baseDate, pattern, vehicles })
+  function authHeaders() {
+    var h = { 'Content-Type': 'application/json' };
+    var tk = sessionStorage.getItem('admin_token') || '';
+    if (tk) h['Authorization'] = 'Bearer ' + tk;
+    return h;
+  }
+
+  function todayVN() {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  }
+
+  function shiftDate(iso, delta) {
+    var d = new Date(iso + 'T12:00:00+07:00');
+    d.setDate(d.getDate() + delta);
+    return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  }
+
+  function notify(msg, type) {
+    var el = document.getElementById('xnAdmMsg');
+    if (el) {
+      el.textContent = msg || '';
+      el.style.color = type === 'error' ? '#DC2626' : (type === 'warn' ? '#B45309' : '#0F766E');
+    }
+    if (typeof showToast === 'function' && msg) {
+      showToast(msg, type === 'error' ? 'error' : (type === 'warn' ? 'warning' : 'success'));
+    }
+  }
+
+  function getRouteList() {
+    var out = [];
+    if (typeof mapTuyenChiTiet !== 'undefined' && mapTuyenChiTiet && typeof mapTuyenChiTiet.forEach === 'function') {
+      mapTuyenChiTiet.forEach(function(info, key) {
+        var ma = String((info && info.maTuyen) || key || '').trim().toUpperCase();
+        if (!ma) return;
+        out.push({
+          maTuyen: ma,
+          tenTuyen: String((info && info.tenTuyen) || ma).trim(),
+          xn: String((info && info.xn) || '').trim()
+        });
+      });
+    }
+    out.sort(function(a, b) {
+      return a.maTuyen.localeCompare(b.maTuyen, 'vi', { numeric: true });
     });
-    const d = await r.json();
-    msg.textContent = r.ok ? ('Đã lưu thành công (' + d.count + ' vị trí)!') : ('Lỗi: ' + (d.error || 'Không lưu được'));
+    return out;
+  }
+
+  function getVehiclesForRoute(maTuyen) {
+    var target = String(maTuyen || '').trim().toUpperCase();
+    var all = (typeof tatCaXeHeThong !== 'undefined' && Array.isArray(tatCaXeHeThong)) ? tatCaXeHeThong : [];
+    var seen = {};
+    var res = [];
+    all.forEach(function(x) {
+      var m = String((x && (x.maTuyen || x.tuyen)) || '').trim().toUpperCase();
+      var bks = String((x && x.bks) || '').trim();
+      if (m === target && bks && !seen[bks.toUpperCase()]) {
+        seen[bks.toUpperCase()] = true;
+        res.push(bks);
+      }
+    });
+    res.sort(function(a, b) { return a.localeCompare(b, 'vi', { numeric: true }); });
+    return res;
+  }
+
+  function detectChartSlotsForRoute(maTuyen) {
+    var target = String(maTuyen || '').trim().toUpperCase();
+    var charts = (typeof dsBieuDoLuu !== 'undefined' && Array.isArray(dsBieuDoLuu)) ? dsBieuDoLuu : [];
+    var matched = charts.filter(function(b) {
+      var bt = String((b && b.tuyen) || '').trim().toUpperCase();
+      var m = bt.match(/^([A-Za-z0-9]+)/);
+      return bt === target || (m && m[1] === target);
+    });
+    if (matched.length === 0) return { slots: [], hint: 'Chưa thấy biểu đồ lưu cho tuyến này.' };
+
+    var bestSlots = [];
+    var xeCountFromText = 0;
+    matched.forEach(function(b) {
+      var rows = Array.isArray(b.rawData) ? b.rawData : [];
+      var hdrCount = 0;
+      rows.slice(0, 6).forEach(function(r) {
+        var joined = (Array.isArray(r) ? r.join(' ') : String(r || '')).toUpperCase();
+        var mXe = joined.match(/HOẠT ĐỘNG[^\d]{0,10}(\d+)\s*XE/);
+        if (mXe) hdrCount = parseInt(mXe[1], 10);
+      });
+      if (hdrCount > xeCountFromText) xeCountFromText = hdrCount;
+
+      var nums = {};
+      var foundCol = -1;
+      var startRow = 0;
+      for (var rIdx = 0; rIdx < Math.min(rows.length, 15); rIdx++) {
+        var r = rows[rIdx];
+        if (!Array.isArray(r)) continue;
+        for (var cIdx = 0; cIdx < Math.min(r.length, 4); cIdx++) {
+          var cell = String(r[cIdx] || '').trim().toUpperCase();
+          if (cell === 'STT' || cell === 'NỐT' || cell === 'NOT' || cell === 'SỐ NỐT' || cell === 'TT') {
+            foundCol = cIdx;
+            startRow = rIdx + 1;
+            break;
+          }
+        }
+        if (foundCol !== -1) break;
+      }
+      if (foundCol !== -1) {
+        for (var i = startRow; i < rows.length; i++) {
+          var v = String((rows[i] && rows[i][foundCol]) || '').trim();
+          var mv = v.match(/^(\d{1,3})$/);
+          if (mv) nums[parseInt(mv[1], 10)] = true;
+        }
+      }
+      var listNums = Object.keys(nums).map(Number).sort(function(a, b) { return a - b; });
+      if (listNums.length > bestSlots.length) {
+        bestSlots = listNums.map(function(n) { return 'Nốt ' + n; });
+      }
+    });
+
+    if (bestSlots.length > 0) {
+      return { slots: bestSlots, hint: 'Phát hiện ' + bestSlots.length + ' nốt từ biểu đồ đã lưu.' };
+    }
+    if (xeCountFromText > 0) {
+      var arr = [];
+      for (var k = 1; k <= xeCountFromText; k++) arr.push('Nốt ' + k);
+      return { slots: arr, hint: 'Phát hiện ' + xeCountFromText + ' xe vận doanh từ tiêu đề biểu đồ.' };
+    }
+    return { slots: [], hint: 'Có ' + matched.length + ' biểu đồ nhưng không tự đọc được cột số nốt.' };
+  }
+
+  function isRestLabel(label) {
+    return /ngh[iỉ]|d[uự]\s*ph[oò]ng|dp\b|off\b|b[aả]o\s*d[uư][oỡ]ng/i.test(String(label || ''));
+  }
+
+  function populateXnSelect() {
+    var selXn = document.getElementById('xnAdmXn');
+    if (!selXn) return;
+    var oldVal = selXn.value;
+    var xns = [];
+    if (typeof dsXn !== 'undefined' && dsXn && typeof dsXn.forEach === 'function') {
+      dsXn.forEach(function(x) { if (x) xns.push(String(x).trim()); });
+    }
+    if (xns.length === 0) {
+      var map = {};
+      getRouteList().forEach(function(r) { if (r.xn) map[r.xn] = true; });
+      xns = Object.keys(map);
+    }
+    xns.sort(function(a, b) { return a.localeCompare(b, 'vi'); });
+    selXn.innerHTML = '<option value="">-- Tất cả đơn vị --</option>';
+    xns.forEach(function(x) {
+      var op = document.createElement('option');
+      op.value = x;
+      op.textContent = x;
+      selXn.appendChild(op);
+    });
+    if (oldVal) selXn.value = oldVal;
+  }
+
+  function populateTuyenSelect(keepValue) {
+    var selXn = document.getElementById('xnAdmXn');
+    var selT = document.getElementById('xnAdmTuyen');
+    if (!selT) return;
+    var xnVal = selXn ? selXn.value : '';
+    var old = keepValue || selT.value || '';
+    var configuredMap = {};
+    configuredItems.forEach(function(it) { configuredMap[it.maTuyen] = it; });
+
+    var routes = getRouteList().filter(function(r) {
+      return !xnVal || r.xn === xnVal;
+    });
+    selT.innerHTML = '<option value="">-- Chọn tuyến --</option>';
+    routes.forEach(function(r) {
+      var cnt = getVehiclesForRoute(r.maTuyen).length;
+      var op = document.createElement('option');
+      op.value = r.maTuyen;
+      op.textContent = r.tenTuyen + ' (' + cnt + ' xe' + (configuredMap[r.maTuyen] ? ' ✓' : '') + ')';
+      selT.appendChild(op);
+    });
+    if (old && routes.some(function(r) { return r.maTuyen === old; })) {
+      selT.value = old;
+    }
+  }
+
+  function renderConfiguredBar() {
+    var bar = document.getElementById('xnAdmConfiguredBar');
+    var cntEl = document.getElementById('xnAdmSavedCount');
+    if (!bar) return;
+    bar.innerHTML = '';
+    if (cntEl) cntEl.textContent = 'Đã cấu hình: ' + configuredItems.length + ' tuyến';
+    if (configuredItems.length === 0) return;
+    var lbl = document.createElement('span');
+    lbl.style.cssText = 'font-size:12px;font-weight:600;color:#475569;';
+    lbl.textContent = 'Tuyến đã xếp nốt:';
+    bar.appendChild(lbl);
+    configuredItems.forEach(function(it) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = it.maTuyen + ' (' + it.count + ')';
+      btn.style.cssText = 'padding:3px 9px;font-size:12px;border-radius:999px;border:1px solid #0284C7;background:' +
+        (it.maTuyen === currentMaTuyen ? '#0284C7;color:#FFF;' : '#F0F9FF;color:#0369A1;') + 'cursor:pointer;font-weight:600;';
+      btn.onclick = function() {
+        var selXn = document.getElementById('xnAdmXn');
+        if (selXn) selXn.value = '';
+        populateTuyenSelect(it.maTuyen);
+        var selT = document.getElementById('xnAdmTuyen');
+        if (selT) selT.value = it.maTuyen;
+        loadRouteWorkspace(it.maTuyen);
+      };
+      bar.appendChild(btn);
+    });
+  }
+
+  async function refreshConfiguredSummary() {
+    try {
+      var r = await fetch(apiBase() + '/api/admin/xep-not-tong-hop', { headers: authHeaders() });
+      var d = await r.json();
+      if (d && d.success && Array.isArray(d.items)) {
+        configuredItems = d.items;
+        renderConfiguredBar();
+        populateTuyenSelect(currentMaTuyen);
+      }
+    } catch (e) {}
+  }
+
+  function renderFleetChips() {
+    var chips = document.getElementById('xnAdmFleetChips');
+    var title = document.getElementById('xnAdmFleetTitle');
+    if (!chips || !title) return;
+    var used = {};
+    rowsState.forEach(function(rw) { if (rw.vehicle) used[rw.vehicle.toUpperCase()] = true; });
+    var unassignedCount = currentFleet.filter(function(b) { return !used[b.toUpperCase()]; }).length;
+    title.textContent = 'Đội xe tuyến ' + currentMaTuyen + ': ' + currentFleet.length + ' xe' +
+      (unassignedCount > 0 ? ' (chưa xếp vào vòng: ' + unassignedCount + ')' : ' (đã xếp đủ)');
+    chips.innerHTML = '';
+    if (currentFleet.length === 0) {
+      chips.innerHTML = '<span style="font-size:12px;color:#DC2626;">Tuyến này chưa có xe nào trong tab Danh sách xe. Hãy gán xe vào tuyến trước rồi quay lại xếp nốt.</span>';
+      return;
+    }
+    currentFleet.forEach(function(bks) {
+      var isUsed = !!used[bks.toUpperCase()];
+      var sp = document.createElement('span');
+      sp.textContent = bks + (isUsed ? ' ✓' : '');
+      sp.style.cssText = 'padding:2px 8px;font-size:12px;border-radius:999px;border:1px solid ' +
+        (isUsed ? '#86EFAC;background:#F0FDF4;color:#166534;' : '#CBD5E1;background:#FFFFFF;color:#334155;');
+      chips.appendChild(sp);
+    });
+  }
+
+  function renderRows() {
+    var tbody = document.getElementById('xnAdmRowsBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    var counts = {};
+    rowsState.forEach(function(rw) {
+      if (rw.vehicle) {
+        var k = rw.vehicle.toUpperCase();
+        counts[k] = (counts[k] || 0) + 1;
+      }
+    });
+
+    if (rowsState.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748B;padding:16px;">Chưa có dòng chu kỳ nào. Bấm "Tạo khung &amp; gán lần lượt" hoặc "+ Thêm dòng nốt".</td></tr>';
+      renderFleetChips();
+      return;
+    }
+
+    rowsState.forEach(function(rw, idx) {
+      var tr = document.createElement('tr');
+      var isRest = isRestLabel(rw.slot);
+      if (isRest) tr.style.background = '#FFFBEB';
+
+      var tdIdx = document.createElement('td');
+      tdIdx.style.cssText = 'text-align:center;font-weight:600;color:#475569;';
+      tdIdx.textContent = String(idx + 1);
+
+      var tdSlot = document.createElement('td');
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = rw.slot;
+      inp.className = 'form-control';
+      inp.style.cssText = 'padding:4px 8px;height:30px;font-weight:600;' + (isRest ? 'color:#B45309;background:#FEF3C7;' : '');
+      inp.oninput = function() {
+        rw.slot = inp.value;
+        var restNow = isRestLabel(inp.value);
+        tr.style.background = restNow ? '#FFFBEB' : '';
+        inp.style.color = restNow ? '#B45309' : '';
+        inp.style.background = restNow ? '#FEF3C7' : '';
+      };
+      tdSlot.appendChild(inp);
+
+      var tdVeh = document.createElement('td');
+      var sel = document.createElement('select');
+      sel.className = 'form-control';
+      var isDup = rw.vehicle && counts[rw.vehicle.toUpperCase()] > 1;
+      sel.style.cssText = 'padding:4px 8px;height:30px;' + (isDup ? 'border:1.5px solid #DC2626;background:#FEF2F2;' : '');
+      var optEmpty = document.createElement('option');
+      optEmpty.value = '';
+      optEmpty.textContent = '-- Chọn biển số xe --';
+      sel.appendChild(optEmpty);
+
+      var opts = currentFleet.slice();
+      if (rw.vehicle && !opts.some(function(b) { return b.toUpperCase() === rw.vehicle.toUpperCase(); })) {
+        opts.unshift(rw.vehicle);
+      }
+      opts.forEach(function(bks) {
+        var o = document.createElement('option');
+        o.value = bks;
+        var inFleet = currentFleet.some(function(b) { return b.toUpperCase() === bks.toUpperCase(); });
+        o.textContent = bks + (inFleet ? '' : ' (không còn trong tuyến)');
+        sel.appendChild(o);
+      });
+      sel.value = rw.vehicle || '';
+      sel.onchange = function() {
+        rw.vehicle = sel.value;
+        renderRows();
+      };
+      tdVeh.appendChild(sel);
+      if (isDup) {
+        var warn = document.createElement('div');
+        warn.style.cssText = 'font-size:11px;color:#DC2626;margin-top:2px;';
+        warn.textContent = '⚠ Biển số này đang bị chọn trùng!';
+        tdVeh.appendChild(warn);
+      }
+
+      var tdAct = document.createElement('td');
+      tdAct.style.cssText = 'text-align:center;white-space:nowrap;';
+      function mkBtn(txt, title, bg, fn, disabled) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = txt;
+        b.title = title;
+        b.disabled = !!disabled;
+        b.style.cssText = 'margin:0 2px;padding:2px 7px;font-size:12px;border:1px solid #CBD5E1;border-radius:4px;cursor:pointer;background:' + bg + ';' + (disabled ? 'opacity:.4;cursor:not-allowed;' : '');
+        b.onclick = fn;
+        return b;
+      }
+      tdAct.appendChild(mkBtn('↑', 'Lên trên', '#FFFFFF', function() {
+        var tmp = rowsState[idx - 1];
+        rowsState[idx - 1] = rowsState[idx];
+        rowsState[idx] = tmp;
+        renderRows();
+      }, idx === 0));
+      tdAct.appendChild(mkBtn('↓', 'Xuống dưới', '#FFFFFF', function() {
+        var tmp = rowsState[idx + 1];
+        rowsState[idx + 1] = rowsState[idx];
+        rowsState[idx] = tmp;
+        renderRows();
+      }, idx === rowsState.length - 1));
+      tdAct.appendChild(mkBtn('+ Nghỉ', 'Chèn 1 dòng Nghỉ ngay dưới dòng này', '#FEF3C7', function() {
+        rowsState.splice(idx + 1, 0, { slot: 'Nghỉ', vehicle: '' });
+        renderRows();
+      }));
+      tdAct.appendChild(mkBtn('✕', 'Xóa dòng này', '#FEE2E2', function() {
+        rowsState.splice(idx, 1);
+        renderRows();
+      }));
+
+      tr.appendChild(tdIdx);
+      tr.appendChild(tdSlot);
+      tr.appendChild(tdVeh);
+      tr.appendChild(tdAct);
+      tbody.appendChild(tr);
+    });
+
+    renderFleetChips();
+  }
+
+  async function loadPreviewByDate() {
+    var box = document.getElementById('xnAdmPreviewBox');
+    var dateEl = document.getElementById('xnAdmPreviewDate');
+    if (!box || !dateEl || !currentMaTuyen) return;
+    var dateISO = dateEl.value || todayVN();
+    box.textContent = 'Đang tải phân nốt ngày ' + dateISO + '...';
+    try {
+      var r = await fetch(apiBase() + '/api/xep-not?tuyen=' + encodeURIComponent(currentMaTuyen) + '&date=' + encodeURIComponent(dateISO));
+      var d = await r.json();
+      if (!d.configured) {
+        box.textContent = 'Tuyến ' + currentMaTuyen + ' chưa lưu cấu hình xếp nốt.';
+        return;
+      }
+      var roster = d.roster || [];
+      var tbl = document.createElement('table');
+      tbl.className = 'table-custom';
+      tbl.style.cssText = 'margin:0;width:100%;font-size:12px;';
+      tbl.innerHTML = '<thead><tr><th style="width:45px;text-align:center;">STT</th><th style="width:140px;">Vị trí</th><th>Biển số ngày ' + dateISO + '</th><th style="width:270px;">Đổi nốt nóng riêng ngày này</th></tr></thead>';
+      var tb = document.createElement('tbody');
+      roster.forEach(function(item) {
+        var tr = document.createElement('tr');
+        if (item.isOverride) tr.style.background = '#FEF3C7';
+        else if (isRestLabel(item.slot)) tr.style.background = '#F8FAFC';
+
+        var origNote = item.isOverride ? ' <span style="color:#B45309;font-size:11px;">(Đổi nóng từ ' + item.originalVehicle + ')</span>' : '';
+        tr.innerHTML = '<td style="text-align:center;">' + (item.slotIndex + 1) + '</td>' +
+          '<td style="font-weight:600;">' + item.slot + '</td>' +
+          '<td><strong>' + item.vehicle + '</strong>' + origNote + '</td>';
+
+        var tdOv = document.createElement('td');
+        tdOv.style.cssText = 'display:flex;gap:4px;align-items:center;';
+        var sel = document.createElement('select');
+        sel.style.cssText = 'flex:1;padding:3px 6px;border:1px solid #CBD5E1;border-radius:4px;font-size:12px;';
+        var opts = currentFleet.slice();
+        if (item.vehicle && !opts.some(function(b) { return b.toUpperCase() === item.vehicle.toUpperCase(); })) opts.unshift(item.vehicle);
+        opts.forEach(function(b) {
+          var o = document.createElement('option');
+          o.value = b;
+          o.textContent = b;
+          sel.appendChild(o);
+        });
+        sel.value = item.vehicle;
+
+        var applyBtn = document.createElement('button');
+        applyBtn.type = 'button';
+        applyBtn.textContent = 'Đổi nóng';
+        applyBtn.className = 'btn btn-warning btn-sm';
+        applyBtn.style.cssText = 'padding:2px 8px;font-size:11px;';
+        applyBtn.onclick = async function() {
+          var resp = await fetch(apiBase() + '/api/admin/doi-not-nong', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({ maTuyen: currentMaTuyen, date: dateISO, slotIndex: item.slotIndex, slot: item.slot, vehicle: sel.value })
+          });
+          var j = await resp.json();
+          notify(j.message || j.error || 'Đã xử lý', resp.ok && j.success !== false ? 'success' : 'error');
+          loadPreviewByDate();
+          refreshConfiguredSummary();
+        };
+        tdOv.appendChild(sel);
+        tdOv.appendChild(applyBtn);
+
+        if (item.isOverride) {
+          var undoBtn = document.createElement('button');
+          undoBtn.type = 'button';
+          undoBtn.textContent = 'Gỡ';
+          undoBtn.className = 'btn btn-default btn-sm';
+          undoBtn.style.cssText = 'padding:2px 7px;font-size:11px;';
+          undoBtn.onclick = async function() {
+            var resp = await fetch(apiBase() + '/api/admin/huy-doi-not-nong', {
+              method: 'POST',
+              headers: authHeaders(),
+              body: JSON.stringify({ maTuyen: currentMaTuyen, date: dateISO, slotIndex: item.slotIndex, slot: item.slot })
+            });
+            var j = await resp.json();
+            notify(j.message || j.error || 'Đã gỡ đổi nóng', resp.ok ? 'success' : 'error');
+            loadPreviewByDate();
+            refreshConfiguredSummary();
+          };
+          tdOv.appendChild(undoBtn);
+        }
+
+        tr.appendChild(tdOv);
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb);
+      box.innerHTML = '';
+      var wrap = document.createElement('div');
+      wrap.className = 'table-responsive-wrapper';
+      wrap.style.cssText = 'border:1px solid #CBD5E1;border-radius:6px;';
+      wrap.appendChild(tbl);
+      box.appendChild(wrap);
+    } catch (e) {
+      box.textContent = 'Không tải được dữ liệu xem trước.';
+    }
+  }
+
+  async function loadRouteWorkspace(maTuyen) {
+    var ws = document.getElementById('xnAdmWorkspace');
+    var delBtn = document.getElementById('xnAdmDeleteBtn');
+    var chartHint = document.getElementById('xnAdmChartHint');
+    var useChartBtn = document.getElementById('xnAdmUseChartBtn');
+    var baseEl = document.getElementById('xnAdmBaseDate');
+    currentMaTuyen = String(maTuyen || '').trim().toUpperCase();
+    notify('', 'success');
+    if (!currentMaTuyen) {
+      if (ws) ws.style.display = 'none';
+      renderConfiguredBar();
+      return;
+    }
+    if (ws) ws.style.display = 'block';
+    currentFleet = getVehiclesForRoute(currentMaTuyen);
+
+    var det = detectChartSlotsForRoute(currentMaTuyen);
+    detectedChartSlots = det.slots || [];
+    if (chartHint) chartHint.textContent = det.hint || '';
+    if (useChartBtn) {
+      if (detectedChartSlots.length > 0) {
+        useChartBtn.style.display = 'inline-block';
+        useChartBtn.textContent = 'Lấy ' + detectedChartSlots.length + ' nốt từ biểu đồ';
+      } else {
+        useChartBtn.style.display = 'none';
+      }
+    }
+
+    var qAct = document.getElementById('xnAdmQuickActive');
+    var qRest = document.getElementById('xnAdmQuickRest');
+    if (qAct && qRest) {
+      var actGuess = detectedChartSlots.length > 0 ? detectedChartSlots.length : Math.max(1, currentFleet.length);
+      var restGuess = Math.max(0, currentFleet.length - actGuess);
+      qAct.value = String(actGuess);
+      qRest.value = String(restGuess);
+    }
+
+    try {
+      var r = await fetch(apiBase() + '/api/xep-not?tuyen=' + encodeURIComponent(currentMaTuyen) + '&date=' + encodeURIComponent(todayVN()));
+      var d = await r.json();
+      if (d && d.configured && Array.isArray(d.pattern) && Array.isArray(d.vehicles)) {
+        if (baseEl && d.baseDate) baseEl.value = d.baseDate;
+        rowsState = d.pattern.map(function(slot, i) {
+          return { slot: slot, vehicle: d.vehicles[i] || '' };
+        });
+        if (delBtn) delBtn.style.display = 'inline-block';
+        notify('Đã tải cấu hình đang lưu (' + rowsState.length + ' vị trí, ngày gốc ' + d.baseDate + ').', 'success');
+      } else {
+        if (baseEl && !baseEl.value) baseEl.value = todayVN();
+        rowsState = [];
+        if (delBtn) delBtn.style.display = 'none';
+        if (currentFleet.length > 0) {
+          notify('Tuyến này chưa xếp nốt. Dùng "Khởi tạo nhanh" hoặc "+ Thêm dòng nốt" để tạo.', 'warn');
+        }
+      }
+    } catch (e) {
+      rowsState = [];
+    }
+    renderRows();
+    renderConfiguredBar();
+    loadPreviewByDate();
+  }
+
+  function autoAssignSequential(slots) {
+    return slots.map(function(slot, i) {
+      return { slot: slot, vehicle: currentFleet[i] || '' };
+    });
+  }
+
+  window.xnOnOpenAdminTab = function() {
+    var baseEl = document.getElementById('xnAdmBaseDate');
+    var prevEl = document.getElementById('xnAdmPreviewDate');
+    if (baseEl && !baseEl.value) baseEl.value = todayVN();
+    if (prevEl && !prevEl.value) prevEl.value = todayVN();
+    populateXnSelect();
+    populateTuyenSelect(currentMaTuyen);
+    refreshConfiguredSummary();
+    if (currentMaTuyen) {
+      currentFleet = getVehiclesForRoute(currentMaTuyen);
+      renderRows();
+    }
   };
 
-  document.getElementById('saveOverrideBtn').onclick = async () => {
-    const maTuyen = document.getElementById('admXnTuyen').value.trim();
-    const date = document.getElementById('admOvDate').value;
-    const slot = document.getElementById('admOvSlot').value.trim();
-    const vehicle = document.getElementById('admOvVehicle').value.trim();
-    msg.textContent = 'Đang cập nhật...';
-    const r = await fetch((typeof API_BASE !== 'undefined' ? API_BASE : '') + '/api/admin/doi-not-nong', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') || '' },
-      body: JSON.stringify({ maTuyen, date, slot, vehicle })
-    });
-    const d = await r.json();
-    msg.textContent = r.ok ? ('Đã đổi nốt nóng ' + slot + ' -> ' + vehicle + ' ngày ' + date) : ('Lỗi: ' + (d.error || 'Không đổi được'));
-  };
+  function bindEvents() {
+    var selXn = document.getElementById('xnAdmXn');
+    var selT = document.getElementById('xnAdmTuyen');
+    if (!selXn || !selT) return;
+
+    selXn.onchange = function() {
+      populateTuyenSelect('');
+      loadRouteWorkspace(selT.value);
+    };
+    selT.onchange = function() {
+      loadRouteWorkspace(selT.value);
+    };
+    document.getElementById('xnAdmQuickGenBtn').onclick = function() {
+      var act = Math.max(0, parseInt(document.getElementById('xnAdmQuickActive').value || '0', 10));
+      var rest = Math.max(0, parseInt(document.getElementById('xnAdmQuickRest').value || '0', 10));
+      var slots = [];
+      for (var i = 1; i <= act; i++) slots.push('Nốt ' + i);
+      for (var j = 1; j <= rest; j++) slots.push(rest === 1 ? 'Nghỉ' : ('Nghỉ ' + j));
+      rowsState = autoAssignSequential(slots);
+      renderRows();
+    };
+    document.getElementById('xnAdmUseChartBtn').onclick = function() {
+      if (detectedChartSlots.length === 0) return;
+      var slots = detectedChartSlots.slice();
+      var rem = currentFleet.length - slots.length;
+      for (var j = 1; j <= rem; j++) slots.push(rem === 1 ? 'Nghỉ' : ('Nghỉ ' + j));
+      rowsState = autoAssignSequential(slots);
+      renderRows();
+    };
+    document.getElementById('xnAdmAutoFillBtn').onclick = function() {
+      var used = {};
+      rowsState.forEach(function(rw) { if (rw.vehicle) used[rw.vehicle.toUpperCase()] = true; });
+      var avail = currentFleet.filter(function(b) { return !used[b.toUpperCase()]; });
+      var ptr = 0;
+      rowsState.forEach(function(rw) {
+        if (!rw.vehicle && ptr < avail.length) {
+          rw.vehicle = avail[ptr++];
+        }
+      });
+      renderRows();
+    };
+    document.getElementById('xnAdmAddSlotBtn').onclick = function() {
+      var maxN = 0;
+      rowsState.forEach(function(rw) {
+        var m = String(rw.slot || '').match(/(\d+)/);
+        if (m && !isRestLabel(rw.slot)) maxN = Math.max(maxN, parseInt(m[1], 10));
+      });
+      rowsState.push({ slot: 'Nốt ' + (maxN + 1), vehicle: '' });
+      renderRows();
+    };
+    document.getElementById('xnAdmAddRestBtn').onclick = function() {
+      rowsState.push({ slot: 'Nghỉ', vehicle: '' });
+      renderRows();
+    };
+    document.getElementById('xnAdmSaveBtn').onclick = async function() {
+      if (!currentMaTuyen) { notify('Chưa chọn tuyến!', 'error'); return; }
+      var baseDate = document.getElementById('xnAdmBaseDate').value || todayVN();
+      var pattern = rowsState.map(function(rw) { return String(rw.slot || '').trim(); });
+      var vehicles = rowsState.map(function(rw) { return String(rw.vehicle || '').trim(); });
+      if (pattern.length === 0) { notify('Bảng chu kỳ đang trống!', 'error'); return; }
+      if (pattern.some(function(s) { return !s; })) { notify('Còn dòng chưa đặt tên nốt/nghỉ!', 'error'); return; }
+      if (vehicles.some(function(v) { return !v; })) { notify('Còn dòng chưa chọn biển số xe!', 'error'); return; }
+
+      notify('Đang lưu...', 'warn');
+      var resp = await fetch(apiBase() + '/api/admin/luu-xep-not', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ maTuyen: currentMaTuyen, baseDate: baseDate, pattern: pattern, vehicles: vehicles })
+      });
+      var d = await resp.json();
+      if (resp.ok && d.success !== false) {
+        notify(d.message || 'Đã lưu cấu hình xếp nốt!', 'success');
+        document.getElementById('xnAdmDeleteBtn').style.display = 'inline-block';
+        await refreshConfiguredSummary();
+        loadPreviewByDate();
+      } else {
+        notify('Lỗi: ' + (d.error || d.message || 'Không lưu được'), 'error');
+      }
+    };
+    document.getElementById('xnAdmDeleteBtn').onclick = async function() {
+      if (!currentMaTuyen) return;
+      if (!confirm('Xóa toàn bộ cấu hình xếp nốt của tuyến ' + currentMaTuyen + '?')) return;
+      var resp = await fetch(apiBase() + '/api/admin/xoa-xep-not', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ maTuyen: currentMaTuyen })
+      });
+      var d = await resp.json();
+      notify(d.message || d.error || 'Đã xóa', resp.ok ? 'success' : 'error');
+      if (resp.ok) {
+        rowsState = [];
+        document.getElementById('xnAdmDeleteBtn').style.display = 'none';
+        renderRows();
+        await refreshConfiguredSummary();
+        loadPreviewByDate();
+      }
+    };
+    document.getElementById('xnAdmPreviewDate').onchange = loadPreviewByDate;
+    document.getElementById('xnAdmPrevDay').onclick = function() {
+      var el = document.getElementById('xnAdmPreviewDate');
+      el.value = shiftDate(el.value || todayVN(), -1);
+      loadPreviewByDate();
+    };
+    document.getElementById('xnAdmNextDay').onclick = function() {
+      var el = document.getElementById('xnAdmPreviewDate');
+      el.value = shiftDate(el.value || todayVN(), 1);
+      loadPreviewByDate();
+    };
+    document.getElementById('xnAdmTodayBtn').onclick = function() {
+      document.getElementById('xnAdmPreviewDate').value = todayVN();
+      loadPreviewByDate();
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindEvents);
+  } else {
+    bindEvents();
+  }
 })();
 </script>
 
