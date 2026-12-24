@@ -4023,5 +4023,76 @@
     });
   })();
 </script>
+
+<button id="openXepNotAdminBtn" type="button" style="position:fixed;right:18px;bottom:18px;z-index:999;padding:10px 14px;background:#0F172A;color:#FFF;border:none;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer;font-weight:600;">🔁 Cấu hình Xếp nốt</button>
+<div id="xepNotAdminModal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;">
+  <div style="background:#FFF;width:92%;max-width:520px;border-radius:10px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:15px;">Cấu hình xếp nốt xoay vòng</strong>
+      <button type="button" id="closeXepNotAdminBtn" style="border:none;background:none;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <div style="display:grid;gap:8px;">
+      <input id="admXnTuyen" placeholder="Mã tuyến (VD: 13)" style="padding:7px;border:1px solid #CBD5E1;border-radius:6px;">
+      <input id="admXnBaseDate" type="date" style="padding:7px;border:1px solid #CBD5E1;border-radius:6px;">
+      <textarea id="admXnPattern" rows="3" placeholder="Khuôn chu kỳ (phân cách bằng dấu phẩy). VD: Nốt 1, Nốt 2, Nốt 3, Nốt 4, Nghỉ, Nốt 5, Nốt 6, Nốt 7, Nghỉ" style="padding:7px;border:1px solid #CBD5E1;border-radius:6px;"></textarea>
+      <textarea id="admXnVehicles" rows="3" placeholder="Danh sách biển số xe theo đúng thứ tự ngày gốc (phân cách bằng dấu phẩy)" style="padding:7px;border:1px solid #CBD5E1;border-radius:6px;"></textarea>
+      <button type="button" id="saveXepNotAdminBtn" style="padding:8px;background:#0284C7;color:#FFF;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Lưu cấu hình chu kỳ gốc</button>
+      <hr style="border:none;border-top:1px solid #E2E8F0;margin:4px 0;">
+      <strong>Đổi nốt nóng (chỉ áp dụng 1 ngày)</strong>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <input id="admOvDate" type="date" style="padding:6px;border:1px solid #CBD5E1;border-radius:6px;">
+        <input id="admOvSlot" placeholder="Tên nốt (VD: Nốt 1)" style="width:120px;padding:6px;border:1px solid #CBD5E1;border-radius:6px;">
+        <input id="admOvVehicle" placeholder="Biển số mới" style="flex:1;min-width:120px;padding:6px;border:1px solid #CBD5E1;border-radius:6px;">
+      </div>
+      <button type="button" id="saveOverrideBtn" style="padding:7px;background:#D97706;color:#FFF;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Áp dụng đổi nốt nóng</button>
+      <div id="admXnMsg" style="font-weight:600;color:#0F766E;"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  const modal = document.getElementById('xepNotAdminModal');
+  const openBtn = document.getElementById('openXepNotAdminBtn');
+  const closeBtn = document.getElementById('closeXepNotAdminBtn');
+  const msg = document.getElementById('admXnMsg');
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  document.getElementById('admXnBaseDate').value = today;
+  document.getElementById('admOvDate').value = today;
+
+  openBtn.onclick = () => { modal.style.display = 'flex'; msg.textContent = ''; };
+  closeBtn.onclick = () => { modal.style.display = 'none'; };
+
+  document.getElementById('saveXepNotAdminBtn').onclick = async () => {
+    const maTuyen = document.getElementById('admXnTuyen').value.trim();
+    const baseDate = document.getElementById('admXnBaseDate').value;
+    const pattern = document.getElementById('admXnPattern').value.split(',').map(s => s.trim()).filter(Boolean);
+    const vehicles = document.getElementById('admXnVehicles').value.split(',').map(s => s.trim()).filter(Boolean);
+    msg.textContent = 'Đang lưu...';
+    const r = await fetch((typeof API_BASE !== 'undefined' ? API_BASE : '') + '/api/admin/luu-xep-not', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') || '' },
+      body: JSON.stringify({ maTuyen, baseDate, pattern, vehicles })
+    });
+    const d = await r.json();
+    msg.textContent = r.ok ? ('Đã lưu thành công (' + d.count + ' vị trí)!') : ('Lỗi: ' + (d.error || 'Không lưu được'));
+  };
+
+  document.getElementById('saveOverrideBtn').onclick = async () => {
+    const maTuyen = document.getElementById('admXnTuyen').value.trim();
+    const date = document.getElementById('admOvDate').value;
+    const slot = document.getElementById('admOvSlot').value.trim();
+    const vehicle = document.getElementById('admOvVehicle').value.trim();
+    msg.textContent = 'Đang cập nhật...';
+    const r = await fetch((typeof API_BASE !== 'undefined' ? API_BASE : '') + '/api/admin/doi-not-nong', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') || '' },
+      body: JSON.stringify({ maTuyen, date, slot, vehicle })
+    });
+    const d = await r.json();
+    msg.textContent = r.ok ? ('Đã đổi nốt nóng ' + slot + ' -> ' + vehicle + ' ngày ' + date) : ('Lỗi: ' + (d.error || 'Không đổi được'));
+  };
+})();
+</script>
+
 </body>
 </html>

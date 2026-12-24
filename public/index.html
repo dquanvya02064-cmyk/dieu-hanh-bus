@@ -1116,7 +1116,18 @@
 
       if (useTable) {
         html += `
-          <div class="table-scroll">
+          
+<div id="xepNotBar" style="margin:12px 0;padding:10px 12px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;">
+  <strong style="color:#0F172A;">🔁 Tra cứu xếp nốt:</strong>
+  <input id="xnTuyenInput" type="text" placeholder="Mã tuyến (VD: 13)" style="width:120px;padding:5px 8px;border:1px solid #CBD5E1;border-radius:6px;">
+  <input id="xnDateInput" type="date" style="padding:5px 8px;border:1px solid #CBD5E1;border-radius:6px;">
+  <input id="xnVehicleInput" type="text" placeholder="Tìm biển số xe..." style="width:150px;padding:5px 8px;border:1px solid #CBD5E1;border-radius:6px;">
+  <button id="xnLoadBtn" type="button" style="padding:5px 12px;background:#0284C7;color:#FFF;border:none;border-radius:6px;cursor:pointer;font-weight:600;">Xem nốt</button>
+  <span id="xnSearchResult" style="font-weight:600;color:#B45309;margin-left:4px;"></span>
+  <div id="xnRosterChips" style="width:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+</div>
+
+<div class="table-scroll">
             <table class="table-public-fleet">
               <thead>
                 <tr>
@@ -2369,5 +2380,78 @@
     });
   }
 </script>
+
+<script>
+(function() {
+  const dateInp = document.getElementById('xnDateInput');
+  const tuyenInp = document.getElementById('xnTuyenInput');
+  const vehInp = document.getElementById('xnVehicleInput');
+  const btn = document.getElementById('xnLoadBtn');
+  const chips = document.getElementById('xnRosterChips');
+  const resSpan = document.getElementById('xnSearchResult');
+  if (!dateInp || !btn) return;
+
+  dateInp.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  let currentRoster = [];
+
+  function renderChips(highlightKey) {
+    const k = (highlightKey || '').trim().toLowerCase();
+    chips.innerHTML = '';
+    let matched = null;
+    currentRoster.forEach(item => {
+      const isHit = k && item.vehicle.toLowerCase().includes(k);
+      if (isHit) matched = item;
+      const el = document.createElement('span');
+      el.textContent = item.slot + ': ' + item.vehicle + (item.isOverride ? ' *' : '');
+      el.style.cssText = 'padding:3px 8px;border-radius:999px;font-size:12px;border:1px solid ' +
+        (isHit ? '#D97706' : '#CBD5E1') + ';background:' + (isHit ? '#FEF3C7' : '#FFFFFF') +
+        ';font-weight:' + (isHit ? '700' : '500') + ';cursor:pointer;';
+      el.onclick = () => {
+        const m = item.slot.match(/\d+/);
+        if (!m) return;
+        const rows = document.querySelectorAll('.table-schedule tr');
+        rows.forEach(r => r.style.outline = '');
+        for (const r of rows) {
+          const stt = r.querySelector('.colstt');
+          if (stt && stt.innerText.trim() === m[0]) {
+            r.style.outline = '2px solid #0284C7';
+            r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            break;
+          }
+        }
+      };
+      chips.appendChild(el);
+    });
+    if (k && matched) resSpan.textContent = '→ Xe ' + matched.vehicle + ': ' + matched.slot;
+    else if (k) resSpan.textContent = 'Không tìm thấy xe';
+    else resSpan.textContent = '';
+  }
+
+  async function loadXepNot() {
+    const tuyen = tuyenInp.value.trim();
+    const date = dateInp.value;
+    if (!tuyen) { resSpan.textContent = 'Nhập mã tuyến!'; return; }
+    resSpan.textContent = 'Đang tải...';
+    try {
+      const r = await fetch('/api/xep-not?tuyen=' + encodeURIComponent(tuyen) + '&date=' + encodeURIComponent(date));
+      const data = await r.json();
+      if (!data.configured) {
+        currentRoster = [];
+        chips.innerHTML = '';
+        resSpan.textContent = 'Tuyến ' + tuyen + ' chưa cấu hình xếp nốt.';
+        return;
+      }
+      currentRoster = data.roster || [];
+      renderChips(vehInp.value);
+    } catch (e) {
+      resSpan.textContent = 'Lỗi tải dữ liệu';
+    }
+  }
+
+  btn.addEventListener('click', loadXepNot);
+  vehInp.addEventListener('input', () => renderChips(vehInp.value));
+})();
+</script>
+
 </body>
 </html>
