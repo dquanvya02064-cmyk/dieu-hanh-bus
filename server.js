@@ -210,6 +210,18 @@ async function cleanAndSyncData(data) {
   const hasHistoryLog = Object.prototype.hasOwnProperty.call(data, 'historyLog');
   if (hasHistoryLog) delete data.historyLog;
   if (!Array.isArray(data.xeList)) data.xeList = [];
+  
+function getTodayISO_VN() {
+  const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  return now.toISOString().slice(0, 10);
+}
+function isRouteHiddenForPublic(tObj) {
+  if (!tObj || !tObj.hiddenUntil) return false;
+  const h = String(tObj.hiddenUntil).trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(h)) return false;
+  return h > getTodayISO_VN();
+}
+
   if (!data.tuyenList) data.tuyenList = {};
   if (!Array.isArray(data.danhMucXeMau)) data.danhMucXeMau = [];
 

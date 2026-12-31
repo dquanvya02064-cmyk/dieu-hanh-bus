@@ -645,6 +645,19 @@
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+function getIdxTodayVN() {
+  var d = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  return d.toISOString().slice(0, 10);
+}
+function isIdxRouteHidden(r) {
+  if (!r || !r.hiddenUntil) return false;
+  var h = String(r.hiddenUntil).trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(h)) return false;
+  return h > getIdxTodayVN();
+}
+</script>
 </head>
 <body>
 
@@ -1034,7 +1047,7 @@
         if (xnFilter && r.xn !== xnFilter) return;
         const ma = extractMaTuyenIdx(r.maTuyen || r.tenTuyen);
         if (ma && !routeMap.has(ma)) {
-          routeMap.set(ma, r.tenTuyen || `Tuyến ${ma}`);
+          if (!isIdxRouteHidden(r)) routeMap.set(ma, r.tenTuyen || `Tuyến ${ma}`);
         }
       });
       (danhMucData || []).forEach(item => {
@@ -1887,7 +1900,7 @@
           const ma = extractMaTuyenIdx(r.maTuyen || ten) || ten;
           const key = (r.xn || '') + '|' + ma;
           if (ten && !routeMap.has(key)) {
-            routeMap.set(key, { xn: r.xn || '', tenTuyen: ten, maTuyen: ma });
+            if (!isIdxRouteHidden(r)) routeMap.set(key, { xn: r.xn || '', tenTuyen: ten, maTuyen: ma });
           }
         });
         (danhMucData || []).forEach(item => {
