@@ -3328,6 +3328,44 @@
     window._editThongBaoId = null;
     window._thongBaoCacheList = [];
 
+    
+    function escapeHtmlTB(str) {
+      return String(str || '').replace(/[&<>"']/g, function(m) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+      });
+    }
+
+    function getTrangThaiLichTB(item) {
+      var now = Date.now();
+      var start = new Date(item.tuNgay + 'T' + (item.tuGio || '00:00') + ':00+07:00').getTime();
+      var end = new Date(item.denNgay + 'T' + (item.denGio || '23:59') + ':00+07:00').getTime();
+      if (now < start) return '<span style="display:inline-block;margin-top:4px;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:bold;background:#e8f4fd;color:#2980b9;">Sắp chạy</span>';
+      if (now > end) return '<span style="display:inline-block;margin-top:4px;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:bold;background:#f2f3f4;color:#7f8c8d;">Đã hết hạn</span>';
+      return '<span style="display:inline-block;margin-top:4px;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:bold;background:#e9f7ef;color:#27ae60;">Đang chạy</span>';
+    }
+
+    function nhanBanLichThongBaoAdmin(id) {
+      var item = (window._thongBaoCacheList || []).find(function(x) { return String(x.id) === String(id); });
+      if (!item) return;
+      huySuaLichThongBaoAdmin();
+      $('#txtTuNgay').val(item.tuNgay || '');
+      $('#txtTuGio').val(item.tuGio || '00:00');
+      $('#txtDenNgay').val(item.denNgay || '');
+      $('#txtDenGio').val(item.denGio || '23:59');
+      $('#txtNoiDungLich').val(item.noiDung || '').focus();
+      var formEl = document.getElementById('txtTuNgay');
+      if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Đã nhân bản nội dung lên form — chỉnh lại ngày rồi bấm Thêm!', 'info');
+    }
+
+    function danhDauDongDangSuaTB() {
+      $('#sec-thongbao table tbody tr').each(function() {
+        var rowHtml = $(this).html() || '';
+        var isEditing = window._editThongBaoId && rowHtml.indexOf("'" + window._editThongBaoId + "'") !== -1;
+        $(this).css('background', isEditing ? '#fff8e1' : '');
+      });
+    }
+
     function suaLichThongBaoAdmin(id) {
       const item = (window._thongBaoCacheList || []).find(x => String(x.id) === String(id));
       if (!item) return;
@@ -3339,6 +3377,8 @@
       $('#txtNoiDungLich').val(item.noiDung || '').focus();
       $('#btnLuuLichTB').html('<i class="fa fa-save"></i> Lưu cập nhật').css('background', '#f39c12');
       $('#btnHuySuaLichTB').show();
+      danhDauDongDangSuaTB();
+      var _elTB = document.getElementById('txtTuNgay'); if (_elTB) _elTB.scrollIntoView({ behavior: 'smooth', block: 'center' });
       showToast('Đang sửa mốc lịch — chỉnh xong bấm "Lưu cập nhật" hoặc "Hủy sửa"!', 'info');
     }
 
@@ -3351,6 +3391,7 @@
       $('#txtNoiDungLich').val('');
       $('#btnLuuLichTB').html('<i class="fa fa-plus"></i> Thêm lịch thông báo').css('background', '');
       $('#btnHuySuaLichTB').hide();
+      danhDauDongDangSuaTB();
     }
 
     async function themvaoLichThongBao() {
@@ -3378,7 +3419,7 @@
           huySuaLichThongBaoAdmin();
           taiTaiThongBaoAdmin();
         }
-      } catch (err) { showToast('Lỗi kết nối!', 'error'); }
+      } catch (err) { showToast('Lỗi kết nối!', 'error'); } finally { $('#btnLuuLichTB').prop('disabled', false); }
     }
 
     function veBangLichThongBao(list) {
@@ -3394,7 +3435,7 @@
               <td>${item.denNgay} ${item.denGio || '23:59'}</td>
               <td>${item.noiDung}</td>
               <td style="text-align:center;">
-                <div style="display:flex;gap:6px;justify-content:center;align-items:center;white-space:nowrap;"><button type="button" onclick="suaLichThongBaoAdmin('${item.id || idx}')" style="background:#f39c12;color:#fff;border:none;border-radius:4px;padding:4px 10px;font-size:12px;cursor:pointer;">Sửa</button><button type="button" onclick="xoaLichThongBao('${item.id || idx}')" style="background:#e74c3c;color:#fff;border:none;border-radius:4px;padding:4px 10px;font-size:12px;cursor:pointer;"><i class="fa fa-trash"></i> Xóa</button></div>
+                <div style="display:flex;gap:6px;justify-content:center;align-items:center;white-space:nowrap;"><button type="button" onclick="suaLichThongBaoAdmin('${item.id || idx}')" style="background:#f39c12;color:#fff;border:none;border-radius:4px;padding:4px 10px;font-size:12px;cursor:pointer;">Sửa</button><button type="button" onclick="nhanBanLichThongBaoAdmin('${item.id || idx}')" style="background:#3498db;color:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer;" title="Nhân bản">Copy</button><button type="button" onclick="xoaLichThongBao('${item.id || idx}')" style="background:#e74c3c;color:#fff;border:none;border-radius:4px;padding:4px 10px;font-size:12px;cursor:pointer;"><i class="fa fa-trash"></i> Xóa</button></div>
               </td>
             </tr>
           `;
@@ -3404,6 +3445,7 @@
     }
 
     async function xoaLichThongBao(id) {
+      if (window._editThongBaoId && String(window._editThongBaoId) === String(id)) { huySuaLichThongBaoAdmin(); }
       hienXacNhanCustom("Xác nhận xóa mốc lịch thông báo này?", "Xóa lịch thông báo", async function(isConfirmed) {
         if (!isConfirmed) return;
         try {

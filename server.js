@@ -817,6 +817,18 @@ app.post('/api/admin/sua-lich-thong-bao', verifyAdmin, async (req, res) => {
     if (!id || !tuNgay || !denNgay || !noiDung) {
       return res.json({ success: false, message: "Thiếu thông tin cần cập nhật!" });
     }
+    const startDT = new Date(tuNgay + 'T' + (tuGio || '00:00') + ':00+07:00');
+    const endDT = new Date(denNgay + 'T' + (denGio || '23:59') + ':00+07:00');
+    if (isNaN(startDT.getTime()) || isNaN(endDT.getTime())) {
+      return res.json({ success: false, message: "Ngày hoặc giờ không hợp lệ!" });
+    }
+    if (endDT <= startDT) {
+      return res.json({ success: false, message: "Thời gian kết thúc phải lớn hơn thời gian bắt đầu!" });
+    }
+    const cleanNoiDung = String(noiDung || '').trim();
+    if (!cleanNoiDung) {
+      return res.json({ success: false, message: "Nội dung thông báo không được để trống!" });
+    }
     const raw = await getRawData(false);
     if (!raw.thongBaoScheduleList) raw.thongBaoScheduleList = [];
     const idx = raw.thongBaoScheduleList.findIndex(item => String(item.id) === String(id));
@@ -829,7 +841,7 @@ app.post('/api/admin/sua-lich-thong-bao', verifyAdmin, async (req, res) => {
       tuGio: tuGio || "00:00",
       denNgay,
       denGio: denGio || "23:59",
-      noiDung
+      noiDung: cleanNoiDung
     };
     await saveRawDataFast(raw);
     res.json({ success: true, message: "Đã cập nhật lịch thông báo thành công!" });
