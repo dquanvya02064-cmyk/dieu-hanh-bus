@@ -3307,7 +3307,14 @@
         const res = await fetch(`${API_BASE}/api/thong-bao-chi-tiet?admin=true`).then(r => r.json());
         if (res.success) {
           $('#txtNoiDungThongBao').val(res.defaultText || '');
-          window._thongBaoCacheList = res.scheduleList || [];
+          window._thongBaoCacheList = (res.scheduleList || []).slice().sort(function(a, b) {
+            var sa = String(a.tuNgay || '') + ' ' + String(a.tuGio || '00:00');
+            var sb = String(b.tuNgay || '') + ' ' + String(b.tuGio || '00:00');
+            if (sa !== sb) return sa.localeCompare(sb);
+            var ea = String(a.denNgay || '') + ' ' + String(a.denGio || '23:59');
+            var eb = String(b.denNgay || '') + ' ' + String(b.denGio || '23:59');
+            return ea.localeCompare(eb);
+          }); // sortThongBaoAdmin
           veBangLichThongBao(window._thongBaoCacheList);
         }
       } catch (err) {}

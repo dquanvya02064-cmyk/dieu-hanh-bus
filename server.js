@@ -785,6 +785,19 @@ app.post('/api/admin/luu-thong-bao', verifyAdmin, async (req, res) => {
   }
 });
 
+
+function sortThongBaoSchedule(list) {
+  if (!Array.isArray(list)) return [];
+  return list.sort((a, b) => {
+    const sa = String((a && a.tuNgay) || '') + ' ' + String((a && a.tuGio) || '00:00');
+    const sb = String((b && b.tuNgay) || '') + ' ' + String((b && b.tuGio) || '00:00');
+    if (sa !== sb) return sa.localeCompare(sb);
+    const ea = String((a && a.denNgay) || '') + ' ' + String((a && a.denGio) || '23:59');
+    const eb = String((b && b.denNgay) || '') + ' ' + String((b && b.denGio) || '23:59');
+    return ea.localeCompare(eb);
+  });
+}
+
 app.post('/api/admin/them-lich-thong-bao', verifyAdmin, async (req, res) => {
   try {
     const { tuNgay, tuGio, denNgay, denGio, noiDung } = req.body;
@@ -804,6 +817,7 @@ app.post('/api/admin/them-lich-thong-bao', verifyAdmin, async (req, res) => {
       noiDung
     });
 
+    raw.thongBaoScheduleList = sortThongBaoSchedule(raw.thongBaoScheduleList);
     await saveRawDataFast(raw);
     res.json({ success: true, message: "Đã thêm lịch thông báo thành công!" });
   } catch (err) {
@@ -843,6 +857,7 @@ app.post('/api/admin/sua-lich-thong-bao', verifyAdmin, async (req, res) => {
       denGio: denGio || "23:59",
       noiDung: cleanNoiDung
     };
+    raw.thongBaoScheduleList = sortThongBaoSchedule(raw.thongBaoScheduleList);
     await saveRawDataFast(raw);
     res.json({ success: true, message: "Đã cập nhật lịch thông báo thành công!" });
   } catch (err) {
