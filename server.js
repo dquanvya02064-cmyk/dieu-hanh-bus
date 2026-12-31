@@ -811,6 +811,33 @@ app.post('/api/admin/them-lich-thong-bao', verifyAdmin, async (req, res) => {
   }
 });
 
+app.post('/api/admin/sua-lich-thong-bao', verifyAdmin, async (req, res) => {
+  try {
+    const { id, tuNgay, tuGio, denNgay, denGio, noiDung } = req.body;
+    if (!id || !tuNgay || !denNgay || !noiDung) {
+      return res.json({ success: false, message: "Thiếu thông tin cần cập nhật!" });
+    }
+    const raw = await getRawData(false);
+    if (!raw.thongBaoScheduleList) raw.thongBaoScheduleList = [];
+    const idx = raw.thongBaoScheduleList.findIndex(item => String(item.id) === String(id));
+    if (idx === -1) {
+      return res.json({ success: false, message: "Không tìm thấy mốc lịch để sửa!" });
+    }
+    raw.thongBaoScheduleList[idx] = {
+      ...raw.thongBaoScheduleList[idx],
+      tuNgay,
+      tuGio: tuGio || "00:00",
+      denNgay,
+      denGio: denGio || "23:59",
+      noiDung
+    };
+    await saveRawDataFast(raw);
+    res.json({ success: true, message: "Đã cập nhật lịch thông báo thành công!" });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 app.post('/api/admin/xoa-lich-thong-bao', verifyAdmin, async (req, res) => {
   try {
     const { id } = req.body;

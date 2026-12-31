@@ -3307,7 +3307,8 @@
         const res = await fetch(`${API_BASE}/api/thong-bao-chi-tiet?admin=true`).then(r => r.json());
         if (res.success) {
           $('#txtNoiDungThongBao').val(res.defaultText || '');
-          veBangLichThongBao(res.scheduleList || []);
+          window._thongBaoCacheList = res.scheduleList || [];
+          veBangLichThongBao(window._thongBaoCacheList);
         }
       } catch (err) {}
     }
@@ -3324,6 +3325,21 @@
       } catch (err) { showToast('Lỗi kết nối máy chủ!', 'error'); }
     }
 
+    window._editThongBaoId = null;
+    window._thongBaoCacheList = [];
+
+    function suaLichThongBaoAdmin(id) {
+      const item = (window._thongBaoCacheList || []).find(x => String(x.id) === String(id));
+      if (!item) return;
+      window._editThongBaoId = String(item.id);
+      $('#txtTuNgay').val(item.tuNgay || '');
+      $('#txtTuGio').val(item.tuGio || '00:00');
+      $('#txtDenNgay').val(item.denNgay || '');
+      $('#txtDenGio').val(item.denGio || '23:59');
+      $('#txtNoiDungLich').val(item.noiDung || '').focus();
+      showToast('Đang sửa mốc lịch — chỉnh xong bấm nút Thêm/Lưu bên dưới!', 'info');
+    }
+
     async function themvaoLichThongBao() {
       const tuNgay = $('#txtTuNgay').val();
       const tuGio = $('#txtTuGio').val() || '00:00';
@@ -3337,13 +3353,16 @@
       }
 
       try {
-        const res = await fetch(`${API_BASE}/api/admin/them-lich-thong-bao`, {
+        const isEditTB = !!window._editThongBaoId;
+        const apiUrlTB = isEditTB ? '/api/admin/sua-lich-thong-bao' : '/api/admin/them-lich-thong-bao';
+        const res = await fetch(`${API_BASE}${apiUrlTB}`, {
           method: 'POST', 
           headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') },
-          body: JSON.stringify({ ...getAdminInfo(), tuNgay, tuGio, denNgay, denGio, noiDung })
+          body: JSON.stringify(isEditTB ? { ...getAdminInfo(), id: window._editThongBaoId, tuNgay, tuGio, denNgay, denGio, noiDung } : { ...getAdminInfo(), tuNgay, tuGio, denNgay, denGio, noiDung })
         }).then(r => r.json());
         showToast(res.message, res.success ? 'success' : 'error');
         if (res.success) {
+          window._editThongBaoId = null;
           $('#txtTuNgay').val(''); $('#txtDenNgay').val(''); $('#txtNoiDungLich').val('');
           taiTaiThongBaoAdmin();
         }
@@ -3363,7 +3382,7 @@
               <td>${item.denNgay} ${item.denGio || '23:59'}</td>
               <td>${item.noiDung}</td>
               <td style="text-align:center;">
-                <button class="btn btn-danger" data-action-permission="notifications.edit" style="padding:2px 6px; font-size:10px; height: 26px;" onclick="xoaLichThongBao('${item.id || idx}')"><i class="fa fa-trash"></i> Xóa</button>
+                <button class="btn btn-danger" data-action-permission="notifications.edit" style="padding:2px 6px; font-size:10px; height: 26px;" onclick="suaLichThongBaoAdmin('${item.id || idx}')" style="margin-right:4px;background:#f39c12;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;">Sửa</button><button type="button" class="btn-del-tb" onclick="xoaLichThongBao('${item.id || idx}')"><i class="fa fa-trash"></i> Xóa</button>
               </td>
             </tr>
           `;
