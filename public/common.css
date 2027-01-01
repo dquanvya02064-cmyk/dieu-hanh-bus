@@ -334,3 +334,28 @@ marquee,
 .ticker-text {
   color: var(--brand-primary) !important;
 }
+
+/* =========================================================
+   HOOK THEME THẬT VÀO INDEX.HTML (v=20270104)
+   ========================================================= */
+.panel-custom {
+  background: var(--brand-primary) !important;
+  border-color: var(--brand-primary) !important;
+}
+.btn-chart-blue {
+  background-color: var(--brand-primary) !important;
+  border-color: var(--brand-primary) !important;
+  border-radius: var(--radius-btn, 8px) !important;
+}
+.btn-chart-blue:hover {
+  background-color: var(--brand-primary-hover) !important;
+}
+.btn-chart-green {
+  background-color: var(--brand-accent) !important;
+  border-color: var(--brand-accent) !important;
+  color: #fff !important;
+  border-radius: var(--radius-btn, 8px) !important;
+}
+.btn-chart-cancel {
+  border-radius: var(--radius-btn, 8px) !important;
+}
