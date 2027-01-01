@@ -135,3 +135,15 @@ table,
 .fa, .fa::before, [class^="fa-"] {
   font-family: FontAwesome !important;
 }
+
+/* STEP3_INDEX_SYNC */
+.card, .panel, .box, .timetable-wrapper {
+  border-radius: var(--radius-lg);
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+  line-height: 34px !important;
+  color: var(--text-main) !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+  height: 34px !important;
+}

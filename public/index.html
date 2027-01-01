@@ -1412,12 +1412,11 @@ function isIdxRouteHidden(r) {
         if (info.sortKey !== "00000000") dateSet.add(info.dateStr);
       });
       const sortedDates = Array.from(dateSet).sort((a, b) => parseTabInfo(b).sortKey.localeCompare(parseTabInfo(a).sortKey));
-      const _todayVN = getIdxTodayVN();
       const _visibleDates = sortedDates.filter(d => {
-        const m = String(d || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-        if (!m) return true;
-        const iso = m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
-        return iso <= _todayVN;
+        if (window.BusCommon && typeof window.BusCommon.isFutureDmy === 'function') {
+          return !window.BusCommon.isFutureDmy(d);
+        }
+        return true;
       });
       _visibleDates.forEach(d => $selNgay.append(new Option(d, d)));
       if (_visibleDates.length) $selNgay.val(_visibleDates[0]).trigger('change');
