@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hệ thống Tra cứu Biểu đồ & Phương tiện (Bản v2)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.45;
+      padding-bottom: 72px; /* chừa chỗ cho bottom nav */
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* HEADER */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .link-back {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #fff;
+      transition: all 0.15s;
+    }
+    .link-back:hover {
+      color: var(--primary);
+      border-color: #93c5fd;
+      background: var(--primary-soft);
+    }
+
+    /* TICKER THÔNG BÁO */
+    .ticker {
+      background: var(--primary-soft);
+      border-bottom: 1px solid #dbeafe;
+      color: #1e40af;
+      font-size: 12.5px;
+      padding: 6px 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ticker-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+    }
+    .ticker-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+    }
+
+    /* CONTAINER CHÍNH */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* KPI CARDS (Transit Ops) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .kpi-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    /* CARD CHUNG */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title i { color: var(--primary); }
+    .card-body {
+      padding: 16px 18px;
+    }
+
+    /* LỌC TUYẾN GỌN GÀNG */
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .control {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* CHỌN THỨ TRONG TUẦN DẠNG PILL */
+    .day-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+    .day-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .day-pill {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #475569;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .day-pill:hover {
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+    .day-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* THANH NÚT HÀNH ĐỘNG ĐỒNG BỘ 100% */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline {
+      background: #fff;
+      border-color: var(--border-strong);
+      color: #334155;
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+
+    /* BẢNG DỮ LIỆU */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      min-width: 640px;
+    }
+    thead th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+      color: var(--text);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .pill-green {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+    .pill-green .pill-dot { background: var(--success); }
+    .pill-blue {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .pill-blue .pill-dot { background: var(--primary); }
+
+    /* BOTTOM NAV (App-like) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 58px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 50;
+    }
+    .nav-item {
+      flex: 1;
+      max-width: 220px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+    .nav-item i { font-size: 16px; }
+    .nav-item.active {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    }
+    @media (max-width: 640px) {
+      .topbar-inner { padding: 10px 14px; }
+      .container { padding: 12px 12px; gap: 12px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .filter-grid { grid-template-columns: 1fr; gap: 10px; }
+      .day-row { flex-direction: column; align-items: stretch; }
+      .action-bar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+      }
+      .btn { width: 100%; height: 38px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-icon"><i class="fa fa-bus"></i></span>
+        <span>Điều Hành Bus</span>
+        <span class="brand-badge">Giao diện v2</span>
+      </div>
+      <div class="topbar-right">
+        <a href="index.html" class="link-back"><i class="fa fa-arrow-left"></i> Về bản cũ</a>
+      </div>
+    </div>
+    <div class="ticker">
+      <div class="ticker-inner">
+        <i class="fa fa-bullhorn"></i>
+        <span class="ticker-text">Thực hiện điều chỉnh điểm đầu cuối các tuyến buýt số 05, 16; đồng thời điều chỉnh biểu đồ chạy xe tuyến 23, 39 từ ngày 25/12.</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Tổng số tuyến</div>
+          <div class="kpi-value">184</div>
+          <div class="kpi-sub">156 đang hoạt động</div>
+        </div>
+        <div class="kpi-icon"><i class="fa fa-bus"></i></div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Xe vận doanh / KH</div>
+          <div class="kpi-value">1.682 / 2.024</div>
+          <div class="kpi-sub">Cập nhật theo biểu đồ</div>
+        </div>
+        <div class="kpi-icon"><i class="fa fa-tachometer"></i></div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Tuyến điều chỉnh</div>
+          <div class="kpi-value">04</div>
+          <div class="kpi-sub">Tuyến 05, 16, 23, 39</div>
+        </div>
+        <div class="kpi-icon"><i class="fa fa-calendar-check-o"></i></div>
+      </div>
+    </section>
+
+    <!-- BỘ LỌC -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa fa-sliders"></i> Tra cứu biểu đồ & phương tiện</div>
+      </div>
+      <div class="card-body">
+        <div class="filter-grid">
+          <div class="field">
+            <label>Đơn vị chủ quản</label>
+            <select class="control">
+              <option>-- Tất cả đơn vị chủ quản --</option>
+              <option>XN Xe buýt Hà Nội</option>
+              <option>XN Xe buýt nhanh BRT Hà Nội</option>
+              <option>Công ty CP Xe điện Hà Nội</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tuyến xe buýt</label>
+            <select class="control">
+              <option>01. Bến xe Gia Lâm - Bến xe Yên Nghĩa</option>
+              <option>02. Bác Cổ - Bến xe Yên Nghĩa</option>
+              <option>03A. Bến xe Giáp Bát - Bến xe Gia Lâm</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Ngày áp dụng</label>
+            <select class="control">
+              <option>Biểu đồ hiện hành (01/01/2027)</option>
+              <option>Biểu đồ cũ (25/12/2026)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="day-row">
+          <div class="day-pills" id="dayPills">
+            <button type="button" class="day-pill active">Thứ 2</button>
+            <button type="button" class="day-pill">Thứ 3</button>
+            <button type="button" class="day-pill">Thứ 4</button>
+            <button type="button" class="day-pill">Thứ 5</button>
+            <button type="button" class="day-pill">Thứ 6</button>
+            <button type="button" class="day-pill">Thứ 7</button>
+            <button type="button" class="day-pill">Chủ nhật</button>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="btn btn-primary"><i class="fa fa-bars"></i> Biểu đồ ngang</button>
+            <button type="button" class="btn btn-primary"><i class="fa fa-columns"></i> Biểu đồ dọc</button>
+            <button type="button" class="btn btn-primary"><i class="fa fa-list-ol"></i> Tổng lượt</button>
+            <button type="button" class="btn btn-outline"><i class="fa fa-ban"></i> Hủy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BẢNG KẾT QUẢ MẪU -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fa fa-table"></i> Lịch chạy mẫu — Tuyến 01 (BX Gia Lâm - BX Yên Nghĩa)</div>
+        <span class="pill pill-green"><span class="pill-dot"></span>Đang áp dụng</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Lượt</th>
+              <th>Nốt xe</th>
+              <th>Biển số</th>
+              <th>Xuất bến A</th>
+              <th>Đến bến B</th>
+              <th>Thời gian</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>01</td>
+              <td>Nốt 01</td>
+              <td>29B-198.24</td>
+              <td>05:00</td>
+              <td>05:55</td>
+              <td>55 phút</td>
+              <td><span class="pill pill-green"><span class="pill-dot"></span>Đang chạy</span></td>
+            </tr>
+            <tr>
+              <td>02</td>
+              <td>Nốt 02</td>
+              <td>29B-198.31</td>
+              <td>05:10</td>
+              <td>06:05</td>
+              <td>55 phút</td>
+              <td><span class="pill pill-green"><span class="pill-dot"></span>Đang chạy</span></td>
+            </tr>
+            <tr>
+              <td>03</td>
+              <td>Nốt 03</td>
+              <td>29B-198.45</td>
+              <td>05:20</td>
+              <td>06:15</td>
+              <td>55 phút</td>
+              <td><span class="pill pill-blue"><span class="pill-dot"></span>Chờ xuất bến</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index-v2.html" class="nav-item active"><i class="fa fa-calendar"></i><span>Biểu đồ</span></a>
+    <a href="index.html" class="nav-item"><i class="fa fa-bus"></i><span>Tra cứu xe</span></a>
+    <a href="admin.html" class="nav-item"><i class="fa fa-cog"></i><span>Quản trị</span></a>
+  </nav>
+
+  <script>
+    document.querySelectorAll('#dayPills .day-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#dayPills .day-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
