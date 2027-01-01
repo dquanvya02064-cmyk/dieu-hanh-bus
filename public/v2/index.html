@@ -636,15 +636,29 @@
         document.getElementById('chartBadge').textContent = `${tab} · ${state.selectedDay}`;
         wrap.innerHTML = '<div class="py-6 text-center text-slate-400">Đang tải dữ liệu...</div>';
         try {
-          const res = await fetch(`/api/table-data?tab=${encodeURIComponent(tab)}&tuyen=${encodeURIComponent(tuyen)}`).then(r => r.json());
-          if (!res || !res.success) {
-            wrap.innerHTML = `<div class="py-6 text-center text-red-500">${res?.message || 'Không tải được dữ liệu.'}</div>`;
-            return;
+          const url = `/api/table-data?tab=${encodeURIComponent(tab)}&tuyen=${encodeURIComponent(tuyen)}&_t=${Date.now()}`;
+          const resp = await fetch(url, { cache: 'no-store' });
+          const text = await resp.text();
+          let res;
+          try {
+            res = JSON.parse(text);
+          } catch (_) {
+            throw new Error(`HTTP ${resp.status} (không phải JSON): ${text.slice(0, 140)}`);
+          }
+          if (!resp.ok || !res || !res.success) {
+            throw new Error(res?.message || `HTTP ${resp.status}`);
           }
           const rows = res.rawData || res.data || res.rows || res.table || [];
-          renderChartView(mode, rows, wrap);
+          if (typeof renderChartView === 'function') {
+            renderChartView(mode, rows, wrap);
+          } else if (typeof res.html === 'string' && res.html.trim()) {
+            wrap.innerHTML = res.html;
+          } else {
+            wrap.innerHTML = `<pre class="text-xs bg-slate-50 p-3 rounded-lg overflow-auto">${JSON.stringify(res, null, 2).slice(0, 4000)}</pre>`;
+          }
         } catch (e) {
-          wrap.innerHTML = '<div class="py-6 text-center text-red-500">Lỗi kết nối server.</div>';
+          console.error('[v2 chart error]', e);
+          wrap.innerHTML = `<div class="py-6 text-center text-red-600 text-xs font-medium">Lỗi xử lý biểu đồ: ${e && e.message ? e.message : String(e)}</div>`;
         }
       };
     });
