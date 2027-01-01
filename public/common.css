@@ -210,3 +210,54 @@ table,
   padding: 7px 10px;
   font-size: 13px;
 }
+
+/* =========================================================
+   UNIFIED EXPERIENCE — INDEX & ADMIN (Desktop + Mobile)
+   ========================================================= */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Thanh cuộn mảnh, hiện đại đồng bộ toàn web */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Hiệu ứng chuyển cảnh mượt khi đổi tab / hiển thị khối mới */
+@keyframes dhFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.content-section.active,
+.timetable-wrapper,
+.card {
+  animation: dhFadeIn 0.18s ease-out;
+}
+
+/* Responsive chuẩn cho điện thoại ở cả index & admin */
+@media (max-width: 768px) {
+  .content-section {
+    padding: 12px 10px;
+    border-radius: var(--radius-md);
+  }
+  .content-section table thead th,
+  .content-section table tbody td {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .dh-action-group {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
