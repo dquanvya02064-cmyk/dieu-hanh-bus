@@ -313,6 +313,159 @@
     return { thoiGianHoatDong, tanSuat };
   }
 
+
+  function getIdxTodayVN() {
+    const now = new Date();
+    const vn = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+    return vn.toISOString().slice(0, 10);
+  }
+
+  function isIdxRouteHidden(r) {
+    if (!r || !r.hiddenUntil) return false;
+    const h = String(r.hiddenUntil).trim().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(h)) return false;
+    return h > getIdxTodayVN();
+  }
+
+  function sapXepThongMinh(a, b) {
+    const strA = String(a || "").trim();
+    const strB = String(b || "").trim();
+    return strA.localeCompare(strB, undefined, { numeric: true, sensitivity: "base" });
+  }
+
+  function chuanHoaTenXe(xe) {
+    const nhanHieu = (xe && xe.nhanHieu ? xe.nhanHieu : "").trim();
+    const chungLoai = (xe && xe.chungLoai ? xe.chungLoai : "").trim();
+    if (nhanHieu && chungLoai) {
+      if (!chungLoai.toLowerCase().includes(nhanHieu.toLowerCase())) {
+        return nhanHieu + " " + chungLoai;
+      }
+      return chungLoai;
+    }
+    return chungLoai || nhanHieu || "-";
+  }
+
+  function extractMaTuyenIdx(str) {
+    const m = String(str || "").trim().match(/^([0-9A-Za-z]+)/);
+    return m ? m[1].toUpperCase().replace(/[^0-9A-Z]/g, "") : "";
+  }
+
+  function tenThuTiengViet(dc) {
+    const map = { T2: "Thứ 2", T3: "Thứ 3", T4: "Thứ 4", T5: "Thứ 5", T6: "Thứ 6", T7: "Thứ 7", CN: "Chủ nhật" };
+    return map[dc] || dc || "";
+  }
+
+  function parseTabInfo(tabName) {
+    if (!tabName) return { dayRange: "Cả tuần", dateStr: "Hiện hành", dateObj: new Date(0), sortKey: "00000000" };
+    const match = String(tabName).match(/(\d{1,2})[\/\.](\d{1,2})[\/\.](\d{2,4})/);
+    let dateObj = new Date(0);
+    let dateStr = "Hiện hành";
+    let sortKey = "00000000";
+
+    if (match) {
+      const d = parseInt(match[1], 10);
+      const mo = parseInt(match[2], 10);
+      let y = parseInt(match[3], 10);
+      if (y < 100) y += 2000;
+      dateObj = new Date(y, mo - 1, d);
+      const dd = String(d).padStart(2, "0");
+      const mm = String(mo).padStart(2, "0");
+      const yyyy = String(y);
+      dateStr = dd + "/" + mm + "/" + yyyy;
+      sortKey = yyyy + mm + dd;
+    }
+
+    let dayRange = "Cả tuần";
+    const parts = String(tabName).split(",");
+    if (parts.length > 1) {
+      dayRange = parts.slice(1).join(",").replace(")", "").trim();
+    } else if (String(tabName).includes("CN")) {
+      dayRange = "CN";
+    }
+    return { dayRange, dateStr, dateObj, sortKey };
+  }
+
+  function kiemTraNgayThuKhop(tabName, thuDaChon) {
+    const targetDay = thuDaChon === "CN" ? "CN" : String(thuDaChon || "").replace("T", "");
+    const parenMatch = String(tabName || "").match(/\(([^)]+)\)/);
+    if (!parenMatch) return true;
+
+    const innerText = parenMatch[1];
+    if (!/2|3|4|5|6|7|CN/i.test(innerText)) return true;
+
+    const parts = innerText.split(",").map(s => s.trim());
+    const dayParts = parts.filter(p => !p.match(/^\d{1,2}[\/\.]\d{1,2}[\/\.]\d{2,4}$/));
+    if (dayParts.length === 0) return true;
+
+    const tokens = dayParts.join(", ").split(",").map(s => s.trim());
+    const parseVal = val => (val === "CN" ? 8 : parseInt(val, 10));
+    const targetVal = parseVal(targetDay);
+
+    for (const token of tokens) {
+      if (token.includes("-")) {
+        const rangeParts = token.split("-").map(s => s.trim().toUpperCase());
+        const startVal = parseVal(rangeParts[0]);
+        const endVal = parseVal(rangeParts[1]);
+        if (!isNaN(startVal) && !isNaN(endVal) && !isNaN(targetVal)) {
+          if (targetVal >= startVal && targetVal <= endVal) return true;
+        }
+      } else {
+        const tok = token.toUpperCase().replace("T", "");
+        if (tok === targetDay || (!isNaN(targetVal) && parseVal(tok) === targetVal)) return true;
+      }
+    }
+    return false;
+  }
+
+  function locDanhMucTheoTuyen(danhMucData, xn, tuyen) {
+    const list = Array.isArray(danhMucData) ? danhMucData : [];
+    const maTarget = extractMaTuyenIdx(tuyen);
+    const tuyenUpper = String(tuyen || "").trim().toUpperCase();
+    const isSame = item => {
+      const itemMa = extractMaTuyenIdx(item.maTuyen || item.tuyen || item.tenTab);
+      if (maTarget && itemMa) return itemMa === maTarget;
+      const tStr = String(item.tuyen || "").trim().toUpperCase();
+      return tStr === tuyenUpper || tStr.startsWith(tuyenUpper + " -") || tStr.startsWith(tuyenUpper + ".");
+    };
+    const byXn = list.filter(item => (!xn || item.xn === xn) && isSame(item));
+    return byXn.length ? byXn : list.filter(isSame);
+  }
+
+  function timKetQuaTabPhuHop(danhMucData, xn, tuyen, ngayChonStr, thuDaChon) {
+    if (!tuyen) return { tabName: null, notice: "" };
+    const dsTabCuaTuyen = locDanhMucTheoTuyen(danhMucData, xn, tuyen);
+    if (!dsTabCuaTuyen.length) return { tabName: null, notice: "" };
+
+    const enriched = dsTabCuaTuyen.map(item => {
+      const rawLabel = item.tenTab || item.bieuDo || "";
+      const info = parseTabInfo(rawLabel);
+      return {
+        item,
+        tenTab: item.tenTab || rawLabel,
+        dateStr: info.dateStr || "",
+        sortKey: info.sortKey || "00000000"
+      };
+    });
+
+    const targetInfo = parseTabInfo(ngayChonStr || "");
+    const targetKey = targetInfo.sortKey || "00000000";
+
+    const matchingDayTabs = enriched.filter(x => kiemTraNgayThuKhop(x.tenTab, thuDaChon));
+    const validUpToDate = matchingDayTabs
+      .filter(x => targetKey === "00000000" || x.sortKey === "00000000" || x.sortKey <= targetKey)
+      .sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+
+    if (validUpToDate.length > 0) {
+      const chosen = validUpToDate[0];
+      let notice = "";
+      if (targetKey !== "00000000" && chosen.sortKey !== "00000000" && chosen.sortKey < targetKey) {
+        notice = "Mốc <b>" + ngayChonStr + "</b> không có điều chỉnh riêng cho <b>" + tenThuTiengViet(thuDaChon) + "</b> — đang hiển thị biểu đồ tiếp tục áp dụng từ <b>" + chosen.dateStr + "</b>.";
+      }
+      return { tabName: chosen.tenTab, notice, isMissingDay: false };
+    }
+    return { tabName: null, notice: "Tuyến này chưa có biểu đồ chạy xe phù hợp cho ngày đã chọn.", isMissingDay: true };
+  }
+
   global.BusCore = {
     chuanHoaGio,
     chuyenPhut,
@@ -320,6 +473,16 @@
     dinhDangGioChuH,
     phanTichDuLieuBieuDo,
     phanTichBangNgang,
-    tinhThoiGianHoatDongVaTanSuat
+    tinhThoiGianHoatDongVaTanSuat,
+    getIdxTodayVN,
+    isIdxRouteHidden,
+    sapXepThongMinh,
+    chuanHoaTenXe,
+    extractMaTuyenIdx,
+    tenThuTiengViet,
+    parseTabInfo,
+    kiemTraNgayThuKhop,
+    locDanhMucTheoTuyen,
+    timKetQuaTabPhuHop
   };
 })(window);

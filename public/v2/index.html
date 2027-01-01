@@ -160,7 +160,7 @@
     .v2-vchart-a { color: #006885; font-weight: 600; }
     .v2-vchart-b { color: #334155; font-weight: 600; }
   </style>
-  <script src="/js/bus-core.js?v=20270101_1"></script>
+  <script src="/js/bus-core.js?v=20270101_2"></script>
   <style id="v2SummaryBarStyles">
     .v2-kpi-strip {
       display: grid;
@@ -479,6 +479,7 @@
     }
 
     function fillRoutes(xnId, tuyenId, updateTabs) {
+      // Đã gắn BusCore.sapXepThongMinh bên dưới nếu có
       const xn = document.getElementById(xnId).value;
       const list = xn ? state.allRoutes.filter(r => r.xn === xn) : state.allRoutes;
       document.getElementById(tuyenId).innerHTML = '<option value="">-- Chọn tuyến xe buýt --</option>' +
@@ -931,7 +932,13 @@
       try {
         const resp = await fetch('/api/tim-kiem-xe?' + p.toString(), { cache: 'no-store' });
         const res = await resp.json();
-        state.lastFleetList = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+        const _rawFleet = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+      state.lastFleetList = Array.isArray(_rawFleet) && window.BusCore && window.BusCore.sapXepThongMinh
+        ? _rawFleet.slice().sort((a, b) => {
+            const cmpT = window.BusCore.sapXepThongMinh(a.maTuyen || a.tuyen, b.maTuyen || b.tuyen);
+            return cmpT !== 0 ? cmpT : window.BusCore.sapXepThongMinh(a.bks, b.bks);
+          })
+        : _rawFleet;
         count.textContent = `${state.lastFleetList.length} xe`;
         renderFleetOutput();
       } catch (e) {
@@ -942,6 +949,14 @@
     // KHỞI ĐỘNG
     ['selXn', 'selTuyen', 'selNgay', 'selXeXn', 'selXeTuyen'].forEach(id => initCombo(id, 'Gõ để tìm nhanh...'));
     loadDanhMuc();
-  </script>
+  
+    window.v2FindBestTab = function(danhMuc, xn, tuyen, ngayChonStr, thuDaChon) {
+      if (window.BusCore && window.BusCore.timKetQuaTabPhuHop) {
+        return window.BusCore.timKetQuaTabPhuHop(danhMuc, xn, tuyen, ngayChonStr, thuDaChon);
+      }
+      return { tabName: null, notice: '' };
+    };
+  
+</script>
 </body>
 </html>
