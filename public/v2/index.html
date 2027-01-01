@@ -381,15 +381,21 @@
             wrap.innerHTML = `<div class="py-6 text-center text-red-500">${res?.message || 'Không tải được dữ liệu.'}</div>`;
             return;
           }
-          const rows = res.data || res.rows || res.table || [];
+          const rows = res.rawData || res.data || res.rows || res.table || [];
           if (typeof res.html === 'string' && res.html.trim()) {
             wrap.innerHTML = res.html;
           } else if (Array.isArray(rows) && rows.length) {
-            wrap.innerHTML = '<table class="bi-table w-full text-xs">' + rows.map((r, i) =>
-              `<tr>${(Array.isArray(r) ? r : Object.values(r)).map(c => i === 0 ? `<th>${c ?? ''}</th>` : `<td class="text-center">${c ?? ''}</td>`).join('')}</tr>`
-            ).join('') + '</table>';
+            const cleanRows = rows.filter(r => Array.isArray(r) ? r.some(c => String(c ?? '').trim() !== '') : true);
+            wrap.innerHTML = '<table class="bi-table w-full text-xs">' + cleanRows.map((r, i) => {
+              const cells = Array.isArray(r) ? r : Object.values(r);
+              return `<tr>${cells.map(c => {
+                const val = c ?? '';
+                if (i === 0 && cleanRows.length > 1) return `<th class="bg-brand-soft text-[#0e3d4c] font-semibold">${val}</th>`;
+                return `<td class="text-center">${val}</td>`;
+              }).join('')}</tr>`;
+            }).join('') + '</table>';
           } else {
-            wrap.innerHTML = `<pre class="text-xs bg-slate-50 p-3 rounded-lg overflow-auto">${JSON.stringify(res, null, 2).slice(0, 4000)}</pre>`;
+            wrap.innerHTML = '<div class="py-6 text-center text-slate-400">Không có dữ liệu bảng biểu đồ.</div>';
           }
         } catch (e) {
           wrap.innerHTML = '<div class="py-6 text-center text-red-500">Lỗi kết nối server.</div>';
