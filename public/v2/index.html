@@ -160,6 +160,37 @@
     .v2-vchart-a { color: #006885; font-weight: 600; }
     .v2-vchart-b { color: #334155; font-weight: 600; }
   </style>
+  <script src="/js/bus-core.js?v=20270101_1"></script>
+  <style id="v2SummaryBarStyles">
+    .v2-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 720px) {
+      .v2-kpi-strip { grid-template-columns: 1fr; }
+    }
+    .v2-kpi-item {
+      background: #f4fafc;
+      border: 1px solid #cce3ea;
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .v2-kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #4f6f7b;
+      margin-bottom: 2px;
+    }
+    .v2-kpi-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: #00556e;
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col pb-16 md:pb-6">
 
@@ -665,14 +696,41 @@
         return;
       }
 
+      if (!window.BusCore) {
+        wrap.innerHTML = '<div class="py-8 text-center text-rose-500 text-sm">Chưa tải được bộ xử lý dữ liệu BusCore. Vui lòng nhấn Ctrl + F5.</div>';
+        return;
+      }
+
+      const parsedDoc = window.BusCore.phanTichDuLieuBieuDo(fakeRes);
+      const stats = window.BusCore.tinhThoiGianHoatDongVaTanSuat(parsedDoc);
+
+      const kpiHtml = parsedDoc
+        ? `<div class="v2-kpi-strip">
+            <div class="v2-kpi-item">
+              <div class="v2-kpi-label">Tổng lượt / ngày</div>
+              <div class="v2-kpi-val">${parsedDoc.totalTrips} lượt</div>
+            </div>
+            <div class="v2-kpi-item">
+              <div class="v2-kpi-label">Thời gian hoạt động</div>
+              <div class="v2-kpi-val">${stats.thoiGianHoatDong}</div>
+            </div>
+            <div class="v2-kpi-item">
+              <div class="v2-kpi-label">Tần suất chạy xe</div>
+              <div class="v2-kpi-val">${stats.tanSuat}</div>
+            </div>
+          </div>`
+        : '';
+
       if (mode === 'doc') {
-        const parsed = phanTichDuLieuBieuDo(fakeRes);
-        if (!parsed) {
+        if (!parsedDoc) {
           wrap.innerHTML = '<div class="py-8 text-center text-slate-400 text-sm">Không phân tích được dữ liệu biểu đồ dọc.</div>';
           return;
         }
-        const { bannerLines, dauAName, dauBName, tripsA, tripsB } = parsed;
-        let html = bannerLines.length ? `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>` : '';
+        const { bannerLines, dauAName, dauBName, tripsA, tripsB } = parsedDoc;
+        let html = kpiHtml;
+        if (bannerLines.length) {
+          html += `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>`;
+        }
         const maxRows = Math.max(tripsA.length, tripsB.length);
         if (maxRows === 0) {
           wrap.innerHTML = html + '<div class="py-6 text-center text-slate-400 text-sm">Không có dữ liệu giờ xuất bến.</div>';
@@ -695,97 +753,33 @@
         return;
       }
 
-      // Chế độ ngang & mặc định: giữ nguyên 100% logic hienThiBangHTML gốc
-      const bannerLines = [];
-      let startRow = -1;
-      const diemDanhCols = [];
-      for (let i = 0; i < fakeRes.rawData.length; i++) {
-        const valCol0 = String(fakeRes.rawData[i][0] || "").trim();
-        if (valCol0 === "1" || valCol0 === "01") { startRow = i; break; }
-        for (let col = 0; col < fakeRes.rawData[i].length; col++) {
-          const cellStr = String(fakeRes.rawData[i][col] || "").toLowerCase();
-          if (cellStr.includes("điểm danh") && !diemDanhCols.includes(col)) diemDanhCols.push(col);
-        }
-        const rowString = fakeRes.rawData[i].join(" ");
-        if ((valCol0 === "" && rowString.includes(":")) || rowString.toLowerCase().includes("giờ gạch chân")) continue;
-        const fullText = fakeRes.rawData[i].filter(c => c && String(c).trim() !== "").join(" - ").trim();
-        if (fullText.length > 3 && !fullText.toLowerCase().includes("đầu a-b") && fullText.toLowerCase() !== "nốt" && !fullText.toLowerCase().includes("điểm danh")) {
-          bannerLines.push(fullText);
-        }
+      // Chế độ ngang: dùng thẳng phanTichBangNgang từ BusCore
+      const parsedNgang = window.BusCore.phanTichBangNgang(fakeRes);
+      if (!parsedNgang || !parsedNgang.notList.length) {
+        wrap.innerHTML = '<div class="py-8 text-center text-slate-400 text-sm">Không phân tích được dữ liệu biểu đồ ngang.</div>';
+        return;
       }
-
-      if (startRow === -1) startRow = 0;
-      const tableData = fakeRes.rawData.slice(startRow);
-      const cleanTableData = [];
-      for (let j = 0; j < tableData.length; j++) {
-        const col0 = String(tableData[j][0] || "").trim();
-        if (col0 !== "" && !isNaN(col0)) {
-          cleanTableData.push(tableData[j]);
-          if (j + 1 < tableData.length) cleanTableData.push(tableData[j + 1]);
-        }
+      const { bannerLines, notList, maxCols, grandTotal } = parsedNgang;
+      let html = kpiHtml;
+      if (bannerLines.length) {
+        html += `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>`;
       }
-
-      const notList = [];
-      for (let r = 0; r < cleanTableData.length; r += 2) {
-        const rowA = cleanTableData[r];
-        const rowB = cleanTableData[r + 1] || [];
-        const notVal = rowA[0] ? String(rowA[0]).trim() : "";
-        if (!notVal && (!rowA[1] || String(rowA[1]).trim() === "")) continue;
-        const dauA = rowA[1] ? String(rowA[1]).trim() : "";
-        const dauB = rowB[1] ? String(rowB[1]).trim() : "";
-        const cells = [];
-        let totalTrips = 0;
-        let endC = Math.max(rowA.length, rowB.length);
-        const lastA = String(rowA[endC - 1] || "").trim();
-        const lastB = String(rowB[endC - 1] || "").trim();
-        if ((lastA !== "" && !isNaN(lastA) && !lastA.includes(":")) || (lastB !== "" && !isNaN(lastB) && !lastB.includes(":"))) endC -= 1;
-
-        for (let c = 2; c < endC; c++) {
-          const valA = chuanHoaGio(rowA[c] ? String(rowA[c]).trim() : "");
-          const valB = chuanHoaGio(rowB[c] ? String(rowB[c]).trim() : "");
-          if (diemDanhCols.includes(c)) {
-            const valDD = valA || valB;
-            cells.push(valDD ? { type: "diemdanh", val: valDD } : { type: "empty" });
-            continue;
-          }
-          if (valA.toLowerCase().includes("thay ca") || valB.toLowerCase().includes("thay ca")) {
-            cells.push({ type: "thayca" });
-            continue;
-          }
-          if (!valA && !valB) { cells.push({ type: "empty" }); continue; }
-          totalTrips++;
-          const pA = chuyenPhut(valA);
-          const pB = chuyenPhut(valB);
-          if (valA && valB) {
-            if (pA < pB) cells.push({ type: "flight", top: valA, topCls: "v2-c1a", btm: valB, btmCls: "v2-c1b" });
-            else cells.push({ type: "flight", top: valA, topCls: "v2-c2a", btm: valB, btmCls: "v2-c2b" });
-          } else if (valA) {
-            cells.push({ type: "flight", top: valA, topCls: "v2-c1a", btm: "", btmCls: "" });
-          } else {
-            cells.push({ type: "flight", top: "", topCls: "", btm: valB, btmCls: "v2-c2b" });
-          }
-        }
-        notList.push({ not: notVal || (r / 2 + 1), dauA, dauB, cells, totalTrips });
-      }
-
-      let maxCols = 0;
-      notList.forEach(item => {
-        while (item.cells.length > 0 && item.cells[item.cells.length - 1].type === "empty") item.cells.pop();
-        if (item.cells.length > maxCols) maxCols = item.cells.length;
-      });
-
-      let grandTotal = 0;
-      let html = bannerLines.length ? `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>` : '';
       html += `<div class="v2-hchart-wrap"><table class="v2-hchart-table"><thead><tr><th style="width:46px;">NỐT</th><th>ĐẦU A – B</th><th colspan="${maxCols}">GIỜ XE XUẤT BẾN / VỀ BẾN</th><th style="width:58px;">LƯỢT</th></tr></thead><tbody>`;
       notList.forEach(item => {
-        grandTotal += item.totalTrips;
         html += `<tr><td class="v2-not-cell">${item.not}</td><td class="v2-ab-cell"><div class="v2-ab-a">${item.dauA}</div><div class="v2-ab-b">${item.dauB}</div></td>`;
         for (let i = 0; i < maxCols; i++) {
           const cell = item.cells[i];
-          if (!cell || cell.type === "empty") html += '<td></td>';
-          else if (cell.type === "diemdanh") html += `<td class="v2-dd-cell">${cell.val}</td>`;
-          else if (cell.type === "thayca") html += '<td class="v2-thayca-cell">Thay ca</td>';
-          else html += `<td><div class="v2-time-pair"><span class="${cell.topCls}">${cell.top || '&nbsp;'}</span><span class="${cell.btmCls}">${cell.btm || '&nbsp;'}</span></div></td>`;
+          if (!cell || cell.type === 'empty') {
+            html += '<td></td>';
+          } else if (cell.type === 'diemdanh') {
+            html += `<td class="v2-dd-cell">${cell.val}</td>`;
+          } else if (cell.type === 'thayca') {
+            html += '<td class="v2-thayca-cell">Thay ca</td>';
+          } else {
+            const topCls = cell.dir === 1 ? 'v2-c1a' : 'v2-c2a';
+            const btmCls = cell.dir === 1 ? 'v2-c1b' : 'v2-c2b';
+            html += `<td><div class="v2-time-pair"><span class="${topCls}">${cell.top || '&nbsp;'}</span><span class="${btmCls}">${cell.btm || '&nbsp;'}</span></div></td>`;
+          }
         }
         html += `<td class="v2-luot-cell">${item.totalTrips}</td></tr>`;
       });
