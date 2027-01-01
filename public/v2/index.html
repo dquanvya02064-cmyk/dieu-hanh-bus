@@ -407,52 +407,57 @@
       }
 
       const metaHtml = meta.length ? `
-        <div class="mb-3 p-3 rounded-xl bg-brand-soft/70 border border-[#cce3ea] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#0b4f64]">
-          ${meta.map(m => `<span class="font-medium">${m}</span>`).join('')}
+        <div class="mb-3 p-3 rounded-xl bg-brand-soft/70 border border-[#cce3ea] text-center space-y-0.5 text-xs text-[#0b4f64]">
+          ${meta.map(m => `<div class="font-semibold">${m}</div>`).join('')}
         </div>
       ` : '';
 
       if (mode === 'tong') {
         let grandTotal = 0;
         const rowsHtml = groups.map(g => {
-          const tripCount = g.rows.reduce((sum, r) => sum + r.times.filter(t => t && /\d+:\d+/.test(t)).length, 0);
+          const r0 = g.rows[0]?.times || [];
+          const r1 = g.rows[1]?.times || [];
+          // Lấy cột cuối nếu là số lượt gốc, không thì tự đếm giờ
+          const lastVal = (r0[maxCols - 1] || '').trim();
+          const tripCount = /^\d+$/.test(lastVal)
+            ? parseInt(lastVal, 10)
+            : g.rows.reduce((sum, r) => sum + r.times.filter(t => t && /\d+:\d+/.test(t)).length, 0);
           grandTotal += tripCount;
-          const firstTime = g.rows.flatMap(r => r.times).find(t => /\d+:\d+/.test(t)) || '-';
-          const lastTime = [...g.rows.flatMap(r => r.times)].reverse().find(t => /\d+:\d+/.test(t)) || '-';
+          const allTimes = g.rows.flatMap(r => r.times).filter(t => /\d+:\d+/.test(t));
+          const firstTime = allTimes[0] || '-';
+          const lastTime = allTimes[allTimes.length - 1] || '-';
           return `
             <tr class="hover:bg-brand-soft/40">
               <td class="border-b border-slate-100 px-3 py-2 text-center font-bold text-brand">${g.xe}</td>
               <td class="border-b border-slate-100 px-3 py-2 text-center text-slate-600">${firstTime}</td>
               <td class="border-b border-slate-100 px-3 py-2 text-center text-slate-600">${lastTime}</td>
-              <td class="border-b border-slate-100 px-3 py-2 text-center font-semibold text-slate-800">${tripCount} lượt</td>
-            </tr>
-          `;
+              <td class="border-b border-slate-100 px-3 py-2 text-center font-bold text-slate-800">${tripCount}</td>
+            </tr>`;
         }).join('');
         wrap.innerHTML = metaHtml + `
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3">
             <div class="p-3 rounded-xl border border-slate-200 bg-white">
-              <div class="text-[11px] uppercase text-slate-400 font-semibold">Tổng số xe (nốt)</div>
+              <div class="text-[11px] uppercase text-slate-400 font-semibold">Tổng số nốt (xe)</div>
               <div class="text-xl font-bold text-brand mt-0.5">${groups.length}</div>
             </div>
             <div class="p-3 rounded-xl border border-slate-200 bg-white">
-              <div class="text-[11px] uppercase text-slate-400 font-semibold">Tổng lượt ước tính</div>
-              <div class="text-xl font-bold text-slate-800 mt-0.5">${grandTotal}</div>
+              <div class="text-[11px] uppercase text-slate-400 font-semibold">Tổng lượt</div>
+              <div class="text-xl font-bold text-[#006885] mt-0.5">${grandTotal}</div>
             </div>
           </div>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-xs">
               <thead>
-                <tr class="bg-slate-50 text-slate-500 uppercase text-[11px]">
-                  <th class="px-3 py-2.5 font-semibold">Xe</th>
+                <tr class="bg-slate-50 text-slate-600 uppercase text-[11px]">
+                  <th class="px-3 py-2.5 font-semibold">Nốt</th>
                   <th class="px-3 py-2.5 font-semibold">Chuyến đầu</th>
                   <th class="px-3 py-2.5 font-semibold">Chuyến cuối</th>
-                  <th class="px-3 py-2.5 font-semibold">Số lượt</th>
+                  <th class="px-3 py-2.5 font-semibold">Tổng lượt</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
             </table>
-          </div>
-        `;
+          </div>`;
         return;
       }
 
@@ -462,63 +467,93 @@
             ${groups.map(g => `
               <div class="border border-slate-200 rounded-xl p-3 bg-white hover:border-brand/40 transition">
                 <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                  <span class="px-2.5 py-0.5 rounded-full bg-brand text-white text-xs font-bold">Xe ${g.xe}</span>
-                  <span class="text-[11px] text-slate-400">${g.rows.reduce((s, r) => s + r.times.filter(t => /\d+:\d+/.test(t)).length, 0)} lượt</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-brand text-white text-xs font-bold">Nốt ${g.xe}</span>
+                  <span class="text-[11px] text-slate-500 font-semibold">${g.rows.reduce((s, r) => s + r.times.filter(t => /\d+:\d+/.test(t)).length, 0)} lượt</span>
                 </div>
                 <div class="space-y-2">
-                  ${g.rows.map(r => `
+                  ${g.rows.map((r, ri) => `
                     <div>
-                      <div class="text-[11px] font-semibold text-slate-500 mb-1">${r.dau || 'Chiều chạy'}</div>
+                      <div class="text-[11px] font-semibold ${ri === 0 ? 'text-slate-700' : 'text-slate-500 italic'} mb-1">${r.dau || 'Chiều chạy'}</div>
                       <div class="flex flex-wrap gap-1.5">
-                        ${r.times.slice(0, maxCols).filter(Boolean).map(t =>
+                        ${r.times.slice(0, maxCols).filter(t => t && !/^\d+$/.test(t)).map(t =>
                           t.toLowerCase().includes('thay ca')
-                            ? `<span class="px-2 py-0.5 rounded bg-gold-soft text-[#8a671e] border border-gold/40 text-[11px] font-semibold">${t}</span>`
+                            ? `<span class="px-2 py-0.5 rounded bg-[#fef08a] text-[#854d0e] font-bold text-[11px]">${t}</span>`
                             : `<span class="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-medium">${t}</span>`
                         ).join('')}
                       </div>
-                    </div>
-                  `).join('')}
+                    </div>`).join('')}
                 </div>
-              </div>
-            `).join('')}
-          </div>
-        `;
+              </div>`).join('')}
+          </div>`;
         return;
       }
 
-      // Chế độ NGANG: Sticky cột XE & ĐẦU A - B, gộp rowspan, badge Thay ca
-      const colHeaders = Array.from({ length: maxCols }, (_, i) => `<th class="px-2.5 py-2 text-[11px] font-semibold text-slate-500 border-b border-slate-200 whitespace-nowrap">#${i + 1}</th>`).join('');
+      // Chế độ NGANG chuẩn nghiệp vụ giống bản gốc (NỐT | ĐẦU A-B | GIỜ XE XUẤT BẾN/VỀ BẾN | LƯỢT)
+      // Kiểm tra cột cuối cùng có phải là cột LƯỢT (số nguyên) không
+      const hasLuotCol = groups.every(g => {
+        const v = (g.rows[0]?.times[maxCols - 1] || '').trim();
+        return !v || /^\d+$/.test(v);
+      });
+      const timeCols = hasLuotCol ? maxCols - 1 : maxCols;
+      let totalLuot = 0;
+
       const tbodyHtml = groups.map((g, gi) => {
+        const rTop = g.rows[0] || { dau: '', times: [] };
+        const rBot = g.rows[1] || { dau: '', times: [] };
         const bg = gi % 2 === 0 ? 'bg-white' : 'bg-[#f8fbfc]';
-        return g.rows.map((r, ri) => `
-          <tr class="${bg}">
-            ${ri === 0 ? `<td rowspan="${g.rows.length}" class="sticky left-0 z-10 ${bg} border-b border-r border-slate-200 px-3 py-2 text-center font-bold text-brand text-xs align-middle">${g.xe}</td>` : ''}
-            <td class="sticky left-[52px] z-10 ${bg} border-b border-r border-slate-200 px-3 py-2 text-left font-medium text-slate-700 text-xs whitespace-nowrap">${r.dau}</td>
-            ${Array.from({ length: maxCols }, (_, c) => {
-              const val = r.times[c] || '';
-              if (val.toLowerCase().includes('thay ca')) {
-                return `<td class="border-b border-slate-100 px-2 py-1.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-gold-soft text-[#8a671e] border border-gold/40 text-[11px] font-semibold">${val}</span></td>`;
-              }
-              return `<td class="border-b border-slate-100 px-2.5 py-1.5 text-center text-xs text-slate-700 whitespace-nowrap">${val}</td>`;
-            }).join('')}
-          </tr>
-        `).join('');
+        const luotVal = hasLuotCol
+          ? (rTop.times[maxCols - 1] || '')
+          : String(g.rows.reduce((s, r) => s + r.times.filter(t => /\d+:\d+/.test(t)).length, 0));
+        totalLuot += parseInt(luotVal, 10) || 0;
+
+        const cellsHtml = Array.from({ length: timeCols }, (_, c) => {
+          const top = (rTop.times[c] || '').trim();
+          const bot = (rBot.times[c] || '').trim();
+          if (top.toLowerCase().includes('thay ca') || bot.toLowerCase().includes('thay ca')) {
+            return `<td class="border-b border-r border-slate-200 bg-[#fef9c3] px-2 py-2 text-center align-middle font-bold text-[#1e293b] text-xs whitespace-nowrap">Thay ca</td>`;
+          }
+          // Tô màu nhấn giống bản cũ (xanh đậm / đỏ đậm xen kẽ)
+          const topCls = c % 2 === 0 ? 'text-[#0b5ed7] font-bold' : 'text-slate-700 font-medium underline decoration-slate-300';
+          const botCls = c % 2 === 0 ? 'text-slate-600 underline decoration-slate-300' : 'text-[#c92a2a] font-bold';
+          return `
+            <td class="border-b border-r border-slate-100 px-2 py-1.5 text-center text-xs whitespace-nowrap leading-tight">
+              <div class="${topCls}">${top || '&nbsp;'}</div>
+              <div class="${botCls} mt-0.5">${bot || '&nbsp;'}</div>
+            </td>`;
+        }).join('');
+
+        return `
+          <tr class="${bg} hover:bg-[#eef7fa]/60 transition">
+            <td class="sticky left-0 z-10 ${bg} border-b border-r border-slate-200 px-3 py-2 text-center font-bold text-slate-800 text-xs">${g.xe}</td>
+            <td class="sticky left-[52px] z-10 ${bg} border-b border-r border-slate-200 px-3 py-2 text-left text-xs whitespace-nowrap leading-tight">
+              <div class="font-semibold text-slate-800">${rTop.dau}</div>
+              <div class="italic text-slate-500 mt-0.5">${rBot.dau}</div>
+            </td>
+            ${cellsHtml}
+            <td class="border-b border-l border-slate-200 px-3 py-2 text-center font-bold text-slate-800 text-xs">${luotVal}</td>
+          </tr>`;
       }).join('');
 
       wrap.innerHTML = metaHtml + `
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <div class="overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
           <table class="w-full border-collapse">
             <thead>
-              <tr class="bg-slate-50">
-                <th class="sticky left-0 z-20 bg-slate-50 border-b border-r border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 min-w-[52px]">XE</th>
-                <th class="sticky left-[52px] z-20 bg-slate-50 border-b border-r border-slate-200 px-3 py-2 text-left text-[11px] font-semibold text-slate-600 whitespace-nowrap">ĐẦU A – B</th>
-                ${colHeaders}
+              <tr class="bg-[#f1f5f9] text-slate-600 text-[11px] uppercase tracking-wide">
+                <th class="sticky left-0 z-20 bg-[#f1f5f9] border-b border-r border-slate-200 px-3 py-2.5 font-bold min-w-[52px]">Nốt</th>
+                <th class="sticky left-[52px] z-20 bg-[#f1f5f9] border-b border-r border-slate-200 px-3 py-2.5 text-left font-bold whitespace-nowrap">Đầu A – B</th>
+                <th colspan="${timeCols}" class="border-b border-r border-slate-200 px-3 py-2.5 text-center font-bold whitespace-nowrap">Giờ xe xuất bến / về bến</th>
+                <th class="border-b border-slate-200 px-3 py-2.5 text-center font-bold whitespace-nowrap">Lượt</th>
               </tr>
             </thead>
             <tbody>${tbodyHtml}</tbody>
+            <tfoot>
+              <tr class="bg-[#eef7fa] text-xs font-bold">
+                <td colspan="${timeCols + 2}" class="border-t border-r border-slate-200 px-4 py-2 text-center text-slate-700">Tổng lượt</td>
+                <td class="border-t border-slate-200 px-3 py-2 text-center text-[#006885]">${totalLuot}</td>
+              </tr>
+            </tfoot>
           </table>
-        </div>
-      `;
+        </div>`;
     }
 
     // --- XEM BIỂU ĐỒ (NGANG / DỌC / TỔNG LƯỢT) ---
