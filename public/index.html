@@ -422,6 +422,29 @@
     }
   </style>
 
+
+  <style id="businfo-marquee-fix">
+    .marquee-container {
+      overflow: hidden !important;
+      white-space: nowrap !important;
+      position: relative !important;
+      width: 100% !important;
+    }
+    .marquee-content {
+      display: inline-block !important;
+      padding-left: 100% !important;
+      animation: businfoMarquee 28s linear infinite !important;
+      will-change: transform;
+    }
+    .marquee-container:hover .marquee-content {
+      animation-play-state: paused !important;
+    }
+    @keyframes businfoMarquee {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+  </style>
+
 </head>
 <body>
 
