@@ -1,3 +1,4 @@
+/* === BUSINFO ADMIN v2 — LIGHT MODERN THEME (Đồng bộ 100% với /v2/index.html) === */
 :root {
   --bi-brand: #006885;
   --bi-brand-hover: #00526a;
@@ -5,65 +6,195 @@
   --bi-gold: #c89b3c;
   --bi-gold-soft: #fbf6eb;
   --bi-bg: #f6f9fa;
-  --bi-border: #dce6ea;
+  --bi-border: #e2eaee;
   --bi-text: #162a33;
+  --bi-muted: #64748b;
 }
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   background-color: var(--bi-bg) !important;
   color: var(--bi-text) !important;
   font-variant-numeric: tabular-nums !important;
 }
-/* Header / Navbar đồng bộ BusInfo v2 */
-.top-navbar, .navbar, header, .admin-header, .page-header,
-[style*="background:#3498db"], [style*="background-color: #3498db"], [style*="background: #2c82c9"] {
-  background: var(--bi-brand) !important;
-  border-bottom: 3px solid var(--bi-gold) !important;
-  box-shadow: 0 2px 10px rgba(0, 82, 106, 0.14) !important;
+
+/* 1. SIDEBAR -> Chuyển hẳn sang nền TRẮNG SÁNG sạch sẽ */
+.sidebar,
+aside,
+#sidebar,
+.main-sidebar,
+[style*="background:#2c3e50"],
+[style*="background-color: #2c3e50"],
+[style*="background: #2c3e50"],
+[style*="background:#1e293b"],
+[style*="background-color: #1e293b"] {
+  background: #ffffff !important;
+  border-right: 1px solid var(--bi-border) !important;
+  box-shadow: none !important;
 }
-/* Card & Bảng */
-.content-section, .panel, .card, .box, .stat-card, .kpi-card {
+
+.sidebar a,
+aside a,
+#sidebar a,
+.sidebar .nav-link,
+.sidebar-menu a,
+.menu-item {
+  color: #475569 !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  border-radius: 10px !important;
+  margin: 2px 10px !important;
+  padding: 10px 14px !important;
+  background: transparent !important;
+  border-left: 3px solid transparent !important;
+  transition: all 0.15s ease !important;
+}
+
+.sidebar a:hover,
+aside a:hover,
+#sidebar a:hover,
+.menu-item:hover {
+  background: var(--bi-brand-soft) !important;
+  color: var(--bi-brand) !important;
+}
+
+.sidebar a.active,
+aside a.active,
+#sidebar a.active,
+.menu-item.active,
+.nav-link.active {
+  background: var(--bi-brand-soft) !important;
+  color: var(--bi-brand) !important;
+  font-weight: 600 !important;
+  border-left: 3px solid var(--bi-gold) !important;
+}
+
+/* Logo / Tiêu đề đầu sidebar */
+.sidebar-header,
+.brand-link,
+.sidebar .logo {
+  background: #ffffff !important;
+  color: var(--bi-brand) !important;
+  border-bottom: 1px solid var(--bi-border) !important;
+  font-weight: 700 !important;
+}
+
+/* 2. TOPBAR / HEADER -> Nền TRẮNG đồng bộ BusInfo v2 */
+.top-navbar,
+.navbar,
+header,
+.admin-header,
+.page-header,
+.topbar,
+[style*="background:#3498db"],
+[style*="background-color: #3498db"],
+[style*="background: #2c82c9"],
+[style*="background:#006885"] {
+  background: #ffffff !important;
+  color: var(--bi-text) !important;
+  border-top: 3px solid var(--bi-brand) !important;
+  border-bottom: 1px solid var(--bi-border) !important;
+  box-shadow: 0 1px 3px rgba(0, 62, 82, 0.04) !important;
+}
+
+.top-navbar *,
+.navbar *,
+header *,
+.admin-header *,
+.topbar * {
+  color: var(--bi-text) !important;
+}
+
+/* 3. CARD KPI & KHUNG NỘI DUNG -> Phẳng, thoáng, không lồng khung nặng */
+.content-section,
+.panel,
+.card,
+.box,
+.stat-card,
+.kpi-card {
   background: #ffffff !important;
   border: 1px solid var(--bi-border) !important;
   border-radius: 14px !important;
-  box-shadow: 0 4px 14px rgba(0, 62, 82, 0.04) !important;
+  box-shadow: 0 2px 8px rgba(0, 62, 82, 0.03) !important;
 }
-.btn, button {
-  font-family: 'Inter', sans-serif !important;
-  border-radius: 8px !important;
-  transition: all 0.15s ease !important;
+
+/* 4. BẢNG DỮ LIỆU */
+table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
 }
-.btn-primary, .btn-info, .btn-success, .btn-chart-blue, .btn-chart-green, .btn-dh-primary {
-  background-color: var(--bi-brand) !important;
-  border-color: var(--bi-brand) !important;
-  color: #fff !important;
+table thead th {
+  background: #f8fbfc !important;
+  color: #475569 !important;
   font-weight: 600 !important;
+  font-size: 12px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.02em !important;
+  border-bottom: 1px solid var(--bi-border) !important;
+  padding: 12px 14px !important;
 }
-.btn-primary:hover, .btn-info:hover, .btn-success:hover {
-  background-color: var(--bi-brand-hover) !important;
-}
-.btn-warning, button[style*="f39c12"], button[style*="e67e22"] {
-  background-color: var(--bi-gold) !important;
-  border-color: var(--bi-gold) !important;
-  color: #fff !important;
-}
-select, input[type="text"], input[type="password"], textarea,
-.select2-container--default .select2-selection--single {
-  border: 1px solid #cbd8de !important;
-  border-radius: 9px !important;
+table tbody td {
+  padding: 12px 14px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
   font-size: 13.5px !important;
 }
-select:focus, input:focus, textarea:focus {
+table tbody tr:hover td {
+  background: #f8fcfd !important;
+}
+
+/* 5. Ô LỌC & INPUT */
+select,
+input[type="text"],
+input[type="search"],
+input[type="password"],
+.select2-container--default .select2-selection--single {
+  background: #ffffff !important;
+  border: 1px solid #d1dce2 !important;
+  border-radius: 10px !important;
+  height: 38px !important;
+  font-size: 13.5px !important;
+  color: var(--bi-text) !important;
+  box-shadow: none !important;
+}
+select:focus,
+input:focus {
   border-color: var(--bi-brand) !important;
   box-shadow: 0 0 0 3px rgba(0, 104, 133, 0.12) !important;
   outline: none !important;
 }
-table thead th {
-  background: var(--bi-brand-soft) !important;
-  color: #0e3d4c !important;
+
+/* 6. NÚT BẤM */
+button,
+.btn {
+  font-family: 'Inter', sans-serif !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
-  border-bottom: 2px solid #cbe0e6 !important;
+  box-shadow: none !important;
+  transition: all 0.15s ease !important;
 }
-table tbody tr:hover td {
-  background-color: #f8fcfd !important;
+.btn-primary,
+.btn-info,
+.btn-success,
+.btn-dh-primary {
+  background: var(--bi-brand) !important;
+  border: 1px solid var(--bi-brand) !important;
+  color: #ffffff !important;
+}
+.btn-primary:hover,
+.btn-info:hover,
+.btn-success:hover {
+  background: var(--bi-brand-hover) !important;
+}
+.btn-warning,
+button[style*="f39c12"],
+button[style*="e67e22"],
+button[style*="c89b3c"] {
+  background: var(--bi-gold-soft) !important;
+  border: 1px solid var(--bi-gold) !important;
+  color: #8a671e !important;
+}
+.btn-warning:hover {
+  background: var(--bi-gold) !important;
+  color: #ffffff !important;
 }
