@@ -11,8 +11,8 @@
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-  <link rel="stylesheet" href="common.css?v=20270113" />
-  <script src="common.js?v=20270113"></script>
+  <link rel="stylesheet" href="common.css?v=20270114" />
+  <script src="common.js?v=20270114"></script>
   <style>
     :root {
       --brand: #006885;
@@ -383,6 +383,7 @@
       }
     }
   </style>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23006885'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='white'%3E%F0%9F%9A%8C%3C/text%3E%3C/svg%3E" />
 </head>
 <body>
 
@@ -627,7 +628,14 @@
       `);
     }
 
-    function capNhatDropdownTuyenXePublic(xnFilter) {
+    function isIdxRouteHidden(r) {
+  if (!r || !r.hiddenUntil) return false;
+  var h = String(r.hiddenUntil).trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(h)) return false;
+  return h > getIdxTodayVN();
+}
+
+function capNhatDropdownTuyenXePublic(xnFilter) {
       const $selTuyen = $('#selXePublicTuyen');
       const prevVal = $selTuyen.val() || '';
       $selTuyen.empty().append('<option value="">-- Tất cả tuyến --</option>');

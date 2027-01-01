@@ -731,3 +731,251 @@ tbody td {
     height: 38px !important;
   }
 }
+
+/* =========================================================
+   BUSINFO UNIFIED DESIGN SYSTEM (v=20270114)
+   Đồng bộ 100% index.html & admin.html
+   ========================================================= */
+:root {
+  --brand: #006885;
+  --brand-hover: #00526a;
+  --brand-soft: #eef7fa;
+  --gold: #c89b3c;
+  --gold-soft: #fbf6eb;
+  --bg: #f6f9fa;
+  --surface: #ffffff;
+  --border: #e2eaee;
+  --border-strong: #c5d4da;
+  --text: #162a33;
+  --muted: #5c717a;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --success: #0d7a5f;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --shadow: 0 2px 12px rgba(0, 62, 82, 0.05);
+}
+
+html, body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  background-color: var(--bg) !important;
+  color: var(--text) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Header BusInfo chung cho cả Index & Admin */
+.businfo-topbar,
+.topbar {
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--border) !important;
+  position: sticky;
+  top: 0;
+  z-index: 900;
+}
+.businfo-accent,
+.topbar-accent {
+  height: 3px !important;
+  background: linear-gradient(90deg, var(--brand) 0%, var(--brand) 78%, var(--gold) 100%) !important;
+}
+.businfo-topbar-inner,
+.topbar-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.businfo-brand,
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+}
+.businfo-brand-icon,
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 2px 6px rgba(0, 104, 133, 0.25);
+  flex-shrink: 0;
+}
+.businfo-brand-title,
+.brand-title {
+  font-weight: 700;
+  font-size: 15.5px;
+  color: var(--brand);
+  line-height: 1.2;
+}
+.businfo-brand-sub,
+.brand-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.businfo-back-link {
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--brand);
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.businfo-back-link:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+
+/* Card & Section trong Admin + Index */
+.content-section,
+.bus-card,
+.panel,
+.card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow) !important;
+}
+
+/* Đổi các header xanh dương/xám cũ sang trắng sạch chữ #006885 */
+.panel-heading,
+.section-header,
+.card-header,
+.bus-card-header {
+  background: var(--surface) !important;
+  color: var(--brand) !important;
+  border-bottom: 1px solid var(--border) !important;
+  font-weight: 600 !important;
+}
+
+/* Đồng bộ nút bấm toàn hệ thống */
+.btn-primary,
+.btn-success,
+.btn-chart-blue,
+.btn-chart-green,
+.btn-dh-primary,
+.btn-dh-success,
+.btn-view {
+  background-color: var(--brand) !important;
+  border: 1px solid var(--brand) !important;
+  color: #ffffff !important;
+  border-radius: var(--radius-sm) !important;
+  font-weight: 500 !important;
+}
+.btn-primary:hover:not(:disabled),
+.btn-success:hover:not(:disabled),
+.btn-chart-blue:hover:not(:disabled),
+.btn-chart-green:hover:not(:disabled),
+.btn-dh-primary:hover:not(:disabled),
+.btn-dh-success:hover:not(:disabled) {
+  background-color: var(--brand-hover) !important;
+  border-color: var(--brand-hover) !important;
+}
+.btn-warning,
+.btn-dh-warning {
+  background-color: var(--warning) !important;
+  border-color: var(--warning) !important;
+  color: #ffffff !important;
+  border-radius: var(--radius-sm) !important;
+}
+.btn-danger,
+.btn-dh-danger {
+  background-color: var(--danger) !important;
+  border-color: var(--danger) !important;
+  color: #ffffff !important;
+  border-radius: var(--radius-sm) !important;
+}
+.btn-default,
+.btn-chart-cancel {
+  background-color: #ffffff !important;
+  border: 1px solid var(--border-strong) !important;
+  color: var(--text) !important;
+  border-radius: var(--radius-sm) !important;
+}
+.btn-default:hover,
+.btn-chart-cancel:hover {
+  background-color: var(--brand-soft) !important;
+  border-color: var(--brand) !important;
+  color: var(--brand) !important;
+}
+
+/* Đồng bộ Select2 & <select> chuẩn 38px (trừ ô nhỏ 26-28px trong bảng) */
+.select2-container .select2-selection--single,
+select.form-control:not([style*="height:26px"]):not([style*="height: 26px"]):not([style*="height:28px"]):not([style*="height: 28px"]):not(.compact-s2):not(.select2-search-row) {
+  height: 38px !important;
+  min-height: 38px !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: var(--radius-sm) !important;
+  background-color: #ffffff !important;
+  color: var(--text) !important;
+  font-size: 13px !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+  line-height: 36px !important;
+  padding-left: 12px !important;
+  font-size: 13px !important;
+  color: var(--text) !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+  height: 36px !important;
+  right: 6px !important;
+}
+.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--single,
+select.form-control:focus,
+input.form-control:focus {
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 3px rgba(0, 104, 133, 0.12) !important;
+  outline: none !important;
+}
+.select2-dropdown {
+  border: 1px solid #9ec8d5 !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: 0 8px 20px rgba(0, 62, 82, 0.12) !important;
+}
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+  background-color: var(--brand) !important;
+  color: #ffffff !important;
+}
+.select2-container--default .select2-results__option[aria-selected="true"] {
+  background-color: var(--brand-soft) !important;
+  color: var(--brand) !important;
+}
+
+/* Bảng dữ liệu chuẩn tabular-nums */
+table {
+  font-variant-numeric: tabular-nums;
+}
+thead th {
+  background-color: #f2f6f8 !important;
+  color: #364e58 !important;
+  border-color: var(--border) !important;
+}
+tbody td {
+  border-color: #f0f4f6 !important;
+}
+
+/* Sidebar / Menu tab trong Admin */
+.sidebar a.active,
+.nav-tabs > li.active > a,
+.admin-tab.active,
+.tab-btn.active {
+  background-color: var(--brand-soft) !important;
+  color: var(--brand) !important;
+  border-color: var(--gold) !important;
+  font-weight: 600 !important;
+}
