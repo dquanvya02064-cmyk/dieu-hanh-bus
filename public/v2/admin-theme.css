@@ -255,3 +255,17 @@ button[style*="c89b3c"] {
   color: #006885 !important;
   font-weight: 600 !important;
 }
+
+/* Đồng bộ trang đăng nhập /v2/admin.html sang màu BusInfo #006885 */
+#loginSection button,
+button[onclick*="login"],
+form button[type="submit"],
+.login-box button {
+  background: #006885 !important;
+  border-color: #006885 !important;
+  color: #ffffff !important;
+}
+#loginSection button:hover,
+button[onclick*="login"]:hover {
+  background: #00526a !important;
+}

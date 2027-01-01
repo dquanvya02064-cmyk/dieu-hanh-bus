@@ -465,7 +465,8 @@
         if (thayCaCount > 0 && pairTimeCount === 0) { colTypes.push('thayca'); continue; }
         // Cột giờ điểm danh: chủ yếu 1 giờ lẻ (không có cặp đối xứng) hoặc nằm ngay đầu / sau Thay ca
         
-        if (pairTimeCount === 0 && singleTimeCount > 0 && (c === 0 || prevType === 'thayca' || singleTimeCount >= nonEmpty * 0.7)) {
+        // Chỉ coi là điểm danh khi ở cột đầu tiên (c === 0) hoặc ngay sau Thay ca và không phải cặp giờ đều đặn
+        if (pairTimeCount === 0 && singleTimeCount > 0 && c === 0 && nonEmpty <= groups.length) {
           colTypes.push('diemdanh'); continue;
         }
         colTypes.push('pair'); continue;
@@ -777,7 +778,7 @@
       const t = document.getElementById('selXeTuyen').value;
       const xn = document.getElementById('selXeXn').value;
       if (q) p.set('q', q);
-      if (t) p.set('tuyen', t);
+      if (t) p.set('tuyen', String(t).split('.')[0].trim());
       if (xn) p.set('xn', xn);
       if (state.fleetStatus) p.set('status', state.fleetStatus);
 
