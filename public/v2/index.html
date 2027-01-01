@@ -433,5 +433,93 @@
     loadMarquee();
     loadDanhMuc();
   </script>
+
+  <script>
+    // Biến thẻ <select> thành Searchable Combobox mượt mà
+    function initSearchableSelect(selectId, placeholder) {
+      const sel = document.getElementById(selectId);
+      if (!sel || sel.dataset.enhanced === '1') return;
+      sel.dataset.enhanced = '1';
+      sel.classList.add('hidden');
+
+      const wrap = document.createElement('div');
+      wrap.className = 'relative';
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-left flex items-center justify-between gap-2 hover:border-brand focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition';
+      trigger.innerHTML = '<span class="truncate text-slate-700 js-label"></span><svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>';
+      wrap.appendChild(trigger);
+
+      const panel = document.createElement('div');
+      panel.className = 'hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-40 overflow-hidden';
+      panel.innerHTML = `
+        <div class="p-2 border-b border-slate-100">
+          <input type="text" placeholder="${placeholder || 'Gõ để tìm nhanh...'}" class="js-search w-full h-8 px-2.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-brand" />
+        </div>
+        <div class="js-list max-h-60 overflow-y-auto py-1"></div>
+      `;
+      wrap.appendChild(panel);
+
+      const labelEl = trigger.querySelector('.js-label');
+      const searchEl = panel.querySelector('.js-search');
+      const listEl = panel.querySelector('.js-list');
+
+      function syncLabel() {
+        const opt = sel.options[sel.selectedIndex];
+        labelEl.textContent = opt ? opt.textContent : (placeholder || 'Chọn...');
+      }
+
+      function renderList(filterText = '') {
+        const q = filterText.trim().toLowerCase();
+        const opts = [...sel.options];
+        const filtered = opts.filter(o => !q || o.textContent.toLowerCase().includes(q));
+        listEl.innerHTML = filtered.length ? filtered.map(o => `
+          <button type="button" data-val="${o.value}" class="w-full text-left px-3 py-2 text-xs transition ${o.value === sel.value ? 'bg-brand-soft text-brand font-semibold' : 'text-slate-700 hover:bg-slate-50'}">
+            ${o.textContent}
+          </button>
+        `).join('') : '<div class="px-3 py-3 text-xs text-slate-400 text-center">Không tìm thấy kết quả</div>';
+
+        listEl.querySelectorAll('button').forEach(b => {
+          b.onclick = () => {
+            sel.value = b.dataset.val;
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            panel.classList.add('hidden');
+            syncLabel();
+          };
+        });
+      }
+
+      trigger.onclick = (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.js-combo-open').forEach(p => { if (p !== panel) p.classList.add('hidden'); });
+        const opening = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden');
+        if (opening) {
+          panel.classList.add('js-combo-open');
+          searchEl.value = '';
+          renderList('');
+          setTimeout(() => searchEl.focus(), 10);
+        }
+      };
+
+      searchEl.oninput = () => renderList(searchEl.value);
+      searchEl.onclick = (e) => e.stopPropagation();
+      document.addEventListener('click', () => panel.classList.add('hidden'));
+
+      // Tự đồng bộ khi options của select thay đổi bằng JS
+      const obs = new MutationObserver(() => { syncLabel(); if (!panel.classList.contains('hidden')) renderList(searchEl.value); });
+      obs.observe(sel, { childList: true, subtree: true, attributes: true });
+      sel.addEventListener('change', syncLabel);
+      syncLabel();
+    }
+
+    ['selXn', 'selTuyen', 'selNgay', 'selXeXn', 'selXeTuyen'].forEach(id => {
+      initSearchableSelect(id, 'Gõ để tìm nhanh...');
+    });
+  </script>
+
 </body>
 </html>

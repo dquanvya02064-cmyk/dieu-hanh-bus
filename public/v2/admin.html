@@ -119,9 +119,10 @@
       <section id="pane-models" class="adm-pane space-y-4">
         <h2 class="text-lg font-bold text-slate-800">Quản trị Danh mục Xe mẫu</h2>
         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
             <input id="mName" type="text" placeholder="Chủng loại / Mác xe" class="h-9 px-3 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-brand sm:col-span-2" />
             <input id="mCap" type="text" placeholder="Sức chứa (VD: 60 chỗ)" class="h-9 px-3 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-brand" />
+            <input id="mYear" type="text" placeholder="Năm SX (VD: 2024)" class="h-9 px-3 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-brand" />
             <button id="btnAddModel" class="h-9 px-3 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold">+ Thêm xe mẫu</button>
           </div>
         </div>
@@ -133,6 +134,7 @@
                 <th class="px-4 py-2.5">STT</th>
                 <th class="px-4 py-2.5">Chủng loại / Mác xe</th>
                 <th class="px-4 py-2.5">Sức chứa</th>
+                <th class="px-4 py-2.5">Năm SX</th>
                 <th class="px-4 py-2.5 text-right">Thao tác</th>
               </tr>
             </thead>
@@ -245,45 +247,55 @@
 
     async function loadModels() {
       try {
-        const res = await fetch('/api/admin/danh-sach-xe-mau', { headers: authHeaders() });
-        const data = await res.json();
-        const list = Array.isArray(data) ? data : (data.data || data.list || []);
+        const res = await fetch('/api/admin/danh-sach-xe-mau', { headers: authHeaders() }).then(r => r.json());
+        const list = (res && res.success && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
         document.getElementById('kpiModels').textContent = list.length;
-        document.getElementById('modelsBody').innerHTML = list.map((m, i) => `
+        document.getElementById('modelsBody').innerHTML = list.map((m, i) => {
+          const cl = String(m.chungLoai || m.macXe || m.ten || '').replace(/'/g, "\\'");
+          const nsx = String(m.namSx || '').replace(/'/g, "\\'");
+          return `
           <tr>
             <td class="px-4 py-2.5 text-slate-400">${i + 1}</td>
             <td class="px-4 py-2.5 font-semibold text-slate-800">${m.chungLoai || m.macXe || m.ten || ''}</td>
             <td class="px-4 py-2.5 text-slate-600">${m.sucChua || ''}</td>
+            <td class="px-4 py-2.5 text-slate-600">${m.namSx || '-'}</td>
             <td class="px-4 py-2.5 text-right">
-              <button onclick="delModel('${m._id || m.id || ''}')" class="px-2.5 py-1 rounded bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition">Xóa</button>
+              <button onclick="delModel('${cl}', '${nsx}')" class="px-2.5 py-1 rounded bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition">Xóa</button>
             </td>
-          </tr>
-        `).join('');
-      } catch (e) {}
+          </tr>`;
+        }).join('');
+      } catch (e) { console.error(e); }
     }
 
     document.getElementById('btnAddModel').onclick = async () => {
       const chungLoai = document.getElementById('mName').value.trim();
       const sucChua = document.getElementById('mCap').value.trim();
-      if (!chungLoai) return;
-      await fetch('/api/admin/luu-xe-mau', {
+      const namSx = document.getElementById('mYear').value.trim();
+      if (!chungLoai) return alert('Nhập chủng loại xe mẫu!');
+      const res = await fetch('/api/admin/luu-xe-mau', {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({ chungLoai, macXe: chungLoai, sucChua })
-      });
-      document.getElementById('mName').value = '';
-      document.getElementById('mCap').value = '';
-      loadModels();
+        body: JSON.stringify({ chungLoai, sucChua, namSx })
+      }).then(r => r.json());
+      if (res && res.success) {
+        document.getElementById('mName').value = '';
+        document.getElementById('mCap').value = '';
+        document.getElementById('mYear').value = '';
+        loadModels();
+      } else {
+        alert(res?.message || 'Lỗi lưu xe mẫu');
+      }
     };
 
-    window.delModel = async (id) => {
-      if (!id || !confirm('Xóa xe mẫu này?')) return;
-      await fetch('/api/admin/xoa-xe-mau', {
+    window.delModel = async (chungLoai, namSx) => {
+      if (!chungLoai || !confirm(`Xóa mác xe "${chungLoai}"${namSx ? ' (' + namSx + ')' : ''}?`)) return;
+      const res = await fetch('/api/admin/xoa-xe-mau', {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({ id, _id: id })
-      });
-      loadModels();
+        body: JSON.stringify({ chungLoai, namSx })
+      }).then(r => r.json());
+      if (res && res.success) loadModels();
+      else alert(res?.message || 'Lỗi xóa xe mẫu');
     };
   </script>
 </body>
