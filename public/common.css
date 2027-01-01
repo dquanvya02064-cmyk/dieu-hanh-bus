@@ -85,3 +85,38 @@ button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* =========================================================
+   COMMON BUTTON & TABLE CLASSES (Bước 2 - Đồng bộ UI)
+   ========================================================= */
+.btn-dh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  color: #fff;
+  white-space: nowrap;
+}
+.btn-dh-primary   { background-color: var(--brand-primary); }
+.btn-dh-primary:hover:not(:disabled) { background-color: var(--brand-primary-hover); }
+.btn-dh-success   { background-color: var(--brand-success); }
+.btn-dh-warning   { background-color: var(--brand-warning); }
+.btn-dh-danger    { background-color: var(--brand-danger); }
+.btn-dh-info      { background-color: var(--brand-info); }
+.btn-dh-secondary { background-color: var(--brand-secondary); }
+
+.dh-action-group {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}

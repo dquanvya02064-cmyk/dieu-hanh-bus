@@ -1076,7 +1076,7 @@
                   <label style="font-size: 11px; font-weight: bold; color: #555;">Nội dung thông báo trong khoảng thời gian này:</label>
                   <textarea id="txtNoiDungLich" class="form-control" style="height: 60px;" placeholder="Nhập nội dung chạy chữ..."></textarea>
                 </div>
-                <button id="btnLuuLichTB" class="btn btn-primary" data-action-permission="notifications.edit" onclick="themvaoLichThongBao()"><i class="fa fa-plus"></i> Thêm lịch thông báo</button> <button type="button" id="btnHuySuaLichTB" onclick="huySuaLichThongBaoAdmin()" style="display:none;background:#7f8c8d;color:#fff;border:none;border-radius:4px;padding:8px 14px;cursor:pointer;margin-left:6px;"><i class="fa fa-times"></i> Hủy sửa</button>
+                <button id="btnLuuLichTB" class="btn btn-primary" data-action-permission="notifications.edit" onclick="themvaoLichThongBao()"><i class="fa fa-plus"></i> Thêm lịch thông báo</button> <button type="button" id="btnHuySuaLichTB" class="btn-dh btn-dh-secondary" onclick="huySuaLichThongBaoAdmin()" style="display:none;padding:8px 14px;font-size:13px;margin-left:6px;"><i class="fa fa-times"></i> Hủy sửa</button>
               </div>
 
               <div class="table-responsive-wrapper">
@@ -3309,14 +3309,7 @@
         const res = await fetch(`${API_BASE}/api/thong-bao-chi-tiet?admin=true`).then(r => r.json());
         if (res.success) {
           $('#txtNoiDungThongBao').val(res.defaultText || '');
-          window._thongBaoCacheList = (res.scheduleList || []).slice().sort(function(a, b) {
-            var sa = String(a.tuNgay || '') + ' ' + String(a.tuGio || '00:00');
-            var sb = String(b.tuNgay || '') + ' ' + String(b.tuGio || '00:00');
-            if (sa !== sb) return sa.localeCompare(sb);
-            var ea = String(a.denNgay || '') + ' ' + String(a.denGio || '23:59');
-            var eb = String(b.denNgay || '') + ' ' + String(b.denGio || '23:59');
-            return ea.localeCompare(eb);
-          }); // sortThongBaoAdmin
+          window._thongBaoCacheList = (window.BusCommon ? window.BusCommon.sortByScheduleTime(res.scheduleList || []) : (res.scheduleList || []));
           veBangLichThongBao(window._thongBaoCacheList);
         }
       } catch (err) {}
@@ -3444,7 +3437,7 @@
               <td>${item.denNgay} ${item.denGio || '23:59'}</td>
               <td>${item.noiDung}</td>
               <td style="text-align:center;">
-                <div style="display:flex;gap:6px;justify-content:center;align-items:center;white-space:nowrap;"><button type="button" onclick="suaLichThongBaoAdmin('${item.id || idx}')" style="background:#f39c12;color:#fff;border:none;border-radius:4px;padding:4px 10px;font-size:12px;cursor:pointer;">Sửa</button><button type="button" onclick="nhanBanLichThongBaoAdmin('${item.id || idx}')" style="background:#3498db;color:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer;" title="Nhân bản">Copy</button><button type="button" onclick="xoaLichThongBao('${item.id || idx}')" style="background:#e74c3c;color:#fff;border:none;border-radius:4px;padding:4px 10px;font-size:12px;cursor:pointer;"><i class="fa fa-trash"></i> Xóa</button></div>
+                <div class="dh-action-group"><button type="button" class="btn-dh btn-dh-warning" onclick="suaLichThongBaoAdmin('${item.id || idx}')">Sửa</button><button type="button" class="btn-dh btn-dh-info" onclick="nhanBanLichThongBaoAdmin('${item.id || idx}')" title="Nhân bản">Copy</button><button type="button" class="btn-dh btn-dh-danger" onclick="xoaLichThongBao('${item.id || idx}')"><i class="fa fa-trash"></i> Xóa</button></div>
               </td>
             </tr>
           `;
