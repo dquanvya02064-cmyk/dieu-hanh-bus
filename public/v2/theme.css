@@ -1,28 +1,144 @@
+/* === BUSINFO v2 THEME (Giữ nguyên 100% JS/Chức năng, lột xác hoàn toàn giao diện) === */
 :root {
   --bi-brand: #006885;
   --bi-brand-hover: #00526a;
   --bi-brand-soft: #eef7fa;
   --bi-gold: #c89b3c;
+  --bi-gold-soft: #fbf6eb;
   --bi-bg: #f6f9fa;
-  --bi-border: #e2eaee;
+  --bi-border: #dce6ea;
   --bi-text: #162a33;
 }
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   background-color: var(--bi-bg) !important;
   color: var(--bi-text) !important;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums !important;
 }
-.btn-primary, .btn-success, .btn-chart-blue, .btn-chart-green, .btn-dh-primary {
+
+/* 1. Thanh Header / Topbar (Admin & Index) -> Đậm chất BusInfo */
+.top-navbar,
+.navbar,
+header,
+.admin-header,
+.page-header,
+[style*="background:#3498db"],
+[style*="background-color: #3498db"],
+[style*="background: #2c82c9"] {
+  background: var(--bi-brand) !important;
+  border-bottom: 3px solid var(--bi-gold) !important;
+  box-shadow: 0 2px 10px rgba(0, 82, 106, 0.14) !important;
+}
+
+/* 2. Thanh thông báo chạy chữ (Marquee) -> Mềm mại hơn */
+.marquee-container,
+.thong-bao-box,
+.news-ticker {
+  background: var(--bi-brand-soft) !important;
+  border: 1px solid #cce3ea !important;
+  border-left: 4px solid var(--bi-gold) !important;
+  border-radius: 10px !important;
+  color: #0b4f64 !important;
+  font-weight: 500 !important;
+}
+
+/* 3. Khung Card / Section */
+.content-section,
+.bus-card,
+.panel,
+.card,
+.box,
+.stat-card {
+  background: #ffffff !important;
+  border: 1px solid var(--bi-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 16px rgba(0, 62, 82, 0.04) !important;
+}
+
+/* 4. Nút bấm hiện đại */
+.btn,
+button {
+  font-family: 'Inter', sans-serif !important;
+  border-radius: 8px !important;
+  transition: all 0.15s ease !important;
+}
+.btn-primary,
+.btn-info,
+.btn-chart-blue,
+.btn-chart-green,
+.btn-success,
+.btn-dh-primary {
   background-color: var(--bi-brand) !important;
   border-color: var(--bi-brand) !important;
-  border-radius: 8px !important;
+  color: #fff !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(0, 104, 133, 0.18) !important;
 }
-.btn-primary:hover, .btn-success:hover, .btn-chart-blue:hover, .btn-chart-green:hover {
+.btn-primary:hover,
+.btn-info:hover,
+.btn-chart-blue:hover,
+.btn-chart-green:hover,
+.btn-success:hover {
   background-color: var(--bi-brand-hover) !important;
+  transform: translateY(-1px);
 }
-.content-section, .bus-card, .panel, .card {
-  border: 1px solid var(--bi-border) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 2px 10px rgba(0, 62, 82, 0.04) !important;
+
+/* 5. Nút Khóa / Tạm dừng (Vàng đồng BusInfo thay vì cam gắt) */
+.btn-warning,
+button[style*="f39c12"],
+button[style*="e67e22"] {
+  background-color: var(--bi-gold) !important;
+  border-color: var(--bi-gold) !important;
+  color: #fff !important;
+}
+
+/* 6. Ô chọn & Input */
+select,
+input[type="text"],
+input[type="password"],
+.select2-container--default .select2-selection--single {
+  border: 1px solid #cbd8de !important;
+  border-radius: 9px !important;
+  height: 38px !important;
+  font-size: 13.5px !important;
+  background-color: #fff !important;
+}
+select:focus,
+input[type="text"]:focus,
+input[type="password"]:focus {
+  border-color: var(--bi-brand) !important;
+  box-shadow: 0 0 0 3px rgba(0, 104, 133, 0.12) !important;
+  outline: none !important;
+}
+
+/* 7. Bảng dữ liệu Admin & Biểu đồ */
+table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+table thead th {
+  background: var(--bi-brand-soft) !important;
+  color: #0e3d4c !important;
+  font-weight: 600 !important;
+  font-size: 12.5px !important;
+  border-bottom: 2px solid #cbe0e6 !important;
+}
+table tbody tr:hover td {
+  background-color: #f8fcfd !important;
+}
+
+/* 8. Thanh điều hướng dưới cùng (Bottom Nav) trên Index */
+.bottom-nav,
+.mobile-nav,
+.footer-nav {
+  background: #ffffff !important;
+  border-top: 1px solid var(--bi-border) !important;
+  box-shadow: 0 -2px 12px rgba(0, 62, 82, 0.06) !important;
+}
+.bottom-nav .active,
+.mobile-nav .active,
+.footer-nav .active {
+  color: var(--bi-brand) !important;
+  border-top: 2px solid var(--bi-gold) !important;
 }
