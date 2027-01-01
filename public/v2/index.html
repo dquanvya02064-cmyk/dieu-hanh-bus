@@ -1,3299 +1,466 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>BusInfo — Tra cứu thông tin xe buýt</title>
-  <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
-      font-size: 12px;
-      background-color: #F1F4F9;
-      color: #333;
-      padding: 12px;
-      padding-bottom: 75px;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    button, .btn-view, select, input, .nav-btn {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
-      font-size: 12px;
-      -webkit-tap-highlight-color: transparent;
-      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    button:active, .btn-view:active, .nav-btn:active {
-      transform: scale(0.96) !important;
-      transition-duration: 0.1s !important;
-    }
-
-    .marquee-container {
-      background: #EBF2F8;
-      color: #1A5276;
-      border: 1px solid #C4D5E5;
-      border-radius: 6px;
-      padding: 8px 12px;
-      overflow: hidden;
-      white-space: nowrap;
-      position: relative;
-      max-width: 1400px;
-      margin: 0 auto 12px auto;
-      font-weight: bold;
-      font-size: 13px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-      display: none;
-      align-items: center;
-    }
-    .marquee-container i {
-      margin-right: 8px;
-      font-size: 15px;
-      color: #3B86C4;
-      flex-shrink: 0;
-    }
-    .marquee-text-wrap { overflow: hidden; width: 100%; }
-    .marquee-content {
-      display: inline-block;
-      padding-left: 100%;
-      animation: marquee 25s linear infinite;
-    }
-    @keyframes marquee {
-      0% { transform: translate(0, 0); }
-      100% { transform: translate(-100%, 0); }
-    }
-
-    .panel-custom {
-      background: #FFFFFF;
-      border: 1px solid #C4D5E5;
-      border-radius: 6px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-      max-width: 1400px;
-      margin: 0 auto;
-      overflow: hidden;
-    }
-
-    .panel-heading {
-      background: #3B86C4;
-      color: #FFFFFF;
-      padding: 12px 16px;
-      font-size: 13px;
-      font-weight: bold;
-      text-transform: uppercase;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .panel-body { padding: 16px; }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 140px minmax(0, 500px);
-      row-gap: 12px;
-      column-gap: 15px;
-      align-items: center;
-      margin-bottom: 15px;
-    }
-
-    .form-label {
-      font-weight: bold;
-      color: #333;
-      font-size: 12px;
-    }
-
-    .form-control {
-      height: 34px;
-      padding: 3px 8px;
-      font-size: 12px;
-      border: 1px solid #CCCCCC;
-      border-radius: 6px;
-      outline: none;
-      background-color: #FFFFFF;
-      width: 100%;
-    }
-    .form-control:focus { 
-      border-color: #3B86C4; 
-      box-shadow: 0 0 0 3px rgba(59, 134, 196, 0.15);
-    }
-
-    .days-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-top: 3px;
-    }
-    .day-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-      font-size: 12px;
-      user-select: none;
-    }
-
-    .btn-view {
-      background-color: #337AB7;
-      color: #FFFFFF;
-      border: 1px solid #2E6DA4;
-      padding: 9px 22px;
-      font-size: 13px;
-      font-weight: bold;
-      border-radius: 6px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      box-shadow: 0 2px 5px rgba(51, 122, 183, 0.2);
-    }
-    .btn-view:hover { 
-      background-color: #286090; 
-      transform: translateY(-2px);
-    }
-
-    .viewer-wrapper {
-      margin-top: 20px;
-      border-top: 1px dashed #D0D7DE;
-      padding-top: 15px;
-      display: none;
-      width: 100%;
-    }
-
-    .table-scroll {
-      width: 100%;
-      overflow-x: auto;
-      background: #FFFFFF;
-      border: 1px solid #CCCCCC;
-      border-radius: 6px;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .table-schedule {
-      border-collapse: collapse;
-      font-size: 11px;
-      width: 100%;
-      white-space: nowrap;
-      background-color: #FFFFFF;
-    }
-    .table-schedule th, .table-schedule td {
-      border: 1px solid #CCCCCC;
-      padding: 4px 6px;
-      text-align: center;
-      vertical-align: middle;
-    }
-    .table-schedule thead th {
-      background-color: #EBF2F8;
-      color: #111;
-      font-weight: bold;
-      height: 28px;
-    }
-    .table-schedule tbody tr:hover { background-color: #F5F9FD; }
-
-    .colstt { width: 45px; font-weight: bold; text-align: center !important; }
-    .coldau { width: 170px; text-align: left !important; padding-left: 10px !important; }
-    .colflight {
-      text-align: center;
-      width: 50px;
-      min-width: 0px;
-      max-width: 50px;
-      white-space: nowrap;
-      padding: 4px 2px !important;
-      font-size: 11px;
-    }
-    
-    .colthayca {
-      background-color: #FFFF99 !important;
-      font-weight: bold;
-      color: #000;
-      text-align: center;
-      width: 50px;
-      min-width: 0px;
-      max-width: 50px;
-      white-space: normal;
-      word-break: break-word;
-      padding: 4px 1px !important;
-      font-size: 10px !important;
-      line-height: 1.15 !important;
-    }
-
-    .coldiemdanh { font-style: italic; font-weight: bold; color: #000; background-color: #FFFFFF; width: 52px; min-width: 52px; }
-    .coltotal { width: 50px; font-weight: bold; text-align: center !important; }
-
-    .cold1a { display: block; color: #0F86DB; font-weight: bold; line-height: 1.3; }
-    .cold1b { display: block; text-decoration: underline; color: #333; line-height: 1.3; }
-    .cold2a { display: block; text-decoration: underline; color: #333; line-height: 1.3; }
-    .cold2b { display: block; color: #FF0000; font-weight: bold; line-height: 1.3; }
-    .colsa { display: block; color: #555555; font-weight: bold; line-height: 1.3; text-align: left; }
-    .colsb { display: block; color: #777777; font-style: italic; line-height: 1.3; text-align: left; }
-
-    .bus-card-custom {
-      background: #FFFFFF;
-      border: 1px solid #D0D7DE;
-      border-radius: 6px;
-      margin-top: 12px;
-      padding: 14px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-      animation: iosFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    @keyframes iosFadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 58px;
-      background: #FFFFFF;
-      border-top: 1px solid #D0D7DE;
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      z-index: 9999;
-      box-shadow: 0 -2px 6px rgba(0,0,0,0.06);
-    }
-    .nav-btn {
-      flex: 1;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: none;
-      border: none;
-      color: #7F8C8D;
-      font-size: 11px;
-      font-weight: bold;
-      gap: 3px;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .nav-btn i { font-size: 18px; }
-    .nav-btn.active { color: #3B86C4; }
-
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-
-    .select2-container { width: 100% !important; max-width: 100% !important; }
-    .select2-container .select2-selection--single {
-      height: 34px !important;
-      border: 1px solid #ccc !important;
-      border-radius: 6px !important;
-      display: flex;
-      align-items: center;
-    }
-    .select2-container--default .select2-selection--single .select2-selection__rendered {
-      line-height: 32px !important;
-      font-size: 12px !important;
-      color: #333 !important;
-      padding-left: 8px !important;
-    }
-    .select2-container--default .select2-selection--single .select2-selection__arrow {
-      height: 34px !important;
-    }
-
-    @media (max-width: 768px) {
-      .form-grid {
-        grid-template-columns: 1fr;
-        row-gap: 6px;
-      }
-    }
-    /* PUBLIC_FLEET_LIST_STYLES */
-    .fleet-filter-box {
-      background: #F8FAFC;
-      border: 1px solid #D0D7DE;
-      border-radius: 6px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-    .fleet-filter-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .fleet-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed #D0D7DE;
-    }
-    .fleet-pill-group {
-      display: inline-flex;
-      border: 1px solid #C4D5E5;
-      border-radius: 6px;
-      overflow: hidden;
-      background: #FFF;
-    }
-    .fleet-pill-btn {
-      border: none;
-      background: transparent;
-      padding: 5px 10px;
-      font-size: 11px;
-      font-weight: bold;
-      color: #555;
-      cursor: pointer;
-    }
-    .fleet-pill-btn.active {
-      background: #3B86C4;
-      color: #FFF;
-    }
-    .fleet-summary-bar {
-      background: #EBF2F8;
-      border: 1px solid #C4D5E5;
-      border-radius: 6px;
-      padding: 9px 12px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 12px;
-      color: #1A5276;
-    }
-    .table-public-fleet {
-      width: 100%;
-      min-width: 620px;
-      border-collapse: collapse;
-      font-size: 12px;
-      background: #FFF;
-    }
-    .table-public-fleet th, .table-public-fleet td {
-      border: 1px solid #D0D7DE;
-      padding: 7px 9px;
-      vertical-align: middle;
-      text-align: left;
-    }
-    .table-public-fleet th {
-      background: #EBF2F8;
-      color: #2C3E50;
-      font-weight: bold;
-      white-space: nowrap;
-    }
-    .table-public-fleet tr:hover {
-      background: #F5F9FD;
-    }
-    .badge-route-pill {
-      display: inline-block;
-      background: #EBF2F8;
-      color: #1A5276;
-      border: 1px solid #B6D0E6;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-weight: bold;
-      font-size: 11px;
-      cursor: pointer;
-    }
-    .badge-fleet-active {
-      display: inline-block;
-      background: #E6F4EA;
-      color: #137333;
-      padding: 2px 8px;
-      border-radius: 10px;
-      font-weight: bold;
-      font-size: 11px;
-      white-space: nowrap;
-    }
-    .badge-fleet-dp {
-      display: inline-block;
-      background: #FEF3C7;
-      color: #92400E;
-      padding: 2px 8px;
-      border-radius: 10px;
-      font-weight: bold;
-      font-size: 11px;
-      white-space: nowrap;
-    }
-    .schedule-top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    @media (max-width: 768px) {
-      .fleet-filter-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* TUNED_SCHEDULE_CELL_SPACING */
-    #mainScheduleTable.table-schedule {
-      width: 100% !important;
-      table-layout: auto !important;
-      white-space: normal !important;
-    }
-    #mainScheduleTable.table-schedule th,
-    #mainScheduleTable.table-schedule td {
-      width: auto !important;
-      min-width: 0 !important;
-      max-width: none !important;
-      padding: 4px 4px !important;
-      vertical-align: middle !important;
-      word-break: normal !important;
-      overflow-wrap: break-word !important;
-    }
-    #mainScheduleTable .colstt {
-      text-align: center !important;
-      padding: 4px 5px !important;
-    }
-    #mainScheduleTable .coldau {
-      text-align: left !important;
-      padding: 4px 8px !important;
-      white-space: normal !important;
-    }
-    #mainScheduleTable .coldau > span {
-      display: block !important;
-      min-height: 15px !important;
-      line-height: 1.25 !important;
-      white-space: normal !important;
-    }
-    #mainScheduleTable .coldau > span + span {
-      margin-top: 3px !important;
-    }
-    #mainScheduleTable .colflight,
-    #mainScheduleTable .coldiemdanh {
-      padding: 4px 3px !important;
-      white-space: nowrap !important;
-    }
-    #mainScheduleTable .colflight > span {
-      display: block !important;
-      height: 15px !important;
-      line-height: 15px !important;
-      white-space: nowrap !important;
-    }
-    #mainScheduleTable .colflight > span + span {
-      margin-top: 3px !important;
-    }
-    #mainScheduleTable 
-    #mainScheduleTable .coltotal {
-      text-align: center !important;
-      padding: 4px 5px !important;
-      white-space: normal !important;
-      line-height: 1.2 !important;
-    }
-
-
-  
-    /* THREE_CHART_MODES_STYLES */
-    .chart-action-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .btn-chart-blue {
-      background: #0066CC;
-      color: #FFFFFF;
-      border: none;
-      padding: 8px 15px;
-      border-radius: 5px;
-      font-size: 13px;
-      font-weight: bold;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background 0.15s;
-    }
-    .btn-chart-blue:hover {
-      background: #0052A3;
-    }
-    .btn-chart-blue:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-    }
-    .btn-chart-cancel {
-      background: #FFFFFF;
-      color: #333333;
-      border: 1px solid #CCCCCC;
-      padding: 8px 14px;
-      border-radius: 5px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .btn-chart-cancel:hover {
-      background: #F5F5F5;
-    }
-    .btn-chart-green {
-      background: #4CAF50;
-      color: #FFFFFF;
-      border: none;
-      padding: 8px 15px;
-      border-radius: 5px;
-      font-size: 13px;
-      font-weight: bold;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background 0.15s;
-    }
-    .btn-chart-green:hover {
-      background: #43A047;
-    }
-    .btn-chart-green:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-    }
-
-    /* Biểu đồ dọc 3 bảng song song */
-    .vchart-3col-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 8px;
-      align-items: start;
-    }
-    .table-vchart-sub {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      background: #FFFFFF;
-    }
-    .table-vchart-sub th,
-    .table-vchart-sub td {
-      border: 1px solid #CCCCCC;
-      padding: 5px 6px;
-      text-align: center;
-      vertical-align: middle;
-    }
-    .table-vchart-sub th {
-      background: #E4E7EB;
-      color: #222222;
-      font-weight: bold;
-      font-size: 12px;
-    }
-    .table-vchart-sub tr:nth-child(even) td {
-      background: #FAFBFD;
-    }
-    .vchart-time-a {
-      font-weight: 600;
-      color: #111111;
-    }
-    .vchart-time-b {
-      font-weight: 600;
-      color: #111111;
-    }
-
-    /* Bảng Xem tổng lượt */
-    .table-total-trips {
-      width: 100%;
-      min-width: 820px;
-      border-collapse: collapse;
-      font-size: 12.5px;
-      background: #FFFFFF;
-    }
-    .table-total-trips th,
-    .table-total-trips td {
-      border: 1px solid #CCCCCC;
-      padding: 7px 8px;
-      text-align: center;
-      vertical-align: middle;
-    }
-    .table-total-trips th {
-      background: #E4E7EB;
-      color: #222222;
-      font-weight: bold;
-    }
-    .table-total-trips tr:nth-child(even) td {
-      background: #FAFBFD;
-    }
-    .table-total-trips tr.total-summary-row td {
-      background: #F4F6F8;
-      font-weight: bold;
-      color: #111111;
-    }
-    @media (max-width: 768px) {
-      .vchart-3col-grid {
-        grid-template-columns: 1fr;
-        gap: 8px;
-      }
-    }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BusInfo v2 — Tra cứu biểu đồ & phương tiện</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23006885'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='white'%3E%F0%9F%9A%8C%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1A5276">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="BusInfo">
-  <link rel="apple-touch-icon" href="/favicon.png">
-
-
-
-
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<script>
-function getIdxTodayVN() {
-  var d = new Date(Date.now() + 7 * 60 * 60 * 1000);
-  return d.toISOString().slice(0, 10);
-}
-function isIdxRouteHidden(r) {
-  if (!r || !r.hiddenUntil) return false;
-  var h = String(r.hiddenUntil).trim().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(h)) return false;
-  return h > getIdxTodayVN();
-}
-</script>
-  <link rel="stylesheet" href="/common.css?v=20270112">
-  <script src="/common.js?v=20270112"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="theme.css?v=20270101_2" />
-</head>
-<body>
-
-<!-- BUSINFO SPLASH SCREEN -->
-<style id="businfo-splash-style">
-  #businfo-splash {
-    position: fixed;
-    inset: 0;
-    z-index: 999999;
-    background: linear-gradient(145deg, #154360 0%, #1A5276 48%, #2471A3 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: #FFFFFF;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    transition: opacity 0.32s ease, visibility 0.32s ease;
-  }
-  #businfo-splash.hide {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  .bi-splash-logo {
-    width: 84px;
-    height: 84px;
-    border-radius: 22px;
-    background: #FFFFFF;
-    padding: 8px;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
-    object-fit: contain;
-    margin-bottom: 16px;
-    animation: biPulse 1.8s ease-in-out infinite;
-  }
-  .bi-splash-title {
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    margin: 0 0 6px 0;
-  }
-  .bi-splash-sub {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.85);
-    margin: 0 0 22px 0;
-  }
-  .bi-splash-bar {
-    width: 160px;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.22);
-    border-radius: 99px;
-    overflow: hidden;
-  }
-  .bi-splash-bar-inner {
-    width: 45%;
-    height: 100%;
-    background: #FFFFFF;
-    border-radius: 99px;
-    animation: biSlide 1.1s ease-in-out infinite;
-  }
-  @keyframes biSlide {
-    0% { transform: translateX(-110%); }
-    100% { transform: translateX(260%); }
-  }
-  @keyframes biPulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.04); }
-  }
-</style>
-<div id="businfo-splash" aria-hidden="true">
-  <img src="/favicon.png" alt="BusInfo" class="bi-splash-logo" onerror="this.style.display='none'">
-  <div class="bi-splash-title">BusInfo</div>
-  <div class="bi-splash-sub" id="biSplashText">Đang tải dữ liệu tuyến &amp; phương tiện...</div>
-  <div class="bi-splash-bar"><div class="bi-splash-bar-inner"></div></div>
-</div>
-<script>
-  (function() {
-    let closed = false;
-    window.hideBusInfoSplash = function() {
-      if (closed) return;
-      closed = true;
-      const el = document.getElementById('businfo-splash');
-      if (!el) return;
-      el.classList.add('hide');
-      setTimeout(() => { if (el && el.parentNode) el.parentNode.removeChild(el); }, 360);
-    };
-    // Tu dong tat ngay sau khi API du lieu dau tien phan hoi xong
-    const origFetch = window.fetch;
-    if (origFetch) {
-      window.fetch = function() {
-        const p = origFetch.apply(this, arguments);
-        const url = String(arguments[0] || '');
-        if (url.includes('/api/')) {
-          p.finally(() => setTimeout(window.hideBusInfoSplash, 120));
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { DEFAULT: '#006885', hover: '#00526a', soft: '#eef7fa' },
+            gold: { DEFAULT: '#c89b3c', soft: '#fbf6eb' }
+          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
         }
-        return p;
-      };
-    }
-    window.addEventListener('load', () => setTimeout(window.hideBusInfoSplash, 900));
-    // Chot an toan toi da 3.2s
-    setTimeout(window.hideBusInfoSplash, 3200);
-  })();
-</script>
+      }
+    };
+  </script>
+  <style>
+    body { background: #f6f9fa; color: #162a33; font-variant-numeric: tabular-nums; }
+    .marquee-wrap { overflow: hidden; white-space: nowrap; }
+    .marquee-track { display: inline-block; padding-left: 100%; animation: busMarquee 32s linear infinite; }
+    .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+    @keyframes busMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .bi-table th, .bi-table td { border: 1px solid #e2eaee; padding: 6px 8px; white-space: nowrap; }
+    .bi-table thead th { background: #eef7fa; color: #0e3d4c; font-weight: 600; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-16 md:pb-6">
 
+  <!-- HEADER -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="h-[3px] bg-gradient-to-r from-brand via-brand to-gold"></div>
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center text-lg shadow-sm">🚌</div>
+        <div>
+          <div class="font-bold text-brand text-base leading-tight flex items-center gap-1.5">
+            BusInfo <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gold-soft text-[#8a671e] border border-gold/30">v2</span>
+          </div>
+          <div class="text-[11px] text-slate-500 leading-tight">Tra cứu biểu đồ & phương tiện</div>
+        </div>
+      </div>
 
-  <div class="marquee-container" id="marqueeWrapper">
-    <i class="fa fa-bullhorn"></i>
-    <div class="marquee-text-wrap">
-      <div class="marquee-content" id="marqueeText"></div>
+      <nav class="hidden md:flex items-center gap-1.5">
+        <button data-tab="tab-bieudo" class="nav-desk px-4 py-2 rounded-lg text-sm font-semibold text-brand bg-brand-soft border-b-2 border-gold">Biểu đồ</button>
+        <button data-tab="tab-xe" class="nav-desk px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-brand hover:bg-brand-soft">Tra cứu xe</button>
+        <a href="/v2/admin.html" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-brand hover:bg-brand-soft">Quản trị</a>
+        <a href="/" class="ml-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:border-brand hover:text-brand">Bản cũ</a>
+      </nav>
     </div>
+  </header>
+
+  <!-- MARQUEE -->
+  <div id="marqueeBox" class="bg-brand-soft border-b border-[#cce3ea] text-[#0b4f64] text-xs py-1.5 marquee-wrap hidden">
+    <div id="marqueeText" class="marquee-track font-medium"></div>
   </div>
 
-  <div class="panel-custom">
-    <div class="panel-heading">
-      <div>
-        <i class="fa fa-bus"></i>
-        <span>HỆ THỐNG TRA CỨU BIỂU ĐỒ & PHƯƠNG TIỆN</span>
-      </div>
-    </div>
+  <!-- MAIN -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-4">
 
-    <div class="panel-body">
-      <!-- TAB 1: BIỂU ĐỒ CHẠY XE -->
-      <div id="tab-bieudo" class="tab-content active">
-        <div class="form-grid">
-          <label class="form-label">Đơn vị chủ quản:</label>
-          <div>
-            <select id="selXn" class="form-control select2-search" style="width: 100%;">
-              <option value="">Chọn đơn vị chủ quản</option>
-            </select>
-          </div>
-
-          <label class="form-label">Tuyến xe buýt:</label>
-          <div>
-            <select id="selTuyen" class="form-control select2-search" style="width: 100%;">
-              <option value="">Chọn đơn vị chủ quản trước</option>
-            </select>
-          </div>
-
-          <label class="form-label">Ngày áp dụng:</label>
-          <div>
-            <select id="selNgayApDung" class="form-control select2-search" style="width: 100%;">
-              <option value="">Chọn tuyến trước</option>
-            </select>
-          </div>
-
-          <label class="form-label">Ngày trong tuần:</label>
-          <div class="days-row">
-            <label class="day-item"><input type="radio" name="rdDay" value="T2" checked onchange="onDayChange()"> Thứ 2</label>
-            <label class="day-item"><input type="radio" name="rdDay" value="T3" onchange="onDayChange()"> Thứ 3</label>
-            <label class="day-item"><input type="radio" name="rdDay" value="T4" onchange="onDayChange()"> Thứ 4</label>
-            <label class="day-item"><input type="radio" name="rdDay" value="T5" onchange="onDayChange()"> Thứ 5</label>
-            <label class="day-item"><input type="radio" name="rdDay" value="T6" onchange="onDayChange()"> Thứ 6</label>
-            <label class="day-item"><input type="radio" name="rdDay" value="T7" onchange="onDayChange()"> Thứ 7</label>
-            <label class="day-item"><input type="radio" name="rdDay" value="CN" onchange="onDayChange()"> Chủ nhật</label>
-          </div>
-
-          <div></div>
-          <div>
-            <div class="chart-action-bar">
-              <button type="button" id="btnViewHorizontal" class="btn-chart-blue" onclick="xemBieuDoNgang()"><i class="fa fa-eye"></i> Xem biểu đồ ngang</button>
-              <button type="button" id="btnViewVertical" class="btn-chart-blue" onclick="xemBieuDoDoc()"><i class="fa fa-eye"></i> Xem biểu đồ dọc</button>
-              <button type="button" id="btnResetChart" class="btn-chart-cancel" onclick="huyBoLocBieuDo()"><i class="fa fa-ban"></i> Hủy</button>
-              <button type="button" id="btnViewTotalTrips" class="btn-chart-green" onclick="xemTongLuot()"><i class="fa fa-eye"></i> Xem tổng lượt</button>
-            </div>
-          </div>
+    <!-- TAB 1: BIỂU ĐỒ -->
+    <section id="tab-bieudo" class="tab-pane active space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
+          <h2 class="text-sm font-semibold text-brand">Tra cứu biểu đồ giờ chạy</h2>
+          <span id="metaSummary" class="text-[11px] text-slate-400"></span>
         </div>
 
-        <!-- 1. KHUNG SƠ ĐỒ TUYẾN SVG -->
-        <div id="routeSchemaWrapper" style="display: none; background: #FFF; border: 1px solid #C4D5E5; border-radius: 8px; padding: 16px; margin-top: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
-          <div style="font-weight: bold; color: #1A5276; margin-bottom: 10px; font-size: 13px; display: flex; align-items: center; gap: 8px;">
-            <i class="fa fa-map-o" style="color: #3B86C4;"></i> Sơ đồ định hướng tuyến: <span id="schemaTitle" style="color: #E74C3C;"></span>
-          </div>
-          <div id="schemaSvgContainer" style="width: 100%; overflow-x: auto;">
-            <!-- Sơ đồ sẽ được vẽ tự động ở đây -->
-          </div>
-        </div>
-
-        <!-- 2. KHUNG BẢNG GIỜ BIỂU ĐỒ -->
-        <div id="scheduleInlineNotice" style="display:none;margin:12px 0;padding:10px 14px;border-radius:6px;font-size:13px;align-items:center;gap:8px;"></div>
-        <div id="viewerWrapper" class="viewer-wrapper">
-          <div class="schedule-top-bar">
-            <span id="scheduleHeaderLabel" style="font-size:12px; color:#555; font-weight:bold;"><i class="fa fa-table" style="color:#3B86C4;"></i> Biểu đồ vận hành chi tiết</span>
-            <button type="button" id="btnViewRouteFleet" onclick="moDanhSachXeTuBieuDo()" style="background:#EBF2F8; color:#1A5276; border:1px solid #B6D0E6; padding:5px 11px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-              <i class="fa fa-bus"></i> <span>Danh sách xe tuyến này</span>
-            </button>
-          </div>
-          <div id="horizontalScheduleBox" class="table-scroll">
-            <table id="mainScheduleTable" class="table-schedule"></table>
-          </div>
-          <div id="verticalScheduleBox" style="display:none;"></div>
-        </div>
-
-        <!-- 3. KHUNG BẢNG XEM TỔNG LƯỢT -->
-        <div id="totalTripsWrapper" class="viewer-wrapper" style="display:none;">
-          <div id="totalTripsBox" class="table-scroll"></div>
-        </div>
-      </div>
-
-      <!-- TAB 2: TRA CỨU & DANH SÁCH XE -->
-      <div id="tab-xe" class="tab-content">
-        <div class="fleet-filter-box">
-          <div class="form-label" style="margin-bottom: 6px;"><i class="fa fa-search" style="color:#3B86C4;"></i> Tra cứu theo Biển kiểm soát hoặc xem Danh sách xe theo Tuyến:</div>
-          <input type="text" id="txtSearchBks" class="form-control" style="font-size: 13px; font-weight: bold; text-transform: uppercase; height: 34px;" placeholder="Nhập biển số hoặc chọn đơn vị chủ quản/tuyến bên dưới" oninput="timKiemXeLive()">
-
-          <div class="fleet-filter-grid">
+        <div class="p-4 space-y-4">
+          <!-- 3 cột lọc ngang (Searchable Combobox) -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <div style="font-size:11px; font-weight:bold; color:#555; margin-bottom:4px;">Đơn vị chủ quản</div>
-              <select id="selXePublicXn" class="form-control select2-search" style="width:100%;">
-                <option value="">-- Tất cả Đơn vị chủ quản --</option>
-              </select>
+              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Đơn vị chủ quản</label>
+              <select id="selXn" class="w-full h-10"></select>
             </div>
             <div>
-              <div style="font-size:11px; font-weight:bold; color:#555; margin-bottom:4px;">Tuyến buýt</div>
-              <select id="selXePublicTuyen" class="form-control select2-search" style="width:100%;">
-                <option value="">-- Tất cả tuyến --</option>
-              </select>
+              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Tuyến xe buýt</label>
+              <select id="selTuyen" class="w-full h-10"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Ngày áp dụng (Tab)</label>
+              <select id="selNgay" class="w-full h-10"></select>
             </div>
           </div>
 
-          <div class="fleet-toolbar">
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:11px; font-weight:bold; color:#555;">Trạng thái:</span>
-              <div class="fleet-pill-group" id="fleetStatusPills">
-                <button type="button" class="fleet-pill-btn active" data-status="" onclick="chonTrangThaiXePublic('')">Tất cả</button>
-                <button type="button" class="fleet-pill-btn" data-status="active" onclick="chonTrangThaiXePublic('active')">Hoạt động</button>
-                <button type="button" class="fleet-pill-btn" data-status="dp" onclick="chonTrangThaiXePublic('dp')">Dự phòng (DP)</button>
-              </div>
+          <!-- Chọn thứ + Cụm nút chức năng -->
+          <div class="pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div id="dayPills" class="flex flex-wrap gap-1.5">
+              <button data-day="T2" class="day-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-brand text-white border border-brand">T2</button>
+              <button data-day="T3" class="day-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-brand">T3</button>
+              <button data-day="T4" class="day-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-brand">T4</button>
+              <button data-day="T5" class="day-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-brand">T5</button>
+              <button data-day="T6" class="day-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-brand">T6</button>
+              <button data-day="T7" class="day-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-brand">T7</button>
+              <button data-day="CN" class="day-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-brand">CN</button>
             </div>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <div class="fleet-pill-group" id="fleetViewModePills">
-                <button type="button" class="fleet-pill-btn active" data-mode="auto" onclick="chonCheDoHienThiXe('auto')">Tự động</button>
-                <button type="button" class="fleet-pill-btn" data-mode="table" onclick="chonCheDoHienThiXe('table')"><i class="fa fa-list"></i> Bảng</button>
-                <button type="button" class="fleet-pill-btn" data-mode="card" onclick="chonCheDoHienThiXe('card')"><i class="fa fa-th-large"></i> Thẻ</button>
-              </div>
-              <button type="button" onclick="datLaiBoLocXePublic()" style="background:#FFF; color:#333; border:1px solid #CCC; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer;">
-                <i class="fa fa-refresh"></i> Đặt lại
-              </button>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button data-mode="ngang" class="btn-chart h-9 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold transition">Xem biểu đồ ngang</button>
+              <button data-mode="doc" class="btn-chart h-9 px-3.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold transition">Xem biểu đồ dọc</button>
+              <button data-mode="tong" class="btn-chart h-9 px-3.5 rounded-lg bg-gold hover:opacity-90 text-white text-xs font-semibold transition">Xem tổng lượt</button>
+              <button id="btnResetChart" class="h-9 px-3.5 rounded-lg bg-white border border-slate-300 hover:border-brand text-slate-700 text-xs font-medium transition">Đặt lại</button>
             </div>
-          </div>
-        </div>
-        <div id="ketQuaTraCuuXe">
-          <div style="text-align:center; padding:24px 12px; color:#666; background:#FFF; border:1px dashed #C4D5E5; border-radius:6px;">
-            <i class="fa fa-bus" style="font-size:24px; color:#3B86C4; margin-bottom:6px; display:block;"></i>
-            Nhập <strong>Biển kiểm soát</strong> hoặc chọn <strong>Đơn vị chủ quản / Tuyến buýt</strong> để xem danh sách phương tiện công khai.
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <nav class="bottom-nav">
-    <button class="nav-btn active" id="btnNavBieuDo" onclick="chuyenTab('tab-bieudo')">
-      <i class="fa fa-calendar"></i>
-      <span>Biểu đồ</span>
-    </button>
-    <button class="nav-btn" id="btnNavXe" onclick="chuyenTab('tab-xe')">
-      <i class="fa fa-id-card-o"></i>
-      <span>Tra cứu xe</span>
-    </button>
-    <a href="admin.html" class="nav-btn">
-      <i class="fa fa-cogs"></i>
-      <span>Quản trị</span>
-    </a>
+      <!-- THÔNG TIN & SƠ ĐỒ TUYẾN -->
+      <div id="routeInfoCard" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <div class="text-xs font-semibold text-brand uppercase tracking-wide">Thông tin tuyến</div>
+            <div id="riTitle" class="text-base font-bold text-slate-800 mt-0.5"></div>
+          </div>
+          <button id="btnJumpToFleet" class="px-3 py-1.5 rounded-lg bg-brand-soft text-brand border border-[#cce3ea] text-xs font-semibold hover:bg-brand hover:text-white transition whitespace-nowrap">
+            Danh sách xe tuyến này →
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 text-xs">
+          <div><span class="text-slate-400 block">Đơn vị</span><span id="riXn" class="font-semibold text-slate-700"></span></div>
+          <div><span class="text-slate-400 block">Đầu A – B</span><span id="riEnds" class="font-semibold text-slate-700"></span></div>
+          <div><span class="text-slate-400 block">Xe vận doanh / KH</span><span id="riVehicles" class="font-semibold text-slate-700"></span></div>
+          <div><span class="text-slate-400 block">Loại xe</span><span id="riType" class="font-semibold text-slate-700"></span></div>
+        </div>
+      </div>
+
+      <!-- KẾT QUẢ BIỂU ĐỒ -->
+      <div id="chartResultCard" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
+          <div id="chartTitle" class="text-sm font-semibold text-brand">Biểu đồ vận hành chi tiết</div>
+          <span id="chartBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-brand-soft text-brand"></span>
+        </div>
+        <div class="overflow-x-auto p-3">
+          <div id="chartTableWrap" class="text-xs text-slate-600"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TRA CỨU XE -->
+    <section id="tab-xe" class="tab-pane space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-brand">Tra cứu phương tiện hoạt động</h2>
+          <span id="fleetCount" class="text-xs font-semibold text-slate-500"></span>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Đơn vị chủ quản</label>
+              <select id="selXeXn" class="w-full h-10"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Tuyến xe buýt</label>
+              <select id="selXeTuyen" class="w-full h-10"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Tìm biển số xe</label>
+              <input id="inputBienSo" type="text" placeholder="VD: 29B12345..." class="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+            <button data-status="" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-brand text-white border border-brand">Tất cả</button>
+            <button data-status="active" class="status-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-brand">Hoạt động</button>
+            <button data-status="dp" class="status-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-brand">Dự phòng (DP)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="fleetResult" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAV (MOBILE) -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 h-14 bg-white border-t border-slate-200 flex z-40">
+    <button data-tab="tab-bieudo" class="nav-mob flex-1 flex flex-col items-center justify-center text-[11px] font-semibold text-brand border-t-2 border-gold">Biểu đồ</button>
+    <button data-tab="tab-xe" class="nav-mob flex-1 flex flex-col items-center justify-center text-[11px] font-medium text-slate-500 border-t-2 border-transparent">Tra cứu xe</button>
+    <a href="/v2/admin.html" class="flex-1 flex flex-col items-center justify-center text-[11px] font-medium text-slate-500 border-t-2 border-transparent">Quản trị</a>
+    <a href="/" class="flex-1 flex flex-col items-center justify-center text-[11px] font-medium text-slate-500 border-t-2 border-transparent">Bản cũ</a>
   </nav>
 
   <script>
-    const API_BASE = "https://dieu-hanh-bus.onrender.com";
+    const state = { allRoutes: [], charts: [], selectedDay: 'T2', fleetStatus: '' };
+    const normCode = (v) => {
+      const m = String(v || '').trim().match(/^([0-9A-Za-z]+)/);
+      return m ? m[1].toUpperCase().replace(/[^0-9A-Z]/g, '') : '';
+    };
 
-    let danhMucData = [];
-    let allRoutes = [];
-    let timeoutSearch = null;
+    // --- SEARCHABLE COMBOBOX ---
+    function initCombo(selectId, placeholder) {
+      const sel = document.getElementById(selectId);
+      if (!sel || sel.dataset.combo === '1') return;
+      sel.dataset.combo = '1';
+      sel.classList.add('hidden');
 
-    function sapXepThongMinh(a, b) {
-      let strA = String(a || "").trim();
-      let strB = String(b || "").trim();
-      return strA.localeCompare(strB, undefined, { numeric: true, sensitivity: 'base' });
+      const wrap = document.createElement('div');
+      wrap.className = 'relative';
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-left flex items-center justify-between gap-2 hover:border-brand focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition';
+      trigger.innerHTML = '<span class="truncate text-slate-700 js-lbl"></span><svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>';
+      wrap.appendChild(trigger);
+
+      const panel = document.createElement('div');
+      panel.className = 'hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-40 overflow-hidden';
+      panel.innerHTML = `
+        <div class="p-2 border-b border-slate-100">
+          <input type="text" placeholder="${placeholder}" class="js-q w-full h-8 px-2.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-brand" />
+        </div>
+        <div class="js-list max-h-60 overflow-y-auto py-1"></div>
+      `;
+      wrap.appendChild(panel);
+
+      const lbl = trigger.querySelector('.js-lbl');
+      const qEl = panel.querySelector('.js-q');
+      const listEl = panel.querySelector('.js-list');
+
+      const sync = () => {
+        const opt = sel.options[sel.selectedIndex];
+        lbl.textContent = opt ? opt.textContent : placeholder;
+      };
+      const render = (txt = '') => {
+        const q = txt.trim().toLowerCase();
+        const opts = [...sel.options].filter(o => !q || o.textContent.toLowerCase().includes(q));
+        listEl.innerHTML = opts.length
+          ? opts.map(o => `<button type="button" data-val="${o.value.replace(/"/g, '&quot;')}" class="w-full text-left px-3 py-2 text-xs transition ${o.value === sel.value ? 'bg-brand-soft text-brand font-semibold' : 'text-slate-700 hover:bg-slate-50'}">${o.textContent}</button>`).join('')
+          : '<div class="px-3 py-3 text-xs text-slate-400 text-center">Không tìm thấy</div>';
+        listEl.querySelectorAll('button').forEach(b => {
+          b.onclick = () => {
+            sel.value = b.dataset.val;
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            panel.classList.add('hidden');
+            sync();
+          };
+        });
+      };
+
+      trigger.onclick = (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.js-combo-panel').forEach(p => { if (p !== panel) p.classList.add('hidden'); });
+        panel.classList.add('js-combo-panel');
+        const open = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden');
+        if (open) { qEl.value = ''; render(''); setTimeout(() => qEl.focus(), 10); }
+      };
+      qEl.oninput = () => render(qEl.value);
+      qEl.onclick = e => e.stopPropagation();
+      document.addEventListener('click', () => panel.classList.add('hidden'));
+      new MutationObserver(() => { sync(); if (!panel.classList.contains('hidden')) render(qEl.value); }).observe(sel, { childList: true });
+      sel.addEventListener('change', sync);
+      sync();
     }
 
-    function chuanHoaTenXe(xe) {
-      let nhanHieu = (xe.nhanHieu || "").trim();
-      let chungLoai = (xe.chungLoai || "").trim();
-      if (nhanHieu && chungLoai) {
-        if (!chungLoai.toLowerCase().includes(nhanHieu.toLowerCase())) {
-          return `${nhanHieu} ${chungLoai}`;
-        }
-        return chungLoai;
-      }
-      return chungLoai || nhanHieu || "-";
-    }
-
-    function chuyenTab(tabId) {
-      $('.tab-content').removeClass('active');
-      $('.nav-btn').removeClass('active');
-      $('#' + tabId).addClass('active');
-
-      if (tabId === 'tab-bieudo') $('#btnNavBieuDo').addClass('active');
-      else if (tabId === 'tab-xe') $('#btnNavXe').addClass('active');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    $(document).ready(function() {
-      let _lastMarquee = null;
-      function capNhatMarqueeRealtime() {
-        fetch(`${API_BASE}/api/thong-bao-chi-tiet`)
-          .then(r => r.json())
-          .then(res => {
-            const txt = (res && res.success ? (res.currentActiveText || res.defaultText || "") : "").trim();
-            if (txt === _lastMarquee) return;
-            const isFirst = _lastMarquee === null;
-            _lastMarquee = txt;
-            if (txt !== "") {
-              $('#marqueeText').html(`<span>${txt}</span>`);
-              if (isFirst) $('#marqueeWrapper').css('display', 'flex');
-              else $('#marqueeWrapper').css('display', 'flex').hide().fadeIn(300);
-            } else {
-              if (isFirst) $('#marqueeWrapper').hide();
-              else $('#marqueeWrapper').fadeOut(300);
-            }
-          }).catch(() => {
-            if (_lastMarquee === null) $('#marqueeWrapper').hide();
-          });
-      }
-      capNhatMarqueeRealtime();
-      setInterval(() => { if (!document.hidden) capNhatMarqueeRealtime(); }, 30000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) capNhatMarqueeRealtime(); });
-
-      $('.select2-search').select2({
-        language: { noResults: () => "Không tìm thấy kết quả phù hợp" }
+    // --- TABS ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.toggle('active', el.id === tabId));
+      document.querySelectorAll('.nav-desk').forEach(b => {
+        b.className = b.dataset.tab === tabId
+          ? 'nav-desk px-4 py-2 rounded-lg text-sm font-semibold text-brand bg-brand-soft border-b-2 border-gold'
+          : 'nav-desk px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-brand hover:bg-brand-soft';
       });
-
-      $('#selXn').on('change', onXnChange);
-      $('#selTuyen').on('change', onTuyenChange);
-      $('#selNgayApDung').on('change', () => {
-        if ($('#selTuyen').val() && $('#selNgayApDung').val()) {
-          xemBieuDo();
-        }
+      document.querySelectorAll('.nav-mob').forEach(b => {
+        b.className = b.dataset.tab === tabId
+          ? 'nav-mob flex-1 flex flex-col items-center justify-center text-[11px] font-semibold text-brand border-t-2 border-gold'
+          : 'nav-mob flex-1 flex flex-col items-center justify-center text-[11px] font-medium text-slate-500 border-t-2 border-transparent';
       });
+      if (tabId === 'tab-xe') loadFleet();
+    }
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
-      napDanhMuc();
+    // --- MARQUEE ---
+    fetch('/api/thong-bao').then(r => r.json()).then(res => {
+      const text = res.text || res.noiDung || res.thongBao || '';
+      if (text) {
+        document.getElementById('marqueeText').textContent = text;
+        document.getElementById('marqueeBox').classList.remove('hidden');
+      }
+    }).catch(() => {});
+
+    // --- LOAD DANH MỤC (KHỚP 100% server.js) ---
+    async function loadDanhMuc() {
+      const res = await fetch('/api/danh-muc').then(r => r.json());
+      if (!res || !res.success) return;
+      state.allRoutes = res.allRoutes || [];
+      state.charts = res.data || [];
+
+      const xns = [...new Set(state.allRoutes.map(r => r.xn).filter(Boolean))].sort();
+      document.getElementById('metaSummary').textContent = `${state.allRoutes.length} tuyến · ${xns.length} đơn vị`;
+
+      const fillXn = (id) => {
+        document.getElementById(id).innerHTML = '<option value="">-- Tất cả đơn vị --</option>' +
+          xns.map(xn => `<option value="${xn}">${xn}</option>`).join('');
+      };
+      fillXn('selXn'); fillXn('selXeXn');
+      fillRoutes('selXn', 'selTuyen', true);
+      fillRoutes('selXeXn', 'selXeTuyen', false);
+    }
+
+    function fillRoutes(xnId, tuyenId, updateTabs) {
+      const xn = document.getElementById(xnId).value;
+      const list = xn ? state.allRoutes.filter(r => r.xn === xn) : state.allRoutes;
+      document.getElementById(tuyenId).innerHTML = '<option value="">-- Chọn tuyến xe buýt --</option>' +
+        list.map(r => `<option value="${r.tenTuyen}">${r.tenTuyen}</option>`).join('');
+      if (updateTabs) fillTabs();
+    }
+
+    function fillTabs() {
+      const tuyen = document.getElementById('selTuyen').value;
+      const selNgay = document.getElementById('selNgay');
+      const infoCard = document.getElementById('routeInfoCard');
+      if (!tuyen) {
+        selNgay.innerHTML = '<option value="">-- Chọn tuyến trước --</option>';
+        infoCard.classList.add('hidden');
+        return;
+      }
+      const route = state.allRoutes.find(r => r.tenTuyen === tuyen);
+      if (route) {
+        infoCard.classList.remove('hidden');
+        document.getElementById('riTitle').textContent = route.tenTuyen;
+        document.getElementById('riXn').textContent = route.xn || '-';
+        document.getElementById('riEnds').textContent = `${route.dauA || '?'} ⇄ ${route.dauB || '?'}`;
+        document.getElementById('riVehicles').textContent = `${route.soXeVd || 0} / ${route.soXeKh || 0} xe`;
+        document.getElementById('riType').textContent = `${route.loaiXe || '-'} ${route.sucChua ? '(' + route.sucChua + ')' : ''}`;
+      }
+      const code = normCode(tuyen);
+      const matching = state.charts.filter(c => normCode(c.tuyen) === code || normCode(c.tenTab) === code);
+      selNgay.innerHTML = matching.length
+        ? matching.map(c => `<option value="${c.tenTab}">${c.tenTab}</option>`).join('')
+        : '<option value="">-- Chưa có biểu đồ --</option>';
+    }
+
+    document.getElementById('selXn').addEventListener('change', () => fillRoutes('selXn', 'selTuyen', true));
+    document.getElementById('selTuyen').addEventListener('change', fillTabs);
+    document.getElementById('selXeXn').addEventListener('change', () => { fillRoutes('selXeXn', 'selXeTuyen', false); loadFleet(); });
+    document.getElementById('selXeTuyen').addEventListener('change', loadFleet);
+
+    // --- PILL CHỌN THỨ ---
+    document.querySelectorAll('.day-pill').forEach(btn => {
+      btn.onclick = () => {
+        state.selectedDay = btn.dataset.day;
+        document.querySelectorAll('.day-pill').forEach(b => {
+          b.className = b === btn
+            ? 'day-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-brand text-white border border-brand'
+            : 'day-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-brand';
+        });
+      };
     });
 
-    let _publicFleetStatus = '';
-    let _publicFleetViewMode = 'auto';
-    let _lastPublicFleetData = [];
-
-    function chonTrangThaiXePublic(st) {
-      _publicFleetStatus = st;
-      $('#fleetStatusPills .fleet-pill-btn').removeClass('active');
-      $(`#fleetStatusPills .fleet-pill-btn[data-status="${st}"]`).addClass('active');
-      timKiemXeLive(true);
-    }
-
-    function chonCheDoHienThiXe(mode) {
-      _publicFleetViewMode = mode;
-      $('#fleetViewModePills .fleet-pill-btn').removeClass('active');
-      $(`#fleetViewModePills .fleet-pill-btn[data-mode="${mode}"]`).addClass('active');
-      renderKetQuaXePublic(_lastPublicFleetData);
-    }
-
-    function datLaiBoLocXePublic() {
-      $('#txtSearchBks').val('');
-      $('#selXePublicXn').val('').trigger('change.select2');
-      capNhatDropdownTuyenXePublic('');
-      $('#selXePublicTuyen').val('').trigger('change.select2');
-      _publicFleetStatus = '';
-      $('#fleetStatusPills .fleet-pill-btn').removeClass('active');
-      $('#fleetStatusPills .fleet-pill-btn[data-status=""]').addClass('active');
-      _lastPublicFleetData = [];
-      $('#ketQuaTraCuuXe').html(`
-        <div style="text-align:center; padding:24px 12px; color:#666; background:#FFF; border:1px dashed #C4D5E5; border-radius:6px;">
-          <i class="fa fa-bus" style="font-size:24px; color:#3B86C4; margin-bottom:6px; display:block;"></i>
-          Nhập <strong>Biển kiểm soát</strong> hoặc chọn <strong>Đơn vị chủ quản / Tuyến buýt</strong> để xem danh sách phương tiện công khai.
-        </div>
-      `);
-    }
-
-    function capNhatDropdownTuyenXePublic(xnFilter) {
-      const $selTuyen = $('#selXePublicTuyen');
-      const prevVal = $selTuyen.val() || '';
-      $selTuyen.empty().append('<option value="">-- Tất cả tuyến --</option>');
-      if (!xnFilter) {
-        $selTuyen.append('<option value="DP">DP - Bến Dự Phòng (DP)</option>');
-      }
-
-      const routeMap = new Map();
-      (allRoutes || []).forEach(r => {
-        if (r.status === 'locked') return;
-        if (xnFilter && r.xn !== xnFilter) return;
-        const ma = extractMaTuyenIdx(r.maTuyen || r.tenTuyen);
-        if (ma && !routeMap.has(ma)) {
-          if (!isIdxRouteHidden(r)) routeMap.set(ma, r.tenTuyen || `Tuyến ${ma}`);
+    // --- XEM BIỂU ĐỒ (NGANG / DỌC / TỔNG LƯỢT) ---
+    document.querySelectorAll('.btn-chart').forEach(btn => {
+      btn.onclick = async () => {
+        const mode = btn.dataset.mode;
+        const tuyen = document.getElementById('selTuyen').value;
+        const tab = document.getElementById('selNgay').value;
+        const card = document.getElementById('chartResultCard');
+        const wrap = document.getElementById('chartTableWrap');
+        card.classList.remove('hidden');
+        if (!tuyen || !tab) {
+          wrap.innerHTML = '<div class="py-6 text-center text-amber-600">Vui lòng chọn Tuyến và Ngày áp dụng.</div>';
+          return;
         }
-      });
-      (danhMucData || []).forEach(item => {
-        if (xnFilter && item.xn !== xnFilter) return;
-        const ma = extractMaTuyenIdx(item.tuyen);
-        if (ma && !routeMap.has(ma)) {
-          routeMap.set(ma, item.tuyen);
-        }
-      });
-
-      Array.from(routeMap.entries())
-        .sort((a, b) => sapXepThongMinh(a[0], b[0]))
-        .forEach(([ma, ten]) => {
-          $selTuyen.append(new Option(ten, ma));
-        });
-
-      if (prevVal && $selTuyen.find(`option[value="${prevVal}"]`).length) {
-        $selTuyen.val(prevVal);
-      } else {
-        $selTuyen.val('');
-      }
-      $selTuyen.trigger('change.select2');
-    }
-
-    function moDanhSachXeTuBieuDo() {
-      const xn = $('#selXn').val() || '';
-      const tenTuyen = $('#selTuyen').val() || '';
-      const maTuyen = extractMaTuyenIdx(tenTuyen);
-      chuyenTab('tab-xe');
-      $('#txtSearchBks').val('');
-      if (xn) {
-        $('#selXePublicXn').val(xn).trigger('change.select2');
-        capNhatDropdownTuyenXePublic(xn);
-      } else {
-        $('#selXePublicXn').val('').trigger('change.select2');
-        capNhatDropdownTuyenXePublic('');
-      }
-      if (maTuyen) {
-        $('#selXePublicTuyen').val(maTuyen).trigger('change.select2');
-      }
-      timKiemXeLive(true);
-    }
-
-    function renderKetQuaXePublic(matched) {
-      const $box = $('#ketQuaTraCuuXe');
-      const q = $('#txtSearchBks').val().trim();
-      const tuyenVal = $('#selXePublicTuyen').val() || '';
-      const xnVal = $('#selXePublicXn').val() || '';
-
-      if (!matched || matched.length === 0) {
-        $box.html('<p style="text-align:center; color:#d9534f; padding:18px; font-weight:bold; background:#FFF; border:1px solid #F5B7B1; border-radius:6px;">Không tìm thấy phương tiện nào phù hợp với điều kiện lọc!</p>');
-        return;
-      }
-
-      const tongSo = matched.length;
-      const soDp = matched.filter(x => x.isDp).length;
-      const soHoatDong = tongSo - soDp;
-      const first = matched[0];
-
-      let summaryLeft = `Tìm thấy <strong>${tongSo}</strong> phương tiện`;
-      let summaryRight = `Hoạt động: <strong style="color:#137333;">${soHoatDong}</strong> | Dự phòng: <strong style="color:#92400E;">${soDp}</strong>`;
-
-      if (tuyenVal && tuyenVal !== 'DP') {
-        summaryLeft = `<strong>${first.tenTuyen || 'Tuyến ' + tuyenVal}</strong> — Tổng: <strong>${tongSo}</strong> xe trên hệ thống`;
-        summaryRight = `Chỉ tiêu VD / KH: <strong>${first.soXeVd || 0} / ${first.soXeKh || 0} xe</strong>`;
-      } else if (tuyenVal === 'DP') {
-        summaryLeft = `<strong>Bến Dự Phòng (DP)</strong> — Tổng: <strong>${tongSo}</strong> xe`;
-        summaryRight = '';
-      } else if (xnVal && !q) {
-        summaryLeft = `<strong>${xnVal}</strong> — Tổng: <strong>${tongSo}</strong> phương tiện`;
-      }
-
-      let html = `
-        <div class="fleet-summary-bar">
-          <div><i class="fa fa-info-circle" style="color:#3B86C4;"></i> ${summaryLeft}</div>
-          ${summaryRight ? `<div>${summaryRight}</div>` : ''}
-        </div>
-      `;
-
-      const useTable = _publicFleetViewMode === 'table' || (_publicFleetViewMode === 'auto' && !q && (tuyenVal || xnVal));
-
-      if (useTable) {
-        html += `
-
-<div id="xepNotBar" style="display:none;margin:10px 0 12px 0;padding:10px 12px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;">
-  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-    <strong id="xnTitleLabel" style="color:#0F172A;">🔁 Phân nốt:</strong>
-    <button id="xnPrevDayBtn" type="button" style="padding:3px 8px;border:1px solid #CBD5E1;background:#FFF;border-radius:6px;cursor:pointer;">◀</button>
-    <input id="xnDateInput" type="date" style="padding:4px 8px;border:1px solid #CBD5E1;border-radius:6px;">
-    <button id="xnNextDayBtn" type="button" style="padding:3px 8px;border:1px solid #CBD5E1;background:#FFF;border-radius:6px;cursor:pointer;">▶</button>
-    <input id="xnVehicleInput" type="text" placeholder="Tìm nhanh biển số xe..." style="width:170px;padding:4px 8px;border:1px solid #CBD5E1;border-radius:6px;">
-    <span id="xnSearchResult" style="font-weight:700;color:#B45309;"></span>
-  </div>
-  <div id="xnRosterChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
-</div>
-
-<div class="table-scroll">
-            <table class="table-public-fleet">
-              <thead>
-                <tr>
-                  <th style="width:44px; text-align:center;">STT</th>
-                  <th style="width:115px; text-align:center;">Biển kiểm soát</th>
-                  <th style="width:75px; text-align:center;">Tuyến</th>
-                  <th>Chủng loại xe</th>
-                  <th style="width:82px; text-align:center;">Sức chứa</th>
-                  <th style="width:72px; text-align:center;">Năm SX</th>
-                  <th>Đơn vị chủ quản</th>
-                  <th style="width:105px; text-align:center;">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
-        `;
-
-        matched.forEach((xe, i) => {
-          const sucChuaClean = String(xe.sucChua || '').replace(/chỗ/gi, '').trim();
-          const hienThiSucChua = sucChuaClean ? `${sucChuaClean} chỗ` : '-';
-          const tenChungLoaiHienThi = chuanHoaTenXe(xe);
-          const ma = String(xe.maTuyen || '-').toUpperCase();
-          const badgeTrangThai = xe.isDp
-            ? '<span class="badge-fleet-dp">Dự phòng (DP)</span>'
-            : '<span class="badge-fleet-active">Hoạt động</span>';
-          const tuyenCell = ma === 'DP'
-            ? '<span class="badge-route-pill" style="background:#FEF3C7;color:#92400E;border-color:#FCD34D;cursor:default;">DP</span>'
-            : `<button type="button" class="badge-route-pill" title="Xem biểu đồ tuyến ${ma}" onclick="chuyenNhanhSangBieuDo('${String(xe.xn || '').replace(/'/g, "\\'")}', '${String(xe.tenTuyen || '').replace(/'/g, "\\'")}', '${ma}')">${ma}</button>`;
-
-          html += `
-            <tr>
-              <td style="text-align:center; font-weight:bold; color:#555;">${i + 1}</td>
-              <td style="text-align:center; font-weight:bold; color:#111; white-space:nowrap;">${xe.bks || '-'}</td>
-              <td style="text-align:center;">${tuyenCell}</td>
-              <td>${tenChungLoaiHienThi}</td>
-              <td style="text-align:center; white-space:nowrap;">${hienThiSucChua}</td>
-              <td style="text-align:center; white-space:nowrap;">${xe.namSx || '-'}</td>
-              <td style="color:#555;">${xe.xn || '-'}</td>
-              <td style="text-align:center;">${badgeTrangThai}</td>
-            </tr>
-          `;
-        });
-
-        html += '</tbody></table></div>';
-      } else {
-        matched.forEach(xe => {
-          const sucChuaClean = String(xe.sucChua || '').replace(/chỗ/gi, '').trim();
-          const hienThiSucChua = sucChuaClean ? `${sucChuaClean} chỗ` : '-';
-          const tenChungLoaiHienThi = chuanHoaTenXe(xe);
-          const badgeTrangThai = xe.isDp
-            ? '<span class="badge-fleet-dp" style="margin-left:8px;">Dự phòng (DP)</span>'
-            : '<span class="badge-fleet-active" style="margin-left:8px;">Hoạt động</span>';
-          const isDpRoute = String(xe.maTuyen || '').toUpperCase() === 'DP';
-
-          html += `
-            <div class="bus-card-custom">
-              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:2px;">
-                <div style="font-size: 18px; font-weight: 800; color: #111;">${xe.bks}${badgeTrangThai}</div>
-              </div>
-              <div style="font-size: 13px; font-weight: bold; color: #2C3E50; margin-bottom: 8px;">${xe.tenTuyen || 'Tuyến ' + xe.maTuyen}</div>
-              <hr style="border: none; border-top: 1px solid #E1E4E8; margin: 8px 0;">
-              <div style="font-size: 12px; color: #333; line-height: 1.55;">
-                <div><strong>Chủng loại:</strong> ${tenChungLoaiHienThi}</div>
-                <div><strong>Sức chứa:</strong> ${hienThiSucChua}</div>
-                <div><strong>Năm sản xuất:</strong> ${xe.namSx || '-'}</div>
-                <div><strong>Đơn vị:</strong> ${xe.xn || 'Transerco'}</div>
-                ${!isDpRoute ? `<div style="color: #0F86DB; font-weight: bold; margin-top: 4px;"><i class="fa fa-bus"></i> Tổng số xe tuyến (Vận doanh / Kế hoạch): ${xe.soXeVd || 0} / ${xe.soXeKh || 0} xe</div>` : ''}
-              </div>
-              ${!isDpRoute ? `
-              <div style="margin-top: 10px; border-top: 1px dashed #E1E4E8; padding-top: 8px; text-align: right;">
-                <button onclick="chuyenNhanhSangBieuDo('${String(xe.xn || '').replace(/'/g, "\\'")}', '${String(xe.tenTuyen || '').replace(/'/g, "\\'")}', '${xe.maTuyen}')" style="background: #27AE60; color: #FFF; border: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; width: 100%;">
-                  <i class="fa fa-calendar"></i> Xem biểu đồ Tuyến ${xe.maTuyen}
-                </button>
-                <button onclick="openIdxRouteMap('${xe.maTuyen}')" style="background: #2980B9; color: #FFF; border: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 6px;">
-                  <i class="fa fa-map-o"></i> Xem bản đồ Tuyến ${xe.maTuyen}
-                </button>
-              </div>` : ''}
-            </div>
-          `;
-        });
-      }
-
-      $box.html(html);
-    }
-
-    function timKiemXeLive(immediate = false) {
-      clearTimeout(timeoutSearch);
-      const q = $('#txtSearchBks').val().trim();
-      const tuyenVal = $('#selXePublicTuyen').val() || '';
-      const xnVal = $('#selXePublicXn').val() || '';
-      const $box = $('#ketQuaTraCuuXe');
-
-      if (!q && !tuyenVal && !xnVal) {
-        _lastPublicFleetData = [];
-        $box.html(`
-          <div style="text-align:center; padding:24px 12px; color:#666; background:#FFF; border:1px dashed #C4D5E5; border-radius:6px;">
-            <i class="fa fa-bus" style="font-size:24px; color:#3B86C4; margin-bottom:6px; display:block;"></i>
-            Nhập <strong>Biển kiểm soát</strong> hoặc chọn <strong>Đơn vị chủ quản / Tuyến buýt</strong> để xem danh sách phương tiện công khai.
-          </div>
-        `);
-        return;
-      }
-
-      const runFetch = async () => {
-        $box.html('<p style="text-align:center; padding:18px; color:#777;"><i class="fa fa-spinner fa-spin"></i> Đang tải danh sách phương tiện...</p>');
+        const modeLabel = mode === 'ngang' ? 'Biểu đồ ngang' : (mode === 'doc' ? 'Biểu đồ dọc' : 'Tổng lượt');
+        document.getElementById('chartTitle').textContent = `${modeLabel}: ${tuyen}`;
+        document.getElementById('chartBadge').textContent = `${tab} · ${state.selectedDay}`;
+        wrap.innerHTML = '<div class="py-6 text-center text-slate-400">Đang tải dữ liệu...</div>';
         try {
-          const params = new URLSearchParams();
-          if (q) params.set('q', q.replace(/[\s\-\.]/g, ''));
-          if (tuyenVal) params.set('tuyen', tuyenVal);
-          if (xnVal) params.set('xn', xnVal);
-          if (_publicFleetStatus) params.set('status', _publicFleetStatus);
-
-          const res = await fetch(`${API_BASE}/api/tim-kiem-xe?${params.toString()}`).then(r => r.json());
-          if (!res.success || !Array.isArray(res.data)) {
-            _lastPublicFleetData = [];
-            renderKetQuaXePublic([]);
+          const res = await fetch(`/api/table-data?tab=${encodeURIComponent(tab)}&tuyen=${encodeURIComponent(tuyen)}`).then(r => r.json());
+          if (!res || !res.success) {
+            wrap.innerHTML = `<div class="py-6 text-center text-red-500">${res?.message || 'Không tải được dữ liệu.'}</div>`;
             return;
           }
-
-          const matched = res.data.slice().sort((a, b) => {
-            const cmpTuyen = sapXepThongMinh(a.maTuyen, b.maTuyen);
-            return cmpTuyen !== 0 ? cmpTuyen : sapXepThongMinh(a.bks, b.bks);
-          });
-
-          _lastPublicFleetData = matched;
-          renderKetQuaXePublic(matched);
-        } catch (err) {
-          $box.html('<p style="text-align:center; color:red; padding:15px;">Lỗi kết nối máy chủ!</p>');
+          const rows = res.data || res.rows || res.table || [];
+          if (typeof res.html === 'string' && res.html.trim()) {
+            wrap.innerHTML = res.html;
+          } else if (Array.isArray(rows) && rows.length) {
+            wrap.innerHTML = '<table class="bi-table w-full text-xs">' + rows.map((r, i) =>
+              `<tr>${(Array.isArray(r) ? r : Object.values(r)).map(c => i === 0 ? `<th>${c ?? ''}</th>` : `<td class="text-center">${c ?? ''}</td>`).join('')}</tr>`
+            ).join('') + '</table>';
+          } else {
+            wrap.innerHTML = `<pre class="text-xs bg-slate-50 p-3 rounded-lg overflow-auto">${JSON.stringify(res, null, 2).slice(0, 4000)}</pre>`;
+          }
+        } catch (e) {
+          wrap.innerHTML = '<div class="py-6 text-center text-red-500">Lỗi kết nối server.</div>';
         }
       };
-
-      if (immediate) runFetch();
-      else timeoutSearch = setTimeout(runFetch, 260);
-    }
-
-    async function napDanhMuc() {
-      try {
-        const response = await fetch(`${API_BASE}/api/danh-muc`);
-        const res = await response.json();
-        if (!res || !res.success) return;
-
-        danhMucData = res.data || [];
-        allRoutes = res.allRoutes || [];
-
-        const xnSet = new Set();
-        allRoutes.forEach(r => { if (r.xn) xnSet.add(r.xn); });
-        danhMucData.forEach(item => { if (item.xn) xnSet.add(item.xn); });
-
-        const sortedXn = Array.from(xnSet).sort((a, b) => sapXepThongMinh(a, b));
-
-        const $selXn = $('#selXn');
-        $selXn.empty().append('<option value="">Chọn đơn vị chủ quản</option>');
-        sortedXn.forEach(xn => { $selXn.append(new Option(xn, xn)); });
-        $selXn.trigger('change');
-
-        const $selXePublicXn = $('#selXePublicXn');
-        $selXePublicXn.empty().append('<option value="">-- Tất cả Đơn vị chủ quản --</option>');
-        sortedXn.forEach(xn => { $selXePublicXn.append(new Option(xn, xn)); });
-        $selXePublicXn.trigger('change.select2');
-        capNhatDropdownTuyenXePublic('');
-      } catch (err) {
-        console.error('Lỗi nạp danh mục:', err);
-      }
-    }
-
-    $(document).ready(function() {
-      $('#selXePublicXn, #selXePublicTuyen').select2({
-        width: '100%',
-        language: { noResults: () => 'Không tìm thấy kết quả phù hợp' }
-      });
-      $('#selXePublicXn').on('change', function() {
-        capNhatDropdownTuyenXePublic($(this).val() || '');
-        timKiemXeLive(true);
-      });
-      $('#selXePublicTuyen').on('change', function() {
-        timKiemXeLive(true);
-      });
     });
 
-    function onXnChange() {
-      const xn = $('#selXn').val();
-      const $selTuyen = $('#selTuyen');
-      const $selNgay = $('#selNgayApDung');
+    document.getElementById('btnResetChart').onclick = () => {
+      document.getElementById('selXn').value = '';
+      fillRoutes('selXn', 'selTuyen', true);
+      document.getElementById('chartResultCard').classList.add('hidden');
+    };
 
-      $selTuyen.empty().append('<option value="">Chọn tuyến</option>');
-      $selNgay.empty().append('<option value="">Chọn tuyến trước</option>');
+    document.getElementById('btnJumpToFleet').onclick = () => {
+      document.getElementById('selXeXn').value = document.getElementById('selXn').value;
+      fillRoutes('selXeXn', 'selXeTuyen', false);
+      document.getElementById('selXeTuyen').value = document.getElementById('selTuyen').value;
+      switchTab('tab-xe');
+    };
 
-      if (!xn) { $selTuyen.trigger('change'); $selNgay.trigger('change'); return; }
-
-      const tuyenSet = new Set();
-      allRoutes.forEach(r => { if (r.xn === xn && r.tenTuyen) tuyenSet.add(r.tenTuyen); });
-      danhMucData.forEach(item => { if (item.xn === xn && item.tuyen) tuyenSet.add(item.tuyen); });
-
-      Array.from(tuyenSet).sort((a, b) => sapXepThongMinh(a, b)).forEach(tuyen => {
-        $selTuyen.append(new Option(tuyen, tuyen));
-      });
-      $selTuyen.trigger('change'); $selNgay.trigger('change');
-    }
-
-    function parseTabInfo(tabName) {
-      if (!tabName) return { dayRange: "Cả tuần", dateStr: "Hiện hành", dateObj: new Date(0), sortKey: "00000000" };
-      
-      let match = String(tabName).match(/(\d{1,2})[\/\.](\d{1,2})[\/\.](\d{2,4})/);
-      let dateObj = new Date(0);
-      let dateStr = "Hiện hành";
-      let sortKey = "00000000";
-      
-      if (match) {
-        let d = parseInt(match[1], 10);
-        let mo = parseInt(match[2], 10);
-        let y = parseInt(match[3], 10);
-        if (y < 100) y += 2000;
-        
-        dateObj = new Date(y, mo - 1, d);
-        
-        let dd = String(d).padStart(2, '0');
-        let mm = String(mo).padStart(2, '0');
-        let yyyy = String(y);
-        dateStr = `${dd}/${mm}/${yyyy}`;
-        sortKey = `${yyyy}${mm}${dd}`;
-      }
-
-      let dayRange = "Cả tuần";
-      let parts = tabName.split(',');
-      if (parts.length > 1) {
-        dayRange = parts.slice(1).join(',').replace(')', '').trim(); 
-      } else if (tabName.includes("CN")) {
-        dayRange = "CN";
-      }
-
-      return { dayRange, dateStr, dateObj, sortKey };
-    }
-
-    function extractMaTuyenIdx(str) {
-      const m = String(str || '').trim().match(/^([0-9A-Za-z]+)/);
-      return m ? m[1].toUpperCase().replace(/[^0-9A-Z]/g, '') : '';
-    }
-    function hienThongBaoBieuDo(msg, type = 'warn') {
-      const $el = $('#scheduleInlineNotice');
-      const st = type === 'error' ? 'background:#FDEDEC;color:#922B21;border:1px solid #F5B7B1;' : 'background:#FEF9E7;color:#7D6608;border:1px solid #F9E79F;';
-      $el.attr('style', 'display:flex;margin:12px 0;padding:10px 14px;border-radius:6px;font-size:13px;align-items:center;gap:8px;' + st)
-         .html(`<i class="fa ${type === 'error' ? 'fa-exclamation-triangle' : 'fa-info-circle'}"></i><span>${msg}</span>`);
-    }
-    function anThongBaoBieuDo() { $('#scheduleInlineNotice').hide().empty(); }
-    function locDanhMucTheoTuyen(xn, tuyen) {
-      const maTarget = extractMaTuyenIdx(tuyen), tuyenUpper = String(tuyen || '').trim().toUpperCase();
-      const isSame = (item) => {
-        const itemMa = extractMaTuyenIdx(item.maTuyen || item.tuyen || item.tenTab);
-        if (maTarget && itemMa) return itemMa === maTarget;
-        const tStr = String(item.tuyen || '').trim().toUpperCase();
-        return tStr === tuyenUpper || tStr.startsWith(tuyenUpper + ' -') || tStr.startsWith(tuyenUpper + '.');
+    // --- TRA CỨU XE ---
+    document.querySelectorAll('.status-pill').forEach(btn => {
+      btn.onclick = () => {
+        state.fleetStatus = btn.dataset.status;
+        document.querySelectorAll('.status-pill').forEach(b => {
+          b.className = b === btn
+            ? 'status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-brand text-white border border-brand'
+            : 'status-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200 hover:border-brand';
+        });
+        loadFleet();
       };
-      const byXn = danhMucData.filter(item => (!xn || item.xn === xn) && isSame(item));
-      return byXn.length ? byXn : danhMucData.filter(isSame);
-    }
-    function onTuyenChange() {
-      const xn = $('#selXn').val(), tuyen = $('#selTuyen').val(), $selNgay = $('#selNgayApDung');
-      anThongBaoBieuDo();
-      $selNgay.empty().append('<option value="">Chọn ngày áp dụng</option>');
-      if (!xn || !tuyen) { $selNgay.trigger('change'); return; }
-      const dateSet = new Set();
-      locDanhMucTheoTuyen(xn, tuyen).forEach(item => {
-        const info = parseTabInfo(item.tenTab || item.bieuDo || "");
-        if (info.sortKey !== "00000000") dateSet.add(info.dateStr);
-      });
-      const sortedDates = Array.from(dateSet).sort((a, b) => parseTabInfo(b).sortKey.localeCompare(parseTabInfo(a).sortKey));
-      const _visibleDates = sortedDates.filter(d => {
-        if (window.BusCommon && typeof window.BusCommon.isFutureDmy === 'function') {
-          return !window.BusCommon.isFutureDmy(d);
-        }
-        return true;
-      });
-      _visibleDates.forEach(d => $selNgay.append(new Option(d, d)));
-      if (_visibleDates.length) $selNgay.val(_visibleDates[0]).trigger('change');
-      else { $selNgay.append(new Option("Hiện hành", "Hiện hành")); $selNgay.val("Hiện hành").trigger('change'); }
-    }
+    });
 
-    function onDayChange() {
-      if ($('#selTuyen').val() && $('#selNgayApDung').val()) {
-        xemBieuDo();
-      }
-    }
+    let tFleet = null;
+    document.getElementById('inputBienSo').addEventListener('input', () => { clearTimeout(tFleet); tFleet = setTimeout(loadFleet, 250); });
 
-    function tenThuTiengViet(thuCode) {
-      const map = { T2: 'Thứ 2', T3: 'Thứ 3', T4: 'Thứ 4', T5: 'Thứ 5', T6: 'Thứ 6', T7: 'Thứ 7', CN: 'Chủ nhật' };
-      return map[thuCode] || thuCode;
-    }
+    async function loadFleet() {
+      const box = document.getElementById('fleetResult');
+      const count = document.getElementById('fleetCount');
+      const p = new URLSearchParams();
+      const q = document.getElementById('inputBienSo').value.trim().replace(/[\s\-\.]/g, '');
+      const t = document.getElementById('selXeTuyen').value;
+      const xn = document.getElementById('selXeXn').value;
+      if (q) p.set('q', q);
+      if (t) p.set('tuyen', t);
+      if (xn) p.set('xn', xn);
+      if (state.fleetStatus) p.set('status', state.fleetStatus);
 
-    function timKetQuaTabPhuHop(xn, tuyen, ngayChonStr, thuDaChon) {
-      if (!tuyen) return { tabName: null, notice: '' };
-      const dsTabCuaTuyen = locDanhMucTheoTuyen(xn, tuyen);
-      if (!dsTabCuaTuyen.length) return { tabName: null, notice: '' };
-
-      const enriched = dsTabCuaTuyen.map(item => {
-        const rawLabel = item.tenTab || item.bieuDo || '';
-        const info = parseTabInfo(rawLabel);
-        return {
-          item,
-          tenTab: item.tenTab || rawLabel,
-          dateStr: info.dateStr || '',
-          sortKey: info.sortKey || '00000000'
-        };
-      });
-
-      const targetInfo = parseTabInfo(ngayChonStr || '');
-      const targetKey = targetInfo.sortKey || '00000000';
-
-      // Lọc các tab khớp thứ trong tuần được chọn
-      const matchingDayTabs = enriched.filter(x => kiemTraNgayThuKhop(x.tenTab, thuDaChon));
-
-      // Ưu tiên các tab có hiệu lực <= ngày đang chọn, sắp xếp mới nhất lên đầu
-      const validUpToDate = matchingDayTabs
-        .filter(x => targetKey === '00000000' || x.sortKey === '00000000' || x.sortKey <= targetKey)
-        .sort((a, b) => b.sortKey.localeCompare(a.sortKey));
-
-      if (validUpToDate.length > 0) {
-        const chosen = validUpToDate[0];
-        let notice = '';
-        if (targetKey !== '00000000' && chosen.sortKey !== '00000000' && chosen.sortKey < targetKey) {
-          notice = `Mốc <b>${ngayChonStr}</b> không có điều chỉnh riêng cho <b>${tenThuTiengViet(thuDaChon)}</b> — đang hiển thị biểu đồ tiếp tục áp dụng từ <b>${chosen.dateStr}</b>.`;
-        }
-        return { tabName: chosen.tenTab, notice };
-      }
-
-      // Không có biểu đồ nào cho thứ này ở mốc <= ngày đã chọn -> cảnh báo rõ ràng, không hiển thị nhầm thứ khác
-      const newerTabs = matchingDayTabs
-        .filter(x => x.sortKey > targetKey)
-        .sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-      const sameDateTabs = enriched.filter(x => x.dateStr === ngayChonStr);
-      const availableLabels = sameDateTabs.map(x => x.tenTab).join(', ');
-
-      let warnMsg = `Tại mốc <b>${ngayChonStr}</b> chưa có dữ liệu biểu đồ cho <b>${tenThuTiengViet(thuDaChon)}</b>`;
-      if (availableLabels) warnMsg += ` (hệ thống chỉ lưu: <b>${availableLabels}</b>)`;
-      if (newerTabs.length > 0) {
-        warnMsg += `. Biểu đồ <b>${tenThuTiengViet(thuDaChon)}</b> hiện có áp dụng từ <b>${newerTabs[0].dateStr}</b>.`;
-      } else {
-        warnMsg += '.';
-      }
-      return { tabName: null, notice: warnMsg, isMissingDay: true };
-    }
-
-    function timTabPhuHop(xn, tuyen, ngayChonStr, thuDaChon) {
-      return timKetQuaTabPhuHop(xn, tuyen, ngayChonStr, thuDaChon).tabName;
-    }
-
-    function kiemTraNgayThuKhop(tabName, thuDaChon) {
-      let targetDay = (thuDaChon === "CN") ? "CN" : thuDaChon.replace("T", "");
-      
-      let parenMatch = String(tabName).match(/\(([^)]+)\)/);
-      if (!parenMatch) return true;
-      
-      let innerText = parenMatch[1];
-      let hasDays = /2|3|4|5|6|7|CN/i.test(innerText);
-      if (!hasDays) return true; 
-      
-      let parts = innerText.split(',').map(s => s.trim());
-      let dayParts = parts.filter(p => !p.match(/^\d{1,2}[\/\.]\d{1,2}[\/\.]\d{2,4}$/));
-      if (dayParts.length === 0) return true;
-      
-      let dayStr = dayParts.join(", ");
-      let tokens = dayStr.split(',').map(s => s.trim());
-      
-      for (let token of tokens) {
-        if (token.includes('-')) {
-          let rangeParts = token.split('-').map(s => s.trim());
-          let startStr = rangeParts[0].toUpperCase();
-          let endStr = rangeParts[1].toUpperCase();
-          
-          let parseVal = (val) => (val === "CN" ? 8 : parseInt(val, 10));
-          let startVal = parseVal(startStr);
-          let endVal = parseVal(endStr);
-          let targetVal = parseVal(targetDay);
-          
-          if (!isNaN(startVal) && !isNaN(endVal) && !isNaN(targetVal)) {
-            if (targetVal >= startVal && targetVal <= endVal) return true;
-          }
-        } else {
-          if (token.toUpperCase() === targetDay.toUpperCase()) return true;
-        }
-      }
-      
-      return false;
-    }
-    
-    let _activeChartMode = 'horizontal';
-    const _tableDataCache = {};
-
-    function xemBieuDo() {
-      if (_activeChartMode === 'vertical') return xemBieuDoDoc();
-      return xemBieuDoNgang();
-    }
-
-    function xemBieuDoNgang() {
-      _activeChartMode = 'horizontal';
-      $('#totalTripsWrapper').hide();
-      return taiVaHienThiBieuDo('horizontal');
-    }
-
-    function xemBieuDoDoc() {
-      _activeChartMode = 'vertical';
-      $('#totalTripsWrapper').hide();
-      return taiVaHienThiBieuDo('vertical');
-    }
-
-    function huyBoLocBieuDo() {
-      _activeChartMode = 'horizontal';
-      $('#selXn').val('').trigger('change');
-      $('input[name="rdDay"][value="T2"]').prop('checked', true);
-      anThongBaoBieuDo();
-      $('#routeSchemaWrapper, #viewerWrapper, #totalTripsWrapper').hide();
-      $('#mainScheduleTable, #verticalScheduleBox, #totalTripsBox').empty();
-    }
-
-    async function fetchTableDataCached(tabName, tuyen) {
-      const key = tabName + '|||' + tuyen;
-      if (_tableDataCache[key]) return _tableDataCache[key];
-      const res = await fetch(`${API_BASE}/api/table-data?tab=${encodeURIComponent(tabName)}&tuyen=${encodeURIComponent(tuyen)}`).then(r => r.json());
-      if (res && res.success) _tableDataCache[key] = res;
-      return res;
-    }
-
-    async function taiVaHienThiBieuDo(mode) {
-      const xn = $('#selXn').val();
-      const tuyen = $('#selTuyen').val();
-      const ngayApDung = $('#selNgayApDung').val();
-      const thuDaChon = $('input[name="rdDay"]:checked').val() || "T2";
-
-      if (!xn || !tuyen) {
-        hienThongBaoBieuDo("Vui lòng chọn đầy đủ Đơn vị chủ quản và Tuyến xe!", "warn");
-        return;
-      }
-
-      const lookupRes = ngayApDung ? timKetQuaTabPhuHop(xn, tuyen, ngayApDung, thuDaChon) : { tabName: null, notice: '' };
-      if (ngayApDung && lookupRes.isMissingDay) {
-        hienThongBaoBieuDo(lookupRes.notice, 'warn');
-        $('#viewerWrapper, #totalTripsWrapper').hide();
-        return;
-      }
-      if (lookupRes.notice) hienThongBaoBieuDo(lookupRes.notice, 'info');
-      else anThongBaoBieuDo();
-
-      const tabName = lookupRes.tabName;
-      const $btn = mode === 'vertical' ? $('#btnViewVertical') : $('#btnViewHorizontal');
-      const oldHtml = $btn.html();
-      $('#btnViewHorizontal, #btnViewVertical').prop('disabled', true);
-      $btn.html('<i class="fa fa-spinner fa-spin"></i> Đang tải...');
-
+      box.innerHTML = '<div class="col-span-full py-8 text-center text-slate-400 text-sm">Đang tải danh sách xe...</div>';
       try {
-        const [resTable, resTuyen] = await Promise.all([
-          tabName ? fetchTableDataCached(tabName, tuyen) : Promise.resolve(null),
-          fetch(`${API_BASE}/api/chi-tiet-tuyen?tuyen=${encodeURIComponent(tuyen)}`).then(r => r.json()).catch(() => ({ success: false }))
-        ]);
-
-        $('#btnViewHorizontal, #btnViewVertical').prop('disabled', false);
-        $btn.html(oldHtml);
-
-        const hasRouteDetails = resTuyen && resTuyen.success && (
-          (resTuyen.tramDi && resTuyen.tramDi.trim() !== "") ||
-          (resTuyen.tramVe && resTuyen.tramVe.trim() !== "") ||
-          (resTuyen.dauA && resTuyen.dauA.trim() !== "") ||
-          (resTuyen.dauB && resTuyen.dauB.trim() !== "")
-        );
-
-        if (hasRouteDetails) {
-          $('#schemaTitle').text(tuyen);
-          veSoDoTuyenSVG(
-            resTuyen.dauA || "Đầu A",
-            resTuyen.dauB || "Đầu B",
-            resTuyen.tramDi || "",
-            resTuyen.tramVe || ""
-          );
-          $('#routeSchemaWrapper').show();
-        } else {
-          $('#routeSchemaWrapper').hide();
-        }
-
-        if (!tabName) {
-          $('#viewerWrapper').hide();
-          hienThongBaoBieuDo("Tuyến này chưa có biểu đồ chạy xe phù hợp cho ngày đã chọn.", "warn");
-          return;
-        }
-
-        if (!lookupRes.notice) anThongBaoBieuDo();
-        $('#viewerWrapper').show();
-
-        if (mode === 'vertical') {
-          $('#scheduleHeaderLabel').html('<i class="fa fa-columns" style="color:#3B86C4;"></i> Biểu đồ dọc (Giờ xuất bến 2 đầu)');
-          $('#horizontalScheduleBox').hide();
-          $('#verticalScheduleBox').show();
-          hienThiBieuDoDocHTML(resTable);
-        } else {
-          $('#scheduleHeaderLabel').html('<i class="fa fa-table" style="color:#3B86C4;"></i> Biểu đồ vận hành chi tiết');
-          $('#verticalScheduleBox').hide();
-          $('#horizontalScheduleBox').show();
-          hienThiBangHTML(resTable);
-        }
-      } catch (err) {
-        $('#btnViewHorizontal, #btnViewVertical').prop('disabled', false);
-        $btn.html(oldHtml);
-        hienThongBaoBieuDo("Lỗi kết nối máy chủ: " + err, "error");
+        const res = await fetch('/api/tim-kiem-xe?' + p.toString()).then(r => r.json());
+        const list = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+        count.textContent = `${list.length} xe`;
+        box.innerHTML = list.length ? list.slice(0, 100).map(x => `
+          <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm hover:border-brand/50 transition">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-bold text-slate-800 text-sm">${x.bienSo || x.bks || 'N/A'}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-soft text-brand">${x.maTuyen || x.tuyen || '-'}</span>
+            </div>
+            <div class="text-xs text-slate-600">${x.chungLoai || x.macXe || ''} ${x.sucChua ? '· ' + x.sucChua : ''}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${x.xn || ''}</div>
+          </div>
+        `).join('') : '<div class="col-span-full py-8 text-center text-slate-400 text-sm">Không tìm thấy xe phù hợp.</div>';
+      } catch (e) {
+        box.innerHTML = '<div class="col-span-full py-8 text-center text-red-500 text-sm">Lỗi tải danh sách xe.</div>';
       }
     }
 
-    function phanTichPhutGio(timeStr) {
-      const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})/);
-      if (!m) return NaN;
-      return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-    }
-
-    function dinhDangGioChuH(timeStr) {
-      const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})/);
-      if (!m) return String(timeStr || '').trim();
-      return parseInt(m[1], 10) + 'h' + m[2];
-    }
-
-    function phanTichDuLieuBieuDo(res) {
-      if (!res || !res.success || !Array.isArray(res.rawData) || res.rawData.length === 0) {
-        return null;
-      }
-
-      const rawData = res.rawData;
-      const customDauA = res.dauA || "";
-      const customDauB = res.dauB || "";
-      const bannerLines = [];
-      let startRow = -1;
-      const diemDanhCols = [];
-
-      for (let i = 0; i < rawData.length; i++) {
-        const valCol0 = String(rawData[i][0] || "").trim();
-        if (valCol0 === "1" || valCol0 === "01") { startRow = i; break; }
-
-        for (let col = 0; col < rawData[i].length; col++) {
-          const cellStr = String(rawData[i][col] || "").toLowerCase();
-          if (cellStr.includes("điểm danh") && !diemDanhCols.includes(col)) {
-            diemDanhCols.push(col);
-          }
-        }
-
-        const rowString = rawData[i].join(" ");
-        if ((valCol0 === "" && rowString.includes(":")) || rowString.toLowerCase().includes("giờ gạch chân")) continue;
-
-        const fullText = rawData[i].filter(c => c && c.trim() !== "").join(" - ").trim();
-        if (fullText.length > 3 && !fullText.toLowerCase().includes("đầu a-b") && fullText.toLowerCase() !== "nốt" && !fullText.toLowerCase().includes("điểm danh")) {
-          bannerLines.push(fullText);
-        }
-      }
-
-      if (startRow === -1) startRow = 0;
-      const tableData = rawData.slice(startRow);
-      const cleanTableData = [];
-
-      for (let j = 0; j < tableData.length; j++) {
-        const col0 = String(tableData[j][0] || "").trim();
-        if (col0 !== "" && !isNaN(col0)) {
-          cleanTableData.push(tableData[j]);
-          if (j + 1 < tableData.length) cleanTableData.push(tableData[j + 1]);
-        }
-      }
-
-      const rawA = [];
-      const rawB = [];
-      let resolvedDauA = customDauA;
-      let resolvedDauB = customDauB;
-      let totalTrips = 0;
-
-      for (let r = 0; r < cleanTableData.length; r += 2) {
-        const rowA = cleanTableData[r];
-        const rowB = cleanTableData[r + 1] || [];
-        const notVal = rowA[0] ? String(rowA[0]).trim() : "";
-        if (!notVal && (!rowA[1] || rowA[1].trim() === "")) continue;
-
-        const dauA = customDauA || (rowA[1] ? rowA[1].trim() : "");
-        const dauB = customDauB || (rowB[1] ? rowB[1].trim() : "");
-        if (!resolvedDauA && dauA) resolvedDauA = dauA;
-        if (!resolvedDauB && dauB) resolvedDauB = dauB;
-
-        let endC = Math.max(rowA.length, rowB.length);
-        const lastA = String(rowA[endC - 1] || "").trim();
-        const lastB = String(rowB[endC - 1] || "").trim();
-        if ((lastA !== "" && !isNaN(lastA) && !lastA.includes(":")) || (lastB !== "" && !isNaN(lastB) && !lastB.includes(":"))) {
-          endC = endC - 1;
-        }
-
-        for (let c = 2; c < endC; c++) {
-          const valA = chuanHoaGio(rowA[c] ? rowA[c].trim() : "");
-          const valB = chuanHoaGio(rowB[c] ? rowB[c].trim() : "");
-
-          if (diemDanhCols.includes(c)) continue;
-          if (valA.toLowerCase().includes("thay ca") || valB.toLowerCase().includes("thay ca")) continue;
-          if (!valA && !valB) continue;
-
-          // Mỗi ô giờ là 1 lượt vận hành trên biểu đồ ngang
-          totalTrips++;
-
-          const pA = phanTichPhutGio(valA);
-          const pB = phanTichPhutGio(valB);
-
-          if (valA && valB && !isNaN(pA) && !isNaN(pB)) {
-            let adjA = pA, adjB = pB;
-            if (pA >= 1140 && pB < 300) adjB += 1440;
-            else if (pB >= 1140 && pA < 300) adjA += 1440;
-            // Đi từ đầu A sang đầu B: xuất bến ở valA; ngược lại: xuất bến ở valB
-            if (adjA <= adjB) rawA.push({ time: valA, rawMin: pA });
-            else rawB.push({ time: valB, rawMin: pB });
-          } else if (valA && !isNaN(pA)) {
-            rawA.push({ time: valA, rawMin: pA });
-          } else if (valB && !isNaN(pB)) {
-            rawB.push({ time: valB, rawMin: pB });
-          }
-        }
-      }
-
-      const sortByOpTime = list => {
-        const hasEvening = list.some(x => x.rawMin >= 1020);
-        return list
-          .map(x => ({
-            time: x.time,
-            rawMin: x.rawMin,
-            opMin: (hasEvening && x.rawMin < 240) ? (x.rawMin + 1440) : x.rawMin
-          }))
-          .sort((a, b) => a.opMin - b.opMin);
-      };
-
-      return {
-        bannerLines,
-        dauAName: resolvedDauA || 'Đầu A',
-        dauBName: resolvedDauB || 'Đầu B',
-        tripsA: sortByOpTime(rawA),
-        tripsB: sortByOpTime(rawB),
-        totalTrips
-      };
-    }
-
-    function hienThiBieuDoDocHTML(res) {
-      const parsed = phanTichDuLieuBieuDo(res);
-      if (!parsed) {
-        hienThongBaoBieuDo("Biểu đồ này hiện chưa có dữ liệu chi tiết.", "warn");
-        $('#viewerWrapper').hide();
-        return;
-      }
-
-      const { bannerLines, dauAName, dauBName, tripsA, tripsB } = parsed;
-      let html = '';
-
-      if (bannerLines.length > 0) {
-        html += '<table class="table-schedule" style="margin-bottom:8px;"><thead>';
-        bannerLines.forEach(line => {
-          html += `<tr><th style="font-size:12px; font-weight:bold; padding:6px; background:#FFFFFF; border:1px solid #CCCCCC; text-align:center; color:#111;">${line}</th></tr>`;
-        });
-        html += '</thead></table>';
-      }
-
-      const maxRows = Math.max(tripsA.length, tripsB.length);
-      if (maxRows === 0) {
-        html += '<div style="padding:16px; text-align:center; color:#777;">Không có dữ liệu giờ xuất bến.</div>';
-        $('#verticalScheduleBox').html(html);
-        return;
-      }
-
-      const rowsPerCol = Math.ceil(maxRows / 3);
-      html += '<div class="vchart-3col-grid">';
-
-      for (let col = 0; col < 3; col++) {
-        const start = col * rowsPerCol;
-        const end = Math.min(start + rowsPerCol, maxRows);
-        if (start >= maxRows) {
-          html += '<div></div>';
-          continue;
-        }
-        let subHtml = `
-          <div>
-            <table class="table-vchart-sub">
-              <thead>
-                <tr>
-                  <th style="width:46px;">STT</th>
-                  <th>${dauAName}</th>
-                  <th>${dauBName}</th>
-                </tr>
-              </thead>
-              <tbody>
-        `;
-        for (let r = start; r < end; r++) {
-          const timeA = tripsA[r] ? tripsA[r].time : '';
-          const timeB = tripsB[r] ? tripsB[r].time : '';
-          subHtml += `
-            <tr>
-              <td style="font-weight:bold; color:#444;">${r + 1}</td>
-              <td class="vchart-time-a">${timeA}</td>
-              <td class="vchart-time-b">${timeB}</td>
-            </tr>
-          `;
-        }
-        subHtml += '</tbody></table></div>';
-        html += subHtml;
-      }
-
-      html += '</div>';
-      $('#verticalScheduleBox').html(html);
-      const scrollTarget = $('#routeSchemaWrapper').is(':visible') ? $('#routeSchemaWrapper') : $('#viewerWrapper');
-      $('html, body').animate({ scrollTop: scrollTarget.offset().top - 20 }, 300);
-    }
-
-    function tinhThoiGianHoatDongVaTanSuat(parsed) {
-      if (!parsed) return { thoiGianHoatDong: '-', tanSuat: '-' };
-      const { tripsA, tripsB } = parsed;
-
-      let thoiGianHoatDong = '-';
-      const hasA = tripsA.length > 0;
-      const hasB = tripsB.length > 0;
-
-      if (hasA && hasB) {
-        const startA = dinhDangGioChuH(tripsA[0].time);
-        const endA = dinhDangGioChuH(tripsA[tripsA.length - 1].time);
-        const startB = dinhDangGioChuH(tripsB[0].time);
-        const endB = dinhDangGioChuH(tripsB[tripsB.length - 1].time);
-        if (startA === startB && endA === endB) {
-          thoiGianHoatDong = `${startA} - ${endA}`;
-        } else {
-          thoiGianHoatDong = `Đầu A: ${startA} - ${endA}; Đầu B: ${startB} - ${endB}`;
-        }
-      } else if (hasA) {
-        thoiGianHoatDong = `${dinhDangGioChuH(tripsA[0].time)} - ${dinhDangGioChuH(tripsA[tripsA.length - 1].time)}`;
-      } else if (hasB) {
-        thoiGianHoatDong = `${dinhDangGioChuH(tripsB[0].time)} - ${dinhDangGioChuH(tripsB[tripsB.length - 1].time)}`;
-      }
-
-      const diffSet = new Set();
-      for (let i = 1; i < tripsA.length; i++) {
-        const d = tripsA[i].opMin - tripsA[i - 1].opMin;
-        if (d > 0) diffSet.add(d);
-      }
-      for (let i = 1; i < tripsB.length; i++) {
-        const d = tripsB[i].opMin - tripsB[i - 1].opMin;
-        if (d > 0) diffSet.add(d);
-      }
-
-      const sortedDiffs = Array.from(diffSet).sort((a, b) => a - b);
-      const tanSuat = sortedDiffs.length > 0 ? (sortedDiffs.join(' - ') + ' phút/chuyến') : '-';
-
-      return { thoiGianHoatDong, tanSuat };
-    }
-
-    async function xemTongLuot() {
-      const xn = $('#selXn').val() || '';
-      const tuyen = $('#selTuyen').val() || '';
-      const ngayApDung = $('#selNgayApDung').val() || '';
-
-      anThongBaoBieuDo();
-      $('#routeSchemaWrapper, #viewerWrapper').hide();
-
-      const routeMap = new Map();
-      if (tuyen) {
-        const ma = extractMaTuyenIdx(tuyen) || tuyen;
-        routeMap.set((xn || '') + '|' + ma, { xn, tenTuyen: tuyen, maTuyen: ma });
-      } else {
-        (allRoutes || []).forEach(r => {
-          if (r.status === 'locked') return;
-          if (xn && r.xn !== xn) return;
-          const ten = r.tenTuyen || r.maTuyen || '';
-          const ma = extractMaTuyenIdx(r.maTuyen || ten) || ten;
-          const key = (r.xn || '') + '|' + ma;
-          if (ten && !routeMap.has(key)) {
-            if (!isIdxRouteHidden(r)) routeMap.set(key, { xn: r.xn || '', tenTuyen: ten, maTuyen: ma });
-          }
-        });
-        (danhMucData || []).forEach(item => {
-          if (xn && item.xn !== xn) return;
-          const ten = item.tuyen || '';
-          const ma = extractMaTuyenIdx(ten) || ten;
-          const key = (item.xn || '') + '|' + ma;
-          if (ten && !routeMap.has(key)) {
-            routeMap.set(key, { xn: item.xn || '', tenTuyen: ten, maTuyen: ma });
-          }
-        });
-      }
-
-      const routes = Array.from(routeMap.values()).sort((a, b) => sapXepThongMinh(a.maTuyen, b.maTuyen));
-      if (routes.length === 0) {
-        hienThongBaoBieuDo("Không tìm thấy dữ liệu tuyến phù hợp để thống kê tổng lượt.", "warn");
-        return;
-      }
-
-      const $btn = $('#btnViewTotalTrips');
-      const oldHtml = $btn.html();
-      $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Đang tổng hợp...');
-      $('#totalTripsWrapper').show();
-      $('#totalTripsBox').html('<div style="padding:24px; text-align:center; color:#555;"><i class="fa fa-spinner fa-spin" style="color:#4CAF50;"></i> Đang tổng hợp dữ liệu <strong>' + routes.length + '</strong> tuyến...</div>');
-
-      const dayCodes = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-
-      try {
-        const uniqueTasks = new Map();
-        const routePlan = routes.map(r => {
-          const dayTabs = {};
-          dayCodes.forEach(dc => {
-            const resLookup = timKetQuaTabPhuHop(r.xn, r.tenTuyen, ngayApDung, dc);
-            const tab = resLookup && resLookup.tabName ? resLookup.tabName : null;
-            dayTabs[dc] = tab;
-            if (tab) {
-              const tKey = tab + '|||' + r.tenTuyen;
-              if (!uniqueTasks.has(tKey)) {
-                uniqueTasks.set(tKey, { tab, tuyen: r.tenTuyen });
-              }
-            }
-          });
-          return { ...r, dayTabs };
-        });
-
-        const taskList = Array.from(uniqueTasks.values());
-        const BATCH_SIZE = 10;
-        for (let i = 0; i < taskList.length; i += BATCH_SIZE) {
-          const batch = taskList.slice(i, i + BATCH_SIZE);
-          await Promise.all(batch.map(t => fetchTableDataCached(t.tab, t.tuyen).catch(() => null)));
-        }
-
-        const sumDays = { T2: 0, T3: 0, T4: 0, T5: 0, T6: 0, T7: 0, CN: 0 };
-        let rowsHtml = '';
-
-        routePlan.forEach((rp, idx) => {
-          const counts = {};
-          let repParsed = null;
-
-          dayCodes.forEach(dc => {
-            const tab = rp.dayTabs[dc];
-            if (!tab) {
-              counts[dc] = 0;
-              return;
-            }
-            const rawRes = _tableDataCache[tab + '|||' + rp.tenTuyen];
-            const parsed = phanTichDuLieuBieuDo(rawRes);
-            const trips = parsed ? parsed.totalTrips : 0;
-            counts[dc] = trips;
-            sumDays[dc] += trips;
-            if (!repParsed && parsed && trips > 0) repParsed = parsed;
-          });
-
-          const { thoiGianHoatDong, tanSuat } = tinhThoiGianHoatDongVaTanSuat(repParsed);
-
-          rowsHtml += `
-            <tr>
-              <td>${idx + 1}</td>
-              <td style="font-weight:600;">${rp.maTuyen}</td>
-              <td>${thoiGianHoatDong}</td>
-              <td>${tanSuat}</td>
-              <td>${counts.T2}</td>
-              <td>${counts.T3}</td>
-              <td>${counts.T4}</td>
-              <td>${counts.T5}</td>
-              <td>${counts.T6}</td>
-              <td>${counts.T7}</td>
-              <td>${counts.CN}</td>
-            </tr>
-          `;
-        });
-
-        const tableHtml = `
-          <table class="table-total-trips">
-            <thead>
-              <tr>
-                <th style="width:46px;">STT</th>
-                <th style="width:82px;">Tuyến</th>
-                <th style="width:185px;">Thời gian hoạt động</th>
-                <th style="width:210px;">Tần suất</th>
-                <th>Thứ 2</th>
-                <th>Thứ 3</th>
-                <th>Thứ 4</th>
-                <th>Thứ 5</th>
-                <th>Thứ 6</th>
-                <th>Thứ 7</th>
-                <th>Chủ nhật</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-              <tr class="total-summary-row">
-                <td></td>
-                <td>Tổng</td>
-                <td></td>
-                <td></td>
-                <td>${sumDays.T2}</td>
-                <td>${sumDays.T3}</td>
-                <td>${sumDays.T4}</td>
-                <td>${sumDays.T5}</td>
-                <td>${sumDays.T6}</td>
-                <td>${sumDays.T7}</td>
-                <td>${sumDays.CN}</td>
-              </tr>
-            </tbody>
-          </table>
-        `;
-
-        $('#totalTripsBox').html(tableHtml);
-        $('html, body').animate({ scrollTop: $('#totalTripsWrapper').offset().top - 20 }, 300);
-      } catch (err) {
-        hienThongBaoBieuDo("Lỗi khi tổng hợp tổng lượt: " + err, "error");
-      } finally {
-        $btn.prop('disabled', false).html(oldHtml);
-      }
-    }
-
-    function tachDongThongMinh(str, maxChars) {
-      const clean = String(str || '').trim().replace(/\s+/g, ' ');
-      if (!clean) return [''];
-      if (clean.length <= maxChars) return [clean];
-
-      const words = clean.split(' ');
-      if (words.length === 1) return [clean];
-
-      // Nếu độ dài vừa tầm 2 dòng -> chia cân đối quanh điểm giữa
-      if (clean.length <= maxChars * 2.25) {
-        const mid = Math.floor(clean.length / 2);
-        let bestIdx = -1, bestDiff = Infinity, acc = 0;
-        for (let i = 0; i < words.length - 1; i++) {
-          acc += words[i].length + (i > 0 ? 1 : 0);
-          const diff = Math.abs(acc - mid);
-          if (diff < bestDiff) {
-            bestDiff = diff;
-            bestIdx = i;
-          }
-        }
-        if (bestIdx >= 0) {
-          return [
-            words.slice(0, bestIdx + 1).join(' '),
-            words.slice(bestIdx + 1).join(' ')
-          ];
-        }
-      }
-
-      // Trường hợp tên đặc biệt dài -> tự ngắt dòng theo ranh giới từ, tuyệt đối không dùng '...'
-      const lines = [];
-      let cur = '';
-      words.forEach(w => {
-        if (!cur) cur = w;
-        else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w;
-        else { lines.push(cur); cur = w; }
-      });
-      if (cur) lines.push(cur);
-      return lines;
-    }
-
-    function escapeXmlSvg(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function veSoDoTuyenSVG(dauA, dauB, tramDiStr, tramVeStr) {
-      const listDi = tramDiStr ? tramDiStr.split(',').map(s => s.trim()).filter(Boolean) : [];
-      const listVe = tramVeStr ? tramVeStr.split(',').map(s => s.trim()).filter(Boolean) : [];
-
-      const maxStations = Math.max(listDi.length, listVe.length, 1);
-      const dynamicWidth = Math.max(1300, maxStations * 105 + 560);
-      const scaleRatio = Math.max(1, dynamicWidth / 1300);
-
-      // Tăng cỡ chữ 2 đầu A/B và tự bù tỷ lệ khi tuyến dài để không bị co nhỏ
-      const epFontSize = Math.round(16 * Math.pow(scaleRatio, 0.85));
-      const epLineHeight = Math.round(epFontSize * 1.22);
-
-      const rawA = (dauA || "Đầu A").toUpperCase();
-      const rawB = (dauB || "Đầu B").toUpperCase();
-      const epLinesA = tachDongThongMinh(rawA, 20);
-      const epLinesB = tachDongThongMinh(rawB, 20);
-
-      const wrappedDi = listDi.map(t => tachDongThongMinh(t, 20));
-      const wrappedVe = listVe.map(t => tachDongThongMinh(t, 20));
-
-      let maxVisualStationLen = 0;
-      let hasMultiLineStation = false;
-      [...wrappedDi, ...wrappedVe].forEach(lines => {
-        if (lines.length > 1) hasMultiLineStation = true;
-        lines.forEach(l => { if (l.length > maxVisualStationLen) maxVisualStationLen = l.length; });
-      });
-
-      let paddingY = (maxVisualStationLen > 16 || hasMultiLineStation) ? 95 : 68;
-      let yTop = 85 + paddingY;
-      let yBottom = yTop + 84;
-      let totalHeight = yBottom + paddingY + 35;
-
-      // Đảm bảo chiều cao đủ chứa tên 2 đầu A/B xoay dọc mà không bị cắt mép
-      const maxEpChars = Math.max(...epLinesA.map(l => l.length), ...epLinesB.map(l => l.length), 1);
-      const neededEpHeight = Math.ceil(maxEpChars * epFontSize * 0.64) + 50;
-      if (totalHeight < neededEpHeight) {
-        const extra = Math.ceil((neededEpHeight - totalHeight) / 2);
-        yTop += extra;
-        yBottom += extra;
-        totalHeight += extra * 2;
-      }
-
-      const marginSide = Math.max(240, 175 + Math.max(epLinesA.length, epLinesB.length) * epLineHeight);
-      const startX = marginSide;
-      const endX = dynamicWidth - marginSide;
-      const span = endX - startX;
-
-      let svgHtml = `
-        <svg viewBox="0 0 ${dynamicWidth} ${totalHeight}" style="width: 100%; height: auto; min-width: 950px; overflow: visible;">
-          <style>
-            text {
-              font-family: 'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif !important;
-              text-rendering: geometricPrecision;
-              -webkit-font-smoothing: antialiased;
-            }
-            .station-text-top { font-size: 11px; fill: #000; font-weight: 600; text-anchor: start; }
-            .station-text-bottom { font-size: 11px; fill: #000; font-weight: 600; text-anchor: end; }
-            .line-bus { stroke: #111; stroke-width: 3; fill: none; stroke-linejoin: round; }
-            .node-dot { fill: #E74C3C; stroke: #fff; stroke-width: 0.8; r: 5; }
-            .endpoint-text { font-size: ${epFontSize}px; font-weight: 900; fill: #C0392B; text-anchor: middle; letter-spacing: 0.3px; }
-          </style>
-      `;
-
-      svgHtml += `
-        <polygon points="${startX},${yTop} ${endX},${yTop} ${endX + 35},${yBottom} ${startX - 35},${yBottom}" 
-                 fill="none" stroke="#111" stroke-width="3" stroke-linejoin="round" />
-        <line x1="${startX}" y1="${yTop}" x2="${endX}" y2="${yTop}" class="line-bus" />
-        <line x1="${startX}" y1="${yBottom}" x2="${endX}" y2="${yBottom}" class="line-bus" />
-      `;
-
-      const yCenter = (yTop + yBottom) / 2;
-      const xPosA = startX - 65 - ((epLinesA.length - 1) * epLineHeight * 0.55);
-      const xPosB = endX + 65 + ((epLinesB.length - 1) * epLineHeight * 0.55);
-
-      const tspansA = epLinesA.map((line, i) => {
-        const dy = i === 0 ? -((epLinesA.length - 1) * epLineHeight) / 2 : epLineHeight;
-        return `<tspan x="0" dy="${dy}">${escapeXmlSvg(line)}</tspan>`;
-      }).join('');
-
-      const tspansB = epLinesB.map((line, i) => {
-        const dy = i === 0 ? -((epLinesB.length - 1) * epLineHeight) / 2 : epLineHeight;
-        return `<tspan x="0" dy="${dy}">${escapeXmlSvg(line)}</tspan>`;
-      }).join('');
-
-      svgHtml += `
-        <g transform="translate(${xPosA}, ${yCenter}) rotate(-90)">
-          <text class="endpoint-text">${tspansA}</text>
-        </g>
-        <g transform="translate(${xPosB}, ${yCenter}) rotate(-90)">
-          <text class="endpoint-text">${tspansB}</text>
-        </g>
-      `;
-
-      const stepDi = span / (wrappedDi.length + 1);
-      wrappedDi.forEach((lines, idx) => {
-        const cx = startX + stepDi * (idx + 1);
-        const tspans = lines.map((line, i) => {
-          const dy = i === 0 ? -((lines.length - 1) * 13) : 13;
-          return `<tspan x="0" dy="${dy}">${escapeXmlSvg(line)}</tspan>`;
-        }).join('');
-        svgHtml += `
-          <circle cx="${cx}" cy="${yTop}" class="node-dot" />
-          <g transform="translate(${cx}, ${yTop - 14})">
-            <text class="station-text-top" transform="rotate(-35)">${tspans}</text>
-          </g>
-        `;
-      });
-
-      const stepVe = span / (wrappedVe.length + 1);
-      wrappedVe.forEach((lines, idx) => {
-        const cx = endX - stepVe * (idx + 1);
-        const tspans = lines.map((line, i) => {
-          const dy = i === 0 ? 0 : 13;
-          return `<tspan x="0" dy="${dy}">${escapeXmlSvg(line)}</tspan>`;
-        }).join('');
-        svgHtml += `
-          <circle cx="${cx}" cy="${yBottom}" class="node-dot" />
-          <g transform="translate(${cx}, ${yBottom + 18})">
-            <text class="station-text-bottom" transform="rotate(-35)">${tspans}</text>
-          </g>
-        `;
-      });
-
-      svgHtml += `</svg>`;
-      $('#schemaSvgContainer').html(svgHtml);
-    }
-    
-    function chuanHoaGio(str) {
-      if (!str) return "";
-      str = String(str).trim();
-      const parts = str.split(":");
-      if (parts.length >= 2) {
-        const h = parseInt(parts[0], 10);
-        const m = parseInt(parts[1], 10);
-        if (!isNaN(h) && !isNaN(m)) return h + ":" + (m < 10 ? "0" + m : m);
-      }
-      return str;
-    }
-
-    function chuyenPhut(t) {
-      if (!t) return 0;
-      const p = t.split(":");
-      return p.length >= 2 ? parseInt(p[0], 10) * 60 + parseInt(p[1], 10) : 0;
-    }
-
-    function hienThiBangHTML(res) {
-      if (!res || !res.success) {
-        hienThongBaoBieuDo("Không tải được dữ liệu: " + (res.message || "Lỗi không xác định"), "error");
-        $('#viewerWrapper').hide();
-        return;
-      }
-
-      const rawData = res.rawData;
-      if (!rawData || rawData.length === 0) {
-        $("#viewerWrapper").hide(); hienThongBaoBieuDo("Biểu đồ này hiện chưa có dữ liệu chi tiết.", "warn");
-        return;
-      }
-
-      const customDauA = res.dauA || "";
-      const customDauB = res.dauB || "";
-      const bannerLines = [];
-      let startRow = -1;
-      const diemDanhCols = [];
-
-      for (let i = 0; i < rawData.length; i++) {
-        const valCol0 = String(rawData[i][0] || "").trim();
-        if (valCol0 === "1" || valCol0 === "01") { startRow = i; break; }
-
-        for (let col = 0; col < rawData[i].length; col++) {
-          const cellStr = String(rawData[i][col] || "").toLowerCase();
-          if (cellStr.includes("điểm danh") && !diemDanhCols.includes(col)) {
-            diemDanhCols.push(col);
-          }
-        }
-
-        const rowString = rawData[i].join(" ");
-        if ((valCol0 === "" && rowString.includes(":")) || rowString.toLowerCase().includes("giờ gạch chân")) continue;
-
-        const fullText = rawData[i].filter(c => c && c.trim() !== "").join(" - ").trim();
-        if (fullText.length > 3 && !fullText.toLowerCase().includes("đầu a-b") && fullText.toLowerCase() !== "nốt" && !fullText.toLowerCase().includes("điểm danh")) {
-          bannerLines.push(fullText);
-        }
-      }
-
-      if (startRow === -1) startRow = 0;
-      const tableData = rawData.slice(startRow);
-      const cleanTableData = [];
-
-      for (let j = 0; j < tableData.length; j++) {
-        const col0 = String(tableData[j][0] || "").trim();
-        if (col0 !== "" && !isNaN(col0)) {
-          cleanTableData.push(tableData[j]); 
-          if (j + 1 < tableData.length) cleanTableData.push(tableData[j + 1]); 
-        }
-      }
-
-      const notList = [];
-      for (let r = 0; r < cleanTableData.length; r += 2) {
-        const rowA = cleanTableData[r];
-        const rowB = cleanTableData[r + 1] || [];
-        const notVal = rowA[0] ? String(rowA[0]).trim() : "";
-        if (!notVal && (!rowA[1] || rowA[1].trim() === "")) continue;
-
-        const dauA = customDauA || (rowA[1] ? rowA[1].trim() : "");
-        const dauB = customDauB || (rowB[1] ? rowB[1].trim() : "");
-        const cells = [];
-        let totalTrips = 0;
-        let endC = Math.max(rowA.length, rowB.length);
-
-        const lastA = String(rowA[endC - 1] || "").trim();
-        const lastB = String(rowB[endC - 1] || "").trim();
-        if ((lastA !== "" && !isNaN(lastA) && !lastA.includes(":")) || (lastB !== "" && !isNaN(lastB) && !lastB.includes(":"))) {
-          endC = endC - 1;
-        }
-
-        for (let c = 2; c < endC; c++) {
-          const valA = chuanHoaGio(rowA[c] ? rowA[c].trim() : "");
-          const valB = chuanHoaGio(rowB[c] ? rowB[c].trim() : "");
-
-          if (diemDanhCols.includes(c)) {
-            const valDD = valA || valB;
-            cells.push(valDD ? { type: "diemdanh", val: valDD } : { type: "empty" });
-            continue;
-          }
-          if (valA.toLowerCase().includes("thay ca") || valB.toLowerCase().includes("thay ca")) {
-            cells.push({ type: "thayca" });
-            continue;
-          }
-          if (!valA && !valB) { cells.push({ type: "empty" }); continue; }
-
-          totalTrips++;
-          const pA = chuyenPhut(valA);
-          const pB = chuyenPhut(valB);
-
-          if (valA && valB) {
-            if (pA < pB) cells.push({ type: "flight", top: valA, topCls: "cold1a", btm: valB, btmCls: "cold1b" });
-            else cells.push({ type: "flight", top: valA, topCls: "cold2a", btm: valB, btmCls: "cold2b" });
-          } else if (valA) {
-            cells.push({ type: "flight", top: valA, topCls: "cold1a", btm: "", btmCls: "" });
-          } else {
-            cells.push({ type: "flight", top: "", topCls: "", btm: valB, btmCls: "cold2b" });
-          }
-        }
-        notList.push({ not: notVal || (r / 2 + 1), dauA, dauB, cells, totalTrips });
-      }
-
-      let maxCols = 0;
-      notList.forEach(item => {
-        while (item.cells.length > 0 && item.cells[item.cells.length - 1].type === "empty") item.cells.pop();
-        if (item.cells.length > maxCols) maxCols = item.cells.length;
-      });
-
-      const totalCols = maxCols + 3;
-      let html = '<thead>';
-
-      if (bannerLines.length > 0) {
-        bannerLines.forEach((line) => {
-          html += `<tr><th colspan="${totalCols}" style="font-size:12px; font-weight:bold; padding:6px; background:#FFFFFF; border:1px solid #CCCCCC; text-align:center; color:#111;">${line}</th></tr>`;
-        });
-      }
-
-      html += '<tr><th class="colstt">NỐT</th><th class="coldau" style="text-align:center !important;">ĐẦU A-B</th><th colspan="' + maxCols + '">GIỜ XE XUẤT BẾN/VỀ BẾN</th><th class="coltotal">LƯỢT</th></tr></thead><tbody>';
-
-      let tongLuot = 0;
-      notList.forEach(item => {
-        tongLuot += item.totalTrips;
-        html += `<tr><td class="colstt">${item.not}</td><td class="coldau"><span class="colsa">${item.dauA}</span><span class="colsb">${item.dauB}</span></td>`;
-        let cnt = 0;
-        item.cells.forEach(c => {
-          if (c.type === "thayca") html += '<td class="colthayca">Thay ca</td>';
-          else if (c.type === "diemdanh") html += `<td class="coldiemdanh">${c.val}</td>`;
-          else if (c.type === "flight") html += `<td class="colflight"><span class="${c.topCls}">${c.top}</span><span class="${c.btmCls}">${c.btm}</span></td>`;
-          else html += '<td></td>';
-          cnt++;
-        });
-        while (cnt < maxCols) { html += '<td></td>'; cnt++; }
-        html += `<td class="coltotal">${item.totalTrips}</td></tr>`;
-      });
-
-      html += `<tr style="font-weight:bold; background:#FAFAFA;"><td colspan="2" style="text-align:center;">Tổng lượt</td><td colspan="${maxCols}"></td><td class="coltotal" style="color:#0F86DB;">${tongLuot}</td></tr></tbody>`;
-
-      $('#mainScheduleTable').html(html);
-      $('#viewerWrapper').show();
-      $('html, body').animate({ scrollTop: $('#routeSchemaWrapper').offset().top - 20 }, 300);
-    }
-
-    
-    function chuyenNhanhSangBieuDo(xn, tenTuyen, maTuyen) {
-      chuyenTab('tab-bieudo');
-      if (xn) $('#selXn').val(xn).trigger('change');
-      
-      setTimeout(() => {
-        const $selTuyen = $('#selTuyen');
-        let targetValue = tenTuyen;
-        
-        if (tenTuyen && !$selTuyen.find(`option[value="${tenTuyen}"]`).length) {
-          $selTuyen.find('option').each(function() {
-            const optVal = $(this).val();
-            if (maTuyen && optVal.toUpperCase().startsWith(maTuyen.toUpperCase())) {
-              targetValue = optVal;
-              return false;
-            }
-          });
-        }
-        
-        if (targetValue) {
-          $selTuyen.val(targetValue).trigger('change');
-        }
-      }, 350);
-    }
+    // KHỞI ĐỘNG
+    ['selXn', 'selTuyen', 'selNgay', 'selXeXn', 'selXeTuyen'].forEach(id => initCombo(id, 'Gõ để tìm nhanh...'));
+    loadDanhMuc();
   </script>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    });
-  }
-</script>
-
-<script>
-/* XEP_NOT_INDEX_V4 */
-(function() {
-  var bar = document.getElementById('xepNotBar');
-  var titleEl = document.getElementById('xnTitleLabel');
-  var dateInp = document.getElementById('xnDateInput');
-  var prevBtn = document.getElementById('xnPrevDayBtn');
-  var nextBtn = document.getElementById('xnNextDayBtn');
-  var vehInp = document.getElementById('xnVehicleInput');
-  var chips = document.getElementById('xnRosterChips');
-  var resSpan = document.getElementById('xnSearchResult');
-  if (!bar || !dateInp) return;
-
-  function todayVN() {
-    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-  }
-  function shiftDate(iso, delta) {
-    var d = new Date(iso + 'T12:00:00+07:00');
-    d.setDate(d.getDate() + delta);
-    return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-  }
-  function isRestLabel(s) {
-    return /ngh[iỉ]|ra\s*b[ảa]ng|d[uự]\s*ph[oò]ng|\bdp\b|\btr[uự]c\b|\boff\b/i.test(String(s || ''));
-  }
-  function isStandbyLabel(s) {
-    return /\btr[uự]c\b/i.test(String(s || ''));
-  }
-  function isSundayRestLabel(s) {
-    return /ngh[iỉ]\s*tu[ầa]n/i.test(String(s || ''));
-  }
-
-  dateInp.value = todayVN();
-  var activeTuyen = '';
-  var currentRoster = [];
-  var lastReqSeq = 0;
-
-  function highlightTableSlot(slotLabel) {
-    var m = String(slotLabel || '').match(/(\d+)/);
-    if (!m || isRestLabel(slotLabel)) return;
-    var targetNum = String(parseInt(m[1], 10));
-    var rows = document.querySelectorAll('.table-schedule tr');
-    rows.forEach(function(r) { r.style.outline = ''; });
-    for (var i = 0; i < rows.length; i++) {
-      var stt = rows[i].querySelector('.colstt');
-      if (!stt) continue;
-      var txt = stt.innerText.trim().replace(/^0+/, '') || '0';
-      if (txt === targetNum) {
-        rows[i].style.outline = '2px solid #0284C7';
-        rows[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
-        break;
-      }
-    }
-  }
-
-  function renderChips(keyword) {
-    var k = String(keyword || '').trim().toLowerCase();
-    chips.innerHTML = '';
-    var matched = null;
-    currentRoster.forEach(function(item) {
-      var isHit = k && item.vehicle.toLowerCase().includes(k);
-      if (isHit) matched = item;
-      var sunRest = !!item.isSundayRest || isSundayRestLabel(item.slot);
-      var standby = isStandbyLabel(item.slot);
-      var rest = isRestLabel(item.slot);
-      var el = document.createElement('span');
-      el.textContent = item.slot + ': ' + item.vehicle + (item.isOverride ? ' *' : '');
-      var tips = [];
-      if (sunRest && item.originalSlot) tips.push('Nghỉ tuần (từ ' + item.originalSlot + ' — lịch Chủ nhật)');
-      if (item.timeRange) tips.push('Giờ chạy: ' + item.timeRange);
-      if (item.luot) tips.push(item.luot + ' lượt');
-      if (item.isOverride) tips.push('Đổi nóng từ: ' + (item.originalVehicle || ''));
-      if (tips.length > 0) el.title = tips.join(' | ');
-
-      var bg = isHit ? '#FEF3C7' : (item.isOverride ? '#FFEDD5' : (sunRest ? '#EDE9FE' : (standby ? '#DBEAFE' : (rest ? '#F1F5F9' : '#FFFFFF'))));
-      var bd = isHit ? '#D97706' : (item.isOverride ? '#EA580C' : (sunRest ? '#8B5CF6' : (standby ? '#3B82F6' : '#CBD5E1')));
-      var fg = isHit ? '#0F172A' : (sunRest ? '#5B21B6' : (standby ? '#1E3A8A' : (rest ? '#475569' : '#0F172A')));
-      el.style.cssText = 'padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid ' + bd +
-        ';background:' + bg + ';color:' + fg + ';font-weight:' + (isHit ? '700' : '500') +
-        ';cursor:' + (rest ? 'default' : 'pointer') + ';';
-      if (!rest) {
-        el.onclick = function() { highlightTableSlot(item.slot); };
-      }
-      chips.appendChild(el);
-    });
-    if (k && matched) {
-      var extra = '';
-      if (matched.isSundayRest && matched.originalSlot) extra = ' (gốc: ' + matched.originalSlot + ')';
-      else if (matched.timeRange) extra = ' (' + matched.timeRange + ')';
-      resSpan.textContent = '→ ' + matched.vehicle + ': ' + matched.slot + extra + (matched.isOverride ? ' [đổi nóng]' : '');
-      resSpan.style.color = matched.isSundayRest ? '#5B21B6' : '#B45309';
-    } else if (k) {
-      resSpan.textContent = 'Không tìm thấy xe trong tuyến ' + activeTuyen;
-      resSpan.style.color = '#DC2626';
-    } else {
-      resSpan.textContent = '';
-    }
-  }
-
-  async function loadXepNot(tuyen) {
-    var clean = String(tuyen || '').trim().toUpperCase();
-    if (!clean) return;
-    activeTuyen = clean;
-    var seq = ++lastReqSeq;
-    var date = dateInp.value || todayVN();
-    try {
-      var base = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
-      var r = await origFetch(base + '/api/xep-not?tuyen=' + encodeURIComponent(clean) + '&date=' + encodeURIComponent(date));
-      var d = await r.json();
-      if (seq !== lastReqSeq) return;
-      if (!d || !d.configured || !Array.isArray(d.roster) || d.roster.length === 0) {
-        currentRoster = [];
-        bar.style.display = 'none';
-        return;
-      }
-      currentRoster = d.roster;
-      if (titleEl) {
-        var suffix = '';
-        if (d.isSundaySchedule) {
-          suffix = ' (Chủ nhật · ' + d.sundaySlotCount + ' nốt, ' + d.sundayRestCount + ' Nghỉ tuần)';
-        } else if (d.isSunday) {
-          suffix = ' (Chủ nhật)';
-        }
-        titleEl.textContent = '🔁 Phân nốt tuyến ' + (d.tuyen || clean) + suffix + ':';
-      }
-      bar.style.display = 'block';
-      renderChips(vehInp.value);
-    } catch (e) {
-      if (seq === lastReqSeq) bar.style.display = 'none';
-    }
-  }
-
-  dateInp.addEventListener('change', function() { if (activeTuyen) loadXepNot(activeTuyen); });
-  prevBtn.addEventListener('click', function() {
-    dateInp.value = shiftDate(dateInp.value || todayVN(), -1);
-    if (activeTuyen) loadXepNot(activeTuyen);
-  });
-  nextBtn.addEventListener('click', function() {
-    dateInp.value = shiftDate(dateInp.value || todayVN(), 1);
-    if (activeTuyen) loadXepNot(activeTuyen);
-  });
-  vehInp.addEventListener('input', function() { renderChips(vehInp.value); });
-
-  var origFetch = window.fetch.bind(window);
-  window.fetch = function(input, init) {
-    try {
-      var urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-      if (urlStr.includes('/api/chi-tiet-tuyen') || urlStr.includes('/api/table-data')) {
-        var u = new URL(urlStr, window.location.origin);
-        var t = u.searchParams.get('tuyen') || u.searchParams.get('maTuyen') || '';
-        if (t && t.trim()) {
-          setTimeout(function() { loadXepNot(t.trim()); }, 50);
-        }
-      }
-    } catch (e) {}
-    return origFetch(input, init);
-  };
-
-  var vw = document.getElementById('viewerWrapper');
-  if (vw && window.MutationObserver) {
-    new MutationObserver(function() {
-      var hidden = vw.style.display === 'none';
-      if (hidden) bar.style.display = 'none';
-    }).observe(vw, { attributes: true, attributeFilter: ['style'] });
-  }
-})();
-</script>
-
-<script>
-(function gselRuntime() {
-  /* GLOBAL_SEARCHABLE_SELECT_V1 */
-  if (window.__gselInstalled) return;
-  window.__gselInstalled = true;
-
-  var css = [
-    '.gsel-popover{position:fixed;z-index:2147483000;background:#fff;border:1px solid #94A3B8;border-radius:8px;box-shadow:0 12px 30px rgba(15,23,42,.22);display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;font-family:inherit;font-size:13px;color:#0F172A;}',
-    '.gsel-popover *{box-sizing:border-box;}',
-    '.gsel-search-wrap{display:flex;align-items:center;gap:6px;padding:7px 8px;border-bottom:1px solid #E2E8F0;background:#F8FAFC;flex:0 0 auto;}',
-    '.gsel-search-icon{flex:0 0 auto;color:#64748B;display:flex;align-items:center;}',
-    '.gsel-search-input{flex:1 1 auto;min-width:0;width:100%;height:30px;padding:4px 8px;border:1px solid #CBD5E1;border-radius:6px;font-size:13px;color:#0F172A;background:#fff;outline:none;line-height:1.3;}',
-    '.gsel-search-input:focus{border-color:#0284C7;box-shadow:0 0 0 2px rgba(2,132,199,.18);}',
-    '.gsel-clear-btn{flex:0 0 auto;border:none;background:transparent;color:#64748B;cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;border-radius:4px;display:none;}',
-    '.gsel-clear-btn:hover{background:#E2E8F0;color:#0F172A;}',
-    '.gsel-count{padding:3px 10px;font-size:11px;color:#64748B;background:#F8FAFC;border-bottom:1px solid #F1F5F9;flex:0 0 auto;display:none;}',
-    '.gsel-list{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0;margin:0;min-height:40px;}',
-    '.gsel-group{padding:6px 10px 3px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.03em;background:#F8FAFC;border-top:1px solid #F1F5F9;}',
-    '.gsel-group:first-child{border-top:none;}',
-    '.gsel-item{padding:7px 10px;cursor:pointer;white-space:normal;word-break:break-word;line-height:1.35;user-select:none;}',
-    '.gsel-item:hover,.gsel-item.gsel-active{background:#E0F2FE;color:#0C4A6E;}',
-    '.gsel-item.gsel-selected{background:#0284C7;color:#fff;font-weight:600;}',
-    '.gsel-item.gsel-selected.gsel-active{background:#0369A1;color:#fff;}',
-    '.gsel-item.gsel-disabled{color:#94A3B8;cursor:not-allowed;background:#fff;}',
-    '.gsel-item.gsel-disabled:hover{background:#fff;color:#94A3B8;}',
-    '.gsel-empty{padding:14px 10px;text-align:center;color:#64748B;font-size:12.5px;}',
-    'select:not([multiple]):not([data-no-search]):not(:disabled){cursor:pointer;}'
-  ].join('\n');
-
-  var styleEl = document.createElement('style');
-  styleEl.id = 'gsel-styles';
-  styleEl.textContent = css;
-  (document.head || document.documentElement).appendChild(styleEl);
-
-  function normText(s) {
-    var t = String(s == null ? '' : s);
-    if (t.normalize) t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return t.replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
-  }
-
-  function compactText(s) {
-    return normText(s).replace(/[^a-z0-9]/g, '');
-  }
-
-  function matchesQuery(optText, optValue, qNorm, qTokens, qCompact) {
-    if (!qNorm) return true;
-    var hay = normText(optText + ' ' + optValue);
-    var hayCompact = compactText(optText + ' ' + optValue);
-    var allTokens = true;
-    for (var i = 0; i < qTokens.length; i++) {
-      var tk = qTokens[i];
-      var tkCompact = tk.replace(/[^a-z0-9]/g, '');
-      if (hay.indexOf(tk) === -1 && (!tkCompact || hayCompact.indexOf(tkCompact) === -1)) {
-        allTokens = false;
-        break;
-      }
-    }
-    if (allTokens) return true;
-    if (qCompact && hayCompact.indexOf(qCompact) !== -1) return true;
-    return false;
-  }
-
-  var activeSelect = null;
-  var popover = null;
-  var searchInput = null;
-  var clearBtn = null;
-  var countEl = null;
-  var listEl = null;
-  var activeItemIdx = -1;
-  var visibleItems = [];
-  var selectObserver = null;
-  var ignoreNextMouseUntil = 0;
-  var skipNextClickFor = null;
-  var touchState = null;
-
-  function isEnhanceable(el) {
-    if (!el || el.tagName !== 'SELECT') return false;
-    if (el.multiple) return false;
-    if ((el.size || 1) > 1) return false;
-    if (el.hasAttribute('data-no-search')) return false;
-    if (el.disabled) return false;
-    return true;
-  }
-
-  function ensurePopover() {
-    if (popover) return;
-    popover = document.createElement('div');
-    popover.className = 'gsel-popover';
-    popover.setAttribute('role', 'listbox');
-    popover.style.display = 'none';
-
-    var wrap = document.createElement('div');
-    wrap.className = 'gsel-search-wrap';
-
-    var icon = document.createElement('span');
-    icon.className = 'gsel-search-icon';
-    icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
-
-    searchInput = document.createElement('input');
-    searchInput.type = 'text';
-    searchInput.className = 'gsel-search-input';
-    searchInput.placeholder = 'Gõ để tìm...';
-    searchInput.setAttribute('autocomplete', 'off');
-    searchInput.setAttribute('autocorrect', 'off');
-    searchInput.setAttribute('autocapitalize', 'off');
-    searchInput.setAttribute('spellcheck', 'false');
-
-    clearBtn = document.createElement('button');
-    clearBtn.type = 'button';
-    clearBtn.className = 'gsel-clear-btn';
-    clearBtn.title = 'Xóa từ khóa';
-    clearBtn.textContent = '×';
-
-    wrap.appendChild(icon);
-    wrap.appendChild(searchInput);
-    wrap.appendChild(clearBtn);
-
-    countEl = document.createElement('div');
-    countEl.className = 'gsel-count';
-
-    listEl = document.createElement('div');
-    listEl.className = 'gsel-list';
-
-    popover.appendChild(wrap);
-    popover.appendChild(countEl);
-    popover.appendChild(listEl);
-    document.body.appendChild(popover);
-
-    searchInput.addEventListener('input', function() {
-      clearBtn.style.display = searchInput.value ? 'inline-block' : 'none';
-      renderOptions(true);
-      positionPopover();
-    });
-
-    searchInput.addEventListener('keydown', function(e) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        moveActive(1);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        moveActive(-1);
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        if (activeItemIdx >= 0 && visibleItems[activeItemIdx]) {
-          selectOptionByIndex(visibleItems[activeItemIdx].optIndex);
-        } else if (visibleItems.length > 0) {
-          selectOptionByIndex(visibleItems[0].optIndex);
-        }
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        var prev = activeSelect;
-        closePopover();
-        if (prev && prev.focus) prev.focus({ preventScroll: true });
-      } else if (e.key === 'Tab') {
-        closePopover();
-      }
-    });
-
-    clearBtn.addEventListener('click', function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      searchInput.value = '';
-      clearBtn.style.display = 'none';
-      renderOptions(false);
-      positionPopover();
-      searchInput.focus();
-    });
-
-    // Giữ focus trong ô tìm kiếm kể cả khi select nằm trong modal Bootstrap
-    document.addEventListener('focusin', function(e) {
-      if (popover && popover.style.display !== 'none' && popover.contains(e.target)) {
-        e.stopImmediatePropagation();
-      }
-    }, true);
-  }
-
-  function moveActive(delta) {
-    if (!visibleItems.length) return;
-    if (activeItemIdx >= 0 && visibleItems[activeItemIdx]) {
-      visibleItems[activeItemIdx].el.classList.remove('gsel-active');
-    }
-    if (activeItemIdx === -1) {
-      activeItemIdx = delta > 0 ? 0 : visibleItems.length - 1;
-    } else {
-      activeItemIdx = (activeItemIdx + delta + visibleItems.length) % visibleItems.length;
-    }
-    var cur = visibleItems[activeItemIdx];
-    cur.el.classList.add('gsel-active');
-    if (cur.el.scrollIntoView) cur.el.scrollIntoView({ block: 'nearest' });
-  }
-
-  function positionPopover() {
-    if (!activeSelect || !popover || popover.style.display === 'none') return;
-    if (!document.body.contains(activeSelect)) {
-      closePopover();
-      return;
-    }
-    var rect = activeSelect.getBoundingClientRect();
-    var vw = window.innerWidth || document.documentElement.clientWidth;
-    var vh = window.visualViewport ? window.visualViewport.height : (window.innerHeight || document.documentElement.clientHeight);
-    var vOffsetTop = window.visualViewport ? window.visualViewport.offsetTop : 0;
-
-    if (rect.width === 0 && rect.height === 0) {
-      closePopover();
-      return;
-    }
-    if (rect.bottom < vOffsetTop || rect.top > vOffsetTop + vh) {
-      closePopover();
-      return;
-    }
-
-    var popW = Math.min(Math.max(rect.width, 230), vw - 16);
-    var left = Math.max(8, Math.min(rect.left, vw - popW - 8));
-    popover.style.width = popW + 'px';
-    popover.style.left = left + 'px';
-
-    var chromeH = 48 + (countEl.style.display !== 'none' ? 22 : 0);
-    var spaceBelow = (vOffsetTop + vh) - rect.bottom - 10;
-    var spaceAbove = rect.top - vOffsetTop - 10;
-
-    if (spaceBelow >= 200 || spaceBelow >= spaceAbove) {
-      var maxListH = Math.max(90, Math.min(300, spaceBelow - chromeH));
-      popover.style.top = (rect.bottom + 3) + 'px';
-      popover.style.bottom = 'auto';
-      listEl.style.maxHeight = maxListH + 'px';
-    } else {
-      var maxListHUp = Math.max(90, Math.min(300, spaceAbove - chromeH));
-      var fullWinH = window.innerHeight || document.documentElement.clientHeight;
-      popover.style.top = 'auto';
-      popover.style.bottom = Math.max(8, fullWinH - rect.top + 3) + 'px';
-      listEl.style.maxHeight = maxListHUp + 'px';
-    }
-  }
-
-  function selectOptionByIndex(optIndex) {
-    var sel = activeSelect;
-    if (!sel) {
-      closePopover();
-      return;
-    }
-    var changed = (sel.selectedIndex !== optIndex);
-    if (changed) sel.selectedIndex = optIndex;
-    closePopover();
-    if (sel.focus) sel.focus({ preventScroll: true });
-    if (changed) {
-      sel.dispatchEvent(new Event('input', { bubbles: true }));
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  }
-
-  function renderOptions(resetActiveToFirst) {
-    if (!activeSelect || !listEl) return;
-    listEl.innerHTML = '';
-    visibleItems = [];
-    activeItemIdx = -1;
-
-    var rawQ = searchInput ? searchInput.value : '';
-    var qNorm = normText(rawQ);
-    var qTokens = qNorm ? qNorm.split(/\s+/).filter(Boolean) : [];
-    var qCompact = compactText(rawQ);
-
-    var opts = activeSelect.options;
-    var totalOpts = opts.length;
-    var curIdx = activeSelect.selectedIndex;
-    var shownOpts = 0;
-    var lastGroupNode = null;
-
-    for (var i = 0; i < totalOpts; i++) {
-      var opt = opts[i];
-      if (opt.hidden) continue;
-      var txt = String(opt.textContent || opt.label || '');
-      var val = String(opt.value || '');
-      var searchVal = val.indexOf('__') === 0 ? '' : val;
-
-      if (!matchesQuery(txt, searchVal, qNorm, qTokens, qCompact)) continue;
-
-      var parent = opt.parentElement;
-      if (parent && parent.tagName === 'OPTGROUP') {
-        if (parent !== lastGroupNode) {
-          lastGroupNode = parent;
-          var grp = document.createElement('div');
-          grp.className = 'gsel-group';
-          grp.textContent = parent.label || '';
-          listEl.appendChild(grp);
-        }
-      } else {
-        lastGroupNode = null;
-      }
-
-      shownOpts++;
-      var isDis = !!opt.disabled || (parent && parent.tagName === 'OPTGROUP' && !!parent.disabled);
-      var isSel = (i === curIdx);
-
-      var item = document.createElement('div');
-      item.className = 'gsel-item' + (isSel ? ' gsel-selected' : '') + (isDis ? ' gsel-disabled' : '');
-      item.textContent = txt.trim() || '(Trống)';
-      item.setAttribute('role', 'option');
-      if (isSel) item.setAttribute('aria-selected', 'true');
-
-      if (!isDis) {
-        (function(optIndex, node) {
-          var vIdx = visibleItems.length;
-          visibleItems.push({ optIndex: optIndex, el: node });
-          if (!resetActiveToFirst && isSel) activeItemIdx = vIdx;
-          node.addEventListener('mousedown', function(ev) {
-            ev.preventDefault();
-          });
-          node.addEventListener('click', function(ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            selectOptionByIndex(optIndex);
-          });
-        })(i, item);
-      }
-
-      listEl.appendChild(item);
-    }
-
-    if (qNorm && totalOpts > 0) {
-      countEl.style.display = 'block';
-      countEl.textContent = 'Tìm thấy ' + shownOpts + ' / ' + totalOpts + ' mục';
-    } else {
-      countEl.style.display = 'none';
-    }
-
-    if (shownOpts === 0) {
-      var empty = document.createElement('div');
-      empty.className = 'gsel-empty';
-      empty.textContent = totalOpts === 0 ? 'Không có dữ liệu' : 'Không tìm thấy "' + rawQ.trim() + '"';
-      listEl.appendChild(empty);
-      return;
-    }
-
-    if (resetActiveToFirst && visibleItems.length > 0) {
-      activeItemIdx = 0;
-    }
-    if (activeItemIdx >= 0 && visibleItems[activeItemIdx]) {
-      visibleItems[activeItemIdx].el.classList.add('gsel-active');
-      if (!resetActiveToFirst && visibleItems[activeItemIdx].el.scrollIntoView) {
-        visibleItems[activeItemIdx].el.scrollIntoView({ block: 'nearest' });
-      }
-    }
-  }
-
-  function closePopover() {
-    if (selectObserver) {
-      selectObserver.disconnect();
-      selectObserver = null;
-    }
-    activeSelect = null;
-    visibleItems = [];
-    activeItemIdx = -1;
-    if (popover) popover.style.display = 'none';
-  }
-
-  function openPopover(sel, focusSearch) {
-    if (!isEnhanceable(sel)) return;
-    ensurePopover();
-    if (activeSelect === sel && popover.style.display !== 'none') {
-      closePopover();
-      return;
-    }
-    closePopover();
-    activeSelect = sel;
-    searchInput.value = '';
-    clearBtn.style.display = 'none';
-    popover.style.display = 'flex';
-    renderOptions(false);
-    positionPopover();
-
-    if (typeof MutationObserver !== 'undefined') {
-      selectObserver = new MutationObserver(function() {
-        if (activeSelect === sel) {
-          if (sel.disabled || !document.body.contains(sel)) {
-            closePopover();
-          } else {
-            renderOptions(false);
-            positionPopover();
-          }
-        }
-      });
-      selectObserver.observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
-    }
-
-    if (focusSearch !== false) {
-      setTimeout(function() {
-        if (activeSelect === sel && searchInput) {
-          searchInput.focus({ preventScroll: true });
-        }
-      }, 0);
-    }
-  }
-
-  document.addEventListener('mousedown', function(e) {
-    if (popover && popover.style.display !== 'none' && popover.contains(e.target)) {
-      return;
-    }
-    var sel = e.target && e.target.closest ? e.target.closest('select') : null;
-    if (sel && isEnhanceable(sel)) {
-      if (Date.now() < ignoreNextMouseUntil) {
-        e.preventDefault();
-        return;
-      }
-      if (e.button !== 0) return;
-      e.preventDefault();
-      skipNextClickFor = sel;
-      setTimeout(function() {
-        if (skipNextClickFor === sel) skipNextClickFor = null;
-      }, 450);
-      openPopover(sel, true);
-      return;
-    }
-    if (popover && popover.style.display !== 'none') {
-      closePopover();
-    }
-  }, true);
-
-  document.addEventListener('touchstart', function(e) {
-    if (popover && popover.style.display !== 'none' && popover.contains(e.target)) {
-      touchState = null;
-      return;
-    }
-    var sel = e.target && e.target.closest ? e.target.closest('select') : null;
-    if (sel && isEnhanceable(sel) && e.touches && e.touches.length === 1) {
-      touchState = { el: sel, x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false };
-    } else {
-      touchState = null;
-    }
-  }, true);
-
-  document.addEventListener('touchmove', function(e) {
-    if (!touchState || !e.touches || e.touches.length !== 1) return;
-    if (Math.abs(e.touches[0].clientX - touchState.x) > 8 || Math.abs(e.touches[0].clientY - touchState.y) > 8) {
-      touchState.moved = true;
-    }
-  }, true);
-
-  document.addEventListener('touchend', function(e) {
-    if (!touchState) return;
-    var st = touchState;
-    touchState = null;
-    if (st.moved) return;
-    var sel = e.target && e.target.closest ? e.target.closest('select') : null;
-    if (sel === st.el && isEnhanceable(sel)) {
-      if (e.cancelable) e.preventDefault();
-      ignoreNextMouseUntil = Date.now() + 600;
-      openPopover(sel, false);
-    }
-  }, true);
-
-  document.addEventListener('click', function(e) {
-    if (popover && popover.style.display !== 'none' && popover.contains(e.target)) {
-      return;
-    }
-    var sel = e.target && e.target.closest ? e.target.closest('select') : null;
-    if (sel && isEnhanceable(sel)) {
-      if (Date.now() < ignoreNextMouseUntil) {
-        e.preventDefault();
-        return;
-      }
-      if (skipNextClickFor === sel) {
-        skipNextClickFor = null;
-        e.preventDefault();
-        return;
-      }
-      e.preventDefault();
-      openPopover(sel, true);
-    }
-  }, true);
-
-  document.addEventListener('keydown', function(e) {
-    var sel = e.target;
-    if (!sel || sel.tagName !== 'SELECT' || !isEnhanceable(sel)) return;
-    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || (e.altKey && e.key === 'ArrowDown')) {
-      e.preventDefault();
-      if (activeSelect !== sel) openPopover(sel, true);
-    }
-  }, true);
-
-  window.addEventListener('scroll', function(e) {
-    if (!popover || popover.style.display === 'none') return;
-    if (e.target && popover.contains(e.target)) return;
-    positionPopover();
-  }, true);
-  window.addEventListener('resize', positionPopover);
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', positionPopover);
-    window.visualViewport.addEventListener('scroll', positionPopover);
-  }
-})();
-</script>
-<script>
-/* XEP_NOT_VEHICLE_CARD_V1 */
-(function() {
-  var cache = {};
-  var inflight = {};
-
-  function todayVN() {
-    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-  }
-  function normBks(s) {
-    return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  }
-  function shortSlot(slot) {
-    var s = String(slot || '').trim();
-    var m = s.match(/n[ốo]t\s*(\d+)/i);
-    if (m) return m[1];
-    if (/ngh[iỉ]/i.test(s)) return 'Nghỉ';
-    if (/tr[uự]c/i.test(s)) return 'Trực';
-    return s || '—';
-  }
-  function getRoster(maTuyen) {
-    var clean = String(maTuyen || '').trim().toUpperCase();
-    if (!clean) return Promise.resolve({ configured: false });
-    var key = clean + '|' + todayVN();
-    /* no-stale-cache */
-    if (inflight[key]) return inflight[key];
-    var base = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
-    var p = fetch(base + '/api/xep-not?_t=' + Date.now() + '&tuyen=' + encodeURIComponent(clean) + '&date=' + encodeURIComponent(todayVN()), { cache: 'no-store' })
-      .then(function(r) { return r.json(); })
-      .then(function(d) { cache[key] = d || { configured: false }; delete inflight[key]; return cache[key]; })
-      .catch(function() { delete inflight[key]; return { configured: false }; });
-    inflight[key] = p;
-    return p;
-  }
-
-  function scanTable() {
-    var tables = document.querySelectorAll('table');
-    for (var i = 0; i < tables.length; i++) {
-      var tbl = tables[i];
-      var ths = tbl.querySelectorAll('thead th');
-      if (!ths.length) continue;
-      var bksIdx = -1, tuyenIdx = -1, hasNot = false;
-      for (var c = 0; c < ths.length; c++) {
-        var t = (ths[c].textContent || '').trim().toLowerCase();
-        if (t.indexOf('biển kiểm soát') !== -1 || t === 'bks') bksIdx = c;
-        if (t === 'tuyến') tuyenIdx = c;
-        if (t === 'nốt') hasNot = true;
-      }
-      if (bksIdx === -1 || tuyenIdx === -1) continue;
-
-      if (!hasNot) {
-        var thNot = document.createElement('th');
-        thNot.textContent = 'Nốt';
-        thNot.style.textAlign = 'center';
-        ths[tuyenIdx].insertAdjacentElement('afterend', thNot);
-      }
-
-      var rows = tbl.querySelectorAll('tbody tr');
-      for (var r = 0; r < rows.length; r++) {
-        var tr = rows[r];
-        if (tr.dataset.xnRow === '1') continue;
-        var tds = tr.querySelectorAll('td');
-        if (tds.length <= Math.max(bksIdx, tuyenIdx)) continue;
-        tr.dataset.xnRow = '1';
-
-        var bks = (tds[bksIdx].textContent || '').trim();
-        var maTuyen = (tds[tuyenIdx].textContent || '').trim().split(/[\s.]/)[0];
-
-        var tdNot = document.createElement('td');
-        tdNot.style.cssText = 'text-align:center;font-weight:700;color:#1E3A8A;white-space:nowrap;';
-        tdNot.textContent = '—';
-        tds[tuyenIdx].insertAdjacentElement('afterend', tdNot);
-
-        (function(cell, route, veh) {
-          getRoster(route).then(function(d) {
-            if (!d || !d.configured || !Array.isArray(d.roster)) return;
-            var k = normBks(veh);
-            var f = d.roster.find(function(x) { return normBks(x.vehicle) === k; });
-            if (f) cell.textContent = shortSlot(f.slot);
-          });
-        })(tdNot, maTuyen, bks);
-      }
-    }
-  }
-
-  function scanCards() {
-    var btns = document.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++) {
-      var btn = btns[i];
-      if (btn.dataset.xnInjected === '1') continue;
-      var m = (btn.textContent || '').match(/Xem\s+bi[ểe]u\s+đ[ồo]\s+Tuy[ếe]n\s+([A-Z0-9]+)/i);
-      if (!m) continue;
-
-      var container = btn.parentElement;
-      var mb = null;
-      for (var up = 0; up < 5 && container; up++) {
-        mb = (container.textContent || '').match(/(\d{2}[A-Z]-?\d{3}\.?\d{2})/i);
-        if (mb) break;
-        container = container.parentElement;
-      }
-      if (!mb || !container) continue;
-      btn.dataset.xnInjected = '1';
-
-      (function(targetBtn, card, maTuyen, bks) {
-        getRoster(maTuyen).then(function(d) {
-          if (!d || !d.configured || !Array.isArray(d.roster)) return;
-          var k = normBks(bks);
-          var f = d.roster.find(function(x) { return normBks(x.vehicle) === k; });
-          if (!f || card.querySelector('.xn-card-badge')) return;
-          var slot = String(f.slot || '').trim();
-          var text = f.timeRange ? (slot + ': ' + f.timeRange) : slot;
-          var div = document.createElement('div');
-          div.className = 'xn-card-badge';
-          div.style.cssText = 'margin:6px 0;padding:5px 10px;border-radius:6px;background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;font-size:13px;font-weight:700;';
-          div.textContent = text;
-          targetBtn.parentElement.insertBefore(div, targetBtn);
-        });
-      })(btn, container, m[1], mb[1]);
-    }
-  }
-
-  function scanAll() { scanTable(); scanCards(); }
-  var t = null;
-  function schedule() { if (t) clearTimeout(t); t = setTimeout(scanAll, 120); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', schedule);
-  else schedule();
-  if (typeof MutationObserver !== 'undefined') {
-    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
-  }
-})();
-</script>
-
-<div id="rmIdxModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:99999;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;">
-  <div style="background:#fff;border-radius:10px;width:100%;max-width:780px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,0.28);">
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#2980B9;color:#fff;">
-      <div style="font-weight:bold;font-size:15px;" id="rmIdxTitle">Bản đồ lộ trình</div>
-      <button type="button" onclick="closeIdxRouteMap()" style="background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:bold;">✕</button>
-    </div>
-    <div style="padding:10px 14px;border-bottom:1px solid #e5e7eb;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <button type="button" id="rmIdxBtnDi" onclick="loadIdxRouteMapDir('di')" style="padding:6px 12px;border-radius:6px;border:1px solid #2980B9;background:#2980B9;color:#fff;font-weight:bold;cursor:pointer;">Chiều đi</button>
-      <button type="button" id="rmIdxBtnVe" onclick="loadIdxRouteMapDir('ve')" style="padding:6px 12px;border-radius:6px;border:1px solid #2980B9;background:#fff;color:#2980B9;font-weight:bold;cursor:pointer;">Chiều về</button>
-      <span id="rmIdxStatus" style="font-size:12px;color:#555;"></span>
-    </div>
-    <div id="rmIdxRouteText" style="padding:8px 14px;font-size:13px;color:#2c3e50;background:#f8fafc;border-bottom:1px solid #e5e7eb;line-height:1.45;"></div>
-    <div id="rmIdxMap" style="height:420px;width:100%;"></div>
-  </div>
-</div>
-
-<script>
-(function() {
-  var _rmMap = null, _rmLine = null, _rmMarkers = [];
-  var _rmCurrentTuyen = '';
-
-  function initIdxMap() {
-    if (_rmMap) { setTimeout(function() { _rmMap.invalidateSize(); }, 120); return; }
-    _rmMap = L.map('rmIdxMap').setView([21.0285, 105.8342], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
-    }).addTo(_rmMap);
-  }
-
-  function clearIdxLayers() {
-    if (_rmLine) { _rmMap.removeLayer(_rmLine); _rmLine = null; }
-    _rmMarkers.forEach(function(m) { _rmMap.removeLayer(m); });
-    _rmMarkers = [];
-  }
-
-  window.openIdxRouteMap = function(maTuyen) {
-    _rmCurrentTuyen = String(maTuyen || '').trim();
-    if (!_rmCurrentTuyen) return;
-    document.getElementById('rmIdxTitle').textContent = 'Bản đồ lộ trình Tuyến ' + _rmCurrentTuyen;
-    var modal = document.getElementById('rmIdxModal');
-    modal.style.display = 'flex';
-    initIdxMap();
-    loadIdxRouteMapDir('di');
-  };
-
-  window.closeIdxRouteMap = function() {
-    document.getElementById('rmIdxModal').style.display = 'none';
-  };
-
-  window.loadIdxRouteMapDir = function(dir) {
-    var isDi = dir !== 've';
-    document.getElementById('rmIdxBtnDi').style.background = isDi ? '#2980B9' : '#fff';
-    document.getElementById('rmIdxBtnDi').style.color = isDi ? '#fff' : '#2980B9';
-    document.getElementById('rmIdxBtnVe').style.background = !isDi ? '#2980B9' : '#fff';
-    document.getElementById('rmIdxBtnVe').style.color = !isDi ? '#fff' : '#2980B9';
-
-    var statusEl = document.getElementById('rmIdxStatus');
-    var textEl = document.getElementById('rmIdxRouteText');
-    statusEl.textContent = 'Đang tải...';
-    textEl.textContent = '';
-
-    fetch('/api/route-map?tuyen=' + encodeURIComponent(_rmCurrentTuyen) + '&dir=' + (isDi ? 'di' : 've'))
-      .then(function(r) { return r.json(); })
-      .then(function(res) {
-        initIdxMap();
-        clearIdxLayers();
-        if (!res.success || !res.data) {
-          statusEl.textContent = 'Chưa có lộ trình đã lưu cho chiều này.';
-          return;
-        }
-        var d = res.data;
-        textEl.textContent = d.routeText || '';
-        var poly = Array.isArray(d.polyline) ? d.polyline : [];
-        var wps = Array.isArray(d.waypoints) ? d.waypoints : [];
-        if (poly.length > 0) {
-          _rmLine = L.polyline(poly, { color: '#27ae60', weight: 5, opacity: 0.9 }).addTo(_rmMap);
-          _rmMap.fitBounds(L.latLngBounds(poly), { padding: [24, 24] });
-        }
-        wps.forEach(function(pt, idx) {
-          var m = L.marker([pt.lat, pt.lng]).addTo(_rmMap);
-          m.bindTooltip(idx === 0 ? 'Bắt đầu' : (idx === wps.length - 1 ? 'Kết thúc' : ('Điểm ' + (idx + 1))), { direction: 'top' });
-          _rmMarkers.push(m);
-        });
-        statusEl.textContent = 'Đã tải (' + (isDi ? 'Chiều đi' : 'Chiều về') + ').';
-      })
-      .catch(function() {
-        statusEl.textContent = 'Lỗi kết nối server.';
-      });
-  };
-})();
-</script>
 </body>
 </html>
