@@ -147,3 +147,66 @@ table,
 .select2-container--default .select2-selection--single .select2-selection__arrow {
   height: 34px !important;
 }
+
+/* =========================================================
+   UNIFIED ADMIN TABS (Đồng bộ toàn bộ 9 content-section)
+   ========================================================= */
+.content-section {
+  background: var(--surface-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.content-section h2,
+.content-section h3,
+.content-section .section-title {
+  color: var(--text-main);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.content-section table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.content-section table thead th {
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.content-section table tbody td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #eef2f6;
+  vertical-align: middle;
+  font-size: 13px;
+}
+
+.content-section table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.content-section table tbody tr.dh-row-editing {
+  background: #fff8e1 !important;
+}
+
+.content-section input[type="text"],
+.content-section input[type="password"],
+.content-section input[type="date"],
+.content-section input[type="time"],
+.content-section input[type="number"],
+.content-section select,
+.content-section textarea {
+  padding: 7px 10px;
+  font-size: 13px;
+}

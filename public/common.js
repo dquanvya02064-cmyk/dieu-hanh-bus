@@ -54,3 +54,19 @@ window.BusCommon = {
     });
   }
 };
+
+// Tự động đồng bộ hiệu ứng tô sáng dòng đang sửa trên mọi bảng trong admin
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('button');
+  if (!btn) return;
+  var tr = btn.closest('tr');
+  var table = btn.closest('table');
+  if (!tr || !table) return;
+  var text = (btn.innerText || '').trim().toLowerCase();
+  if (text === 'sửa' || text.indexOf('chỉnh sửa') !== -1) {
+    table.querySelectorAll('tbody tr.dh-row-editing').forEach(function (r) {
+      r.classList.remove('dh-row-editing');
+    });
+    tr.classList.add('dh-row-editing');
+  }
+});
