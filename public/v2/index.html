@@ -176,7 +176,15 @@
         </div>
       </div>
 
-      <div id="fleetResult" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div id="fleetViewModeBar" class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5">
+        <div id="fleetMetaLine" class="text-xs text-slate-600 font-medium">Đang hiển thị danh sách phương tiện</div>
+        <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+          <button type="button" data-view="auto" class="view-pill px-2.5 py-1 rounded-md text-xs font-medium text-slate-600">Tự động</button>
+          <button type="button" data-view="table" class="view-pill px-2.5 py-1 rounded-md text-xs font-semibold bg-brand text-white">Bảng</button>
+          <button type="button" data-view="card" class="view-pill px-2.5 py-1 rounded-md text-xs font-medium text-slate-600">Thẻ</button>
+        </div>
+      </div>
+      <div id="fleetResult" class="space-y-3"></div>
     </section>
   </main>
 
@@ -189,7 +197,7 @@
   </nav>
 
   <script>
-    const state = { allRoutes: [], charts: [], selectedDay: 'T2', fleetStatus: '' };
+    const state = { allRoutes: [], charts: [], selectedDay: 'T2', fleetStatus: '' , fleetViewMode: 'table', lastFleetList: [] };
     const normCode = (v) => {
       const m = String(v || '').trim().match(/^([0-9A-Za-z]+)/);
       return m ? m[1].toUpperCase().replace(/[^0-9A-Z]/g, '') : '';
@@ -282,7 +290,14 @@
 
     // --- MARQUEE ---
     fetch('/api/thong-bao').then(r => r.json()).then(res => {
-      const text = res.text || res.noiDung || res.thongBao || '';
+      const list = Array.isArray(res?.schedules) ? res.schedules
+        : Array.isArray(res?.items) ? res.items
+        : Array.isArray(res?.data) ? res.data : [];
+      const activeItems = list
+        .filter(it => it && (it.active === undefined || it.active === true || it.status === 'active' || it.enabled !== false))
+        .map(it => it.text || it.noiDung || it.title || it.message || '')
+        .filter(Boolean);
+      const text = activeItems.length ? activeItems.join('  •  ') : (res.text || res.noiDung || res.thongBao || '');
       if (text) {
         document.getElementById('marqueeText').textContent = text;
         document.getElementById('marqueeBox').classList.remove('hidden');
@@ -421,7 +436,10 @@
       ` : '';
 
       // Phân loại từng cột theo toàn bộ các nốt: 'thayca' | 'diemdanh' | 'pair' | 'luot'
-      const colTypes = Array.from({ length: maxCols }, (_, c) => {
+      const colTypes = [];
+      for (let c = 0; c < maxCols; c++) {
+        const prevType = c > 0 ? colTypes[c - 1] : '';
+        
         let thayCaCount = 0;
         let singleTimeCount = 0;
         let pairTimeCount = 0;
@@ -442,16 +460,17 @@
         }
 
         if (c === maxCols - 1 && nonEmpty > 0 && numOnlyCount >= Math.ceil(nonEmpty * 0.6) && pairTimeCount === 0) {
-          return 'luot';
+          colTypes.push('luot'); return;
         }
-        if (thayCaCount > 0 && pairTimeCount === 0) return 'thayca';
+        if (thayCaCount > 0 && pairTimeCount === 0) colTypes.push('thayca'); return;
         // Cột giờ điểm danh: chủ yếu 1 giờ lẻ (không có cặp đối xứng) hoặc nằm ngay đầu / sau Thay ca
-        const prevType = c > 0 ? colTypes?.[c - 1] : '';
+        
         if (pairTimeCount === 0 && singleTimeCount > 0 && (c === 0 || prevType === 'thayca' || singleTimeCount >= nonEmpty * 0.7)) {
-          return 'diemdanh';
+          colTypes.push('diemdanh'); return;
         }
-        return 'pair';
-      });
+        colTypes.push('pair'); return;
+      
+      }
 
       const calcGroupTrips = (g) => {
         let count = 0;
@@ -692,6 +711,64 @@
     let tFleet = null;
     document.getElementById('inputBienSo').addEventListener('input', () => { clearTimeout(tFleet); tFleet = setTimeout(loadFleet, 250); });
 
+    function renderFleetOutput() {
+      const box = document.getElementById('fleetResult');
+      const list = state.lastFleetList || [];
+      const hasPlateQuery = document.getElementById('inputBienSo').value.trim().length >= 3;
+      const mode = state.fleetViewMode === 'auto' ? (hasPlateQuery ? 'card' : 'table') : state.fleetViewMode;
+      document.querySelectorAll('.view-pill').forEach(b => {
+        const active = b.dataset.view === state.fleetViewMode;
+        b.className = active
+          ? 'view-pill px-2.5 py-1 rounded-md text-xs font-semibold bg-brand text-white'
+          : 'view-pill px-2.5 py-1 rounded-md text-xs font-medium text-slate-600';
+      });
+      if (!list.length) {
+        box.innerHTML = '<div class="bg-white border border-slate-200 rounded-xl py-8 text-center text-slate-400 text-sm">Không tìm thấy xe phù hợp.</div>';
+        return;
+      }
+      const rows = list.slice(0, 200);
+      if (mode === 'card') {
+        box.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">' + rows.map(x => `
+          <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-bold text-slate-800 text-sm">${x.bienSo || x.bks || 'N/A'}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-soft text-brand">${x.maTuyen || x.tuyen || '-'}</span>
+            </div>
+            <div class="text-xs text-slate-600">${x.chungLoai || x.macXe || ''} ${x.sucChua ? '· ' + x.sucChua : ''}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${x.xn || ''}</div>
+          </div>
+        `).join('') + '</div>';
+      } else {
+        box.innerHTML = `<div class="overflow-x-auto bg-white border border-slate-200 rounded-xl">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <th class="px-3 py-2.5 text-center">STT</th>
+                <th class="px-3 py-2.5 text-left">Biển kiểm soát</th>
+                <th class="px-3 py-2.5 text-center">Tuyến</th>
+                <th class="px-3 py-2.5 text-center">Nốt</th>
+                <th class="px-3 py-2.5 text-left">Chủng loại xe</th>
+                <th class="px-3 py-2.5 text-center">Sức chứa</th>
+                <th class="px-3 py-2.5 text-left">Đơn vị chủ quản</th>
+              </tr>
+            </thead>
+            <tbody>${rows.map((x, i) => `
+              <tr class="border-b border-slate-100 hover:bg-brand-soft/40">
+                <td class="px-3 py-2 text-center text-slate-500">${i + 1}</td>
+                <td class="px-3 py-2 font-bold text-slate-800">${x.bienSo || x.bks || 'N/A'}</td>
+                <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded bg-brand-soft text-brand font-semibold">${x.maTuyen || x.tuyen || '-'}</span></td>
+                <td class="px-3 py-2 text-center text-slate-500">${x.not || x.slot || '—'}</td>
+                <td class="px-3 py-2 text-slate-700">${x.chungLoai || x.macXe || ''}</td>
+                <td class="px-3 py-2 text-center text-slate-600">${x.sucChua || '-'}</td>
+                <td class="px-3 py-2 text-slate-600">${x.xn || ''}</td>
+              </tr>
+            `).join('')}</tbody>
+          </table>
+        </div>`;
+      }
+    }
+    document.querySelectorAll('.view-pill').forEach(b => b.addEventListener('click', () => { state.fleetViewMode = b.dataset.view; renderFleetOutput(); }));
+
     async function loadFleet() {
       const box = document.getElementById('fleetResult');
       const count = document.getElementById('fleetCount');
@@ -704,23 +781,15 @@
       if (xn) p.set('xn', xn);
       if (state.fleetStatus) p.set('status', state.fleetStatus);
 
-      box.innerHTML = '<div class="col-span-full py-8 text-center text-slate-400 text-sm">Đang tải danh sách xe...</div>';
+      box.innerHTML = '<div class="py-8 text-center text-slate-400 text-sm">Đang tải danh sách xe...</div>';
       try {
-        const res = await fetch('/api/tim-kiem-xe?' + p.toString()).then(r => r.json());
-        const list = (res && res.success && Array.isArray(res.data)) ? res.data : [];
-        count.textContent = `${list.length} xe`;
-        box.innerHTML = list.length ? list.slice(0, 100).map(x => `
-          <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm hover:border-brand/50 transition">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="font-bold text-slate-800 text-sm">${x.bienSo || x.bks || 'N/A'}</span>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-soft text-brand">${x.maTuyen || x.tuyen || '-'}</span>
-            </div>
-            <div class="text-xs text-slate-600">${x.chungLoai || x.macXe || ''} ${x.sucChua ? '· ' + x.sucChua : ''}</div>
-            <div class="text-[11px] text-slate-400 mt-1">${x.xn || ''}</div>
-          </div>
-        `).join('') : '<div class="col-span-full py-8 text-center text-slate-400 text-sm">Không tìm thấy xe phù hợp.</div>';
+        const resp = await fetch('/api/tim-kiem-xe?' + p.toString(), { cache: 'no-store' });
+        const res = await resp.json();
+        state.lastFleetList = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+        count.textContent = `${state.lastFleetList.length} xe`;
+        renderFleetOutput();
       } catch (e) {
-        box.innerHTML = '<div class="col-span-full py-8 text-center text-red-500 text-sm">Lỗi tải danh sách xe.</div>';
+        box.innerHTML = '<div class="py-8 text-center text-red-500 text-sm">Lỗi tải danh sách xe.</div>';
       }
     }
 

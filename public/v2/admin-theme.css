@@ -198,3 +198,25 @@ button[style*="c89b3c"] {
   background: var(--bi-gold) !important;
   color: #ffffff !important;
 }
+
+/* Final override: đồng bộ mọi dropdown & bảng admin */
+.select2-results__option--highlighted,
+.select2-results__option--selected,
+.custom-select-option.selected,
+.custom-select-option.active,
+.custom-select-option:hover,
+[class*="dropdown"] [class*="active"],
+[class*="dropdown"] [class*="selected"],
+[class*="option"][aria-selected="true"] {
+  background: #eef7fa !important;
+  background-color: #eef7fa !important;
+  color: #006885 !important;
+  font-weight: 600 !important;
+}
+.select2-container--open .select2-dropdown,
+.custom-select-dropdown,
+[class*="dropdown-menu"] {
+  border: 1px solid #cbd8de !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 26px rgba(0, 62, 82, 0.12) !important;
+}
