@@ -384,6 +384,44 @@
     }
   </style>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23006885'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='white'%3E%F0%9F%9A%8C%3C/text%3E%3C/svg%3E" />
+
+  <style id="businfo-table-fix">
+    /* Khôi phục viền, padding và khoảng cách cho bảng biểu đồ ngang/dọc */
+    #mainScheduleTable,
+    .table-schedule,
+    #totalTripsBox table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+      font-variant-numeric: tabular-nums !important;
+    }
+    #mainScheduleTable th,
+    #mainScheduleTable td,
+    .table-schedule th,
+    .table-schedule td,
+    #totalTripsBox th,
+    #totalTripsBox td {
+      border: 1px solid #d5e2e7 !important;
+      padding: 6px 9px !important;
+      text-align: center !important;
+      vertical-align: middle !important;
+      white-space: nowrap !important;
+      line-height: 1.4 !important;
+    }
+    #mainScheduleTable thead th,
+    .table-schedule thead th,
+    #totalTripsBox thead th {
+      background-color: #eef5f7 !important;
+      color: #0f3a47 !important;
+      font-weight: 600 !important;
+    }
+    /* Tách rõ giờ xuất bến / về bến nếu nằm trong span/div/br */
+    #mainScheduleTable td span,
+    #mainScheduleTable td div {
+      display: inline-block;
+      margin: 0 3px;
+    }
+  </style>
+
 </head>
 <body>
 
