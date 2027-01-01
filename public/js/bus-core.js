@@ -466,6 +466,229 @@
     return { tabName: null, notice: "Tuyến này chưa có biểu đồ chạy xe phù hợp cho ngày đã chọn.", isMissingDay: true };
   }
 
+
+  const _tableDataCache = {};
+
+  async function fetchTableDataCached(tabName, tuyen, apiBase) {
+    const key = tabName + "|||" + tuyen;
+    if (_tableDataCache[key]) return _tableDataCache[key];
+    const base = apiBase || "";
+    const url = base + "/api/table-data?tab=" + encodeURIComponent(tabName) + "&tuyen=" + encodeURIComponent(tuyen);
+    const res = await fetch(url).then(r => r.json());
+    if (res && res.success) _tableDataCache[key] = res;
+    return res;
+  }
+
+  function clearTableDataCache() {
+    Object.keys(_tableDataCache).forEach(k => delete _tableDataCache[k]);
+  }
+
+  // Tổng hợp Tổng lượt 7 ngày đúng 100% logic xemTongLuot() gốc
+  async function tongHopTongLuot({ danhMucData, allRoutes, xn = "", tuyen = "", ngayApDung = "", apiBase = "" }) {
+    const routeMap = new Map();
+    if (tuyen) {
+      const ma = extractMaTuyenIdx(tuyen) || tuyen;
+      routeMap.set((xn || "") + "|" + ma, { xn, tenTuyen: tuyen, maTuyen: ma });
+    } else {
+      (allRoutes || []).forEach(r => {
+        if (r.status === "locked") return;
+        if (xn && r.xn !== xn) return;
+        const ten = r.tenTuyen || r.maTuyen || "";
+        const ma = extractMaTuyenIdx(r.maTuyen || ten) || ten;
+        const key = (r.xn || "") + "|" + ma;
+        if (ten && !routeMap.has(key) && !isIdxRouteHidden(r)) {
+          routeMap.set(key, { xn: r.xn || "", tenTuyen: ten, maTuyen: ma });
+        }
+      });
+      (danhMucData || []).forEach(item => {
+        if (xn && item.xn !== xn) return;
+        const ten = item.tuyen || "";
+        const ma = extractMaTuyenIdx(ten) || ten;
+        const key = (item.xn || "") + "|" + ma;
+        if (ten && !routeMap.has(key)) {
+          routeMap.set(key, { xn: item.xn || "", tenTuyen: ten, maTuyen: ma });
+        }
+      });
+    }
+
+    const routes = Array.from(routeMap.values()).sort((a, b) => sapXepThongMinh(a.maTuyen, b.maTuyen));
+    if (routes.length === 0) return { routes: [], rows: [], sumDays: { T2: 0, T3: 0, T4: 0, T5: 0, T6: 0, T7: 0, CN: 0 } };
+
+    const dayCodes = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+    const uniqueTasks = new Map();
+    const routePlan = routes.map(r => {
+      const dayTabs = {};
+      dayCodes.forEach(dc => {
+        const resLookup = timKetQuaTabPhuHop(danhMucData, r.xn, r.tenTuyen, ngayApDung, dc);
+        const tab = resLookup && resLookup.tabName ? resLookup.tabName : null;
+        dayTabs[dc] = tab;
+        if (tab) {
+          const tKey = tab + "|||" + r.tenTuyen;
+          if (!uniqueTasks.has(tKey)) uniqueTasks.set(tKey, { tab, tuyen: r.tenTuyen });
+        }
+      });
+      return { ...r, dayTabs };
+    });
+
+    const taskList = Array.from(uniqueTasks.values());
+    const BATCH_SIZE = 10;
+    for (let i = 0; i < taskList.length; i += BATCH_SIZE) {
+      const batch = taskList.slice(i, i + BATCH_SIZE);
+      await Promise.all(batch.map(t => fetchTableDataCached(t.tab, t.tuyen, apiBase).catch(() => null)));
+    }
+
+    const sumDays = { T2: 0, T3: 0, T4: 0, T5: 0, T6: 0, T7: 0, CN: 0 };
+    const rows = routePlan.map((rp, idx) => {
+      const counts = {};
+      let repParsed = null;
+      dayCodes.forEach(dc => {
+        const tab = rp.dayTabs[dc];
+        if (!tab) { counts[dc] = 0; return; }
+        const rawRes = _tableDataCache[tab + "|||" + rp.tenTuyen];
+        const parsed = phanTichDuLieuBieuDo(rawRes);
+        const trips = parsed ? parsed.totalTrips : 0;
+        counts[dc] = trips;
+        sumDays[dc] += trips;
+        if (!repParsed && parsed && trips > 0) repParsed = parsed;
+      });
+      const { thoiGianHoatDong, tanSuat } = tinhThoiGianHoatDongVaTanSuat(repParsed);
+      return {
+        stt: idx + 1,
+        maTuyen: rp.maTuyen,
+        tenTuyen: rp.tenTuyen,
+        thoiGianHoatDong,
+        tanSuat,
+        counts
+      };
+    });
+
+    return { routes, rows, sumDays };
+  }
+
+  function tachDongThongMinh(str, maxChars) {
+    const clean = String(str || "").trim().replace(/\s+/g, " ");
+    if (!clean) return [""];
+    if (clean.length <= maxChars) return [clean];
+    const words = clean.split(" ");
+    if (words.length === 1) return [clean];
+
+    if (clean.length <= maxChars * 2.25) {
+      const mid = Math.floor(clean.length / 2);
+      let bestIdx = -1, bestDiff = Infinity, acc = 0;
+      for (let i = 0; i < words.length - 1; i++) {
+        acc += words[i].length + (i > 0 ? 1 : 0);
+        const diff = Math.abs(acc - mid);
+        if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+      }
+      if (bestIdx >= 0) {
+        return [words.slice(0, bestIdx + 1).join(" "), words.slice(bestIdx + 1).join(" ")];
+      }
+    }
+
+    const lines = [];
+    let cur = "";
+    words.forEach(w => {
+      if (!cur) cur = w;
+      else if ((cur + " " + w).length <= maxChars) cur += " " + w;
+      else { lines.push(cur); cur = w; }
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function escapeXmlSvg(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  // Tạo chuỗi SVG sơ đồ tuyến đúng thuật toán gốc, phối màu BusInfo v2
+  function taoSoDoTuyenSVG(dauA, dauB, tramDiStr, tramVeStr) {
+    const listDi = tramDiStr ? tramDiStr.split(",").map(s => s.trim()).filter(Boolean) : [];
+    const listVe = tramVeStr ? tramVeStr.split(",").map(s => s.trim()).filter(Boolean) : [];
+
+    const maxStations = Math.max(listDi.length, listVe.length, 1);
+    const dynamicWidth = Math.max(1300, maxStations * 105 + 560);
+    const scaleRatio = Math.max(1, dynamicWidth / 1300);
+
+    const epFontSize = Math.round(16 * Math.pow(scaleRatio, 0.85));
+    const epLineHeight = Math.round(epFontSize * 1.22);
+
+    const epLinesA = tachDongThongMinh((dauA || "Đầu A").toUpperCase(), 20);
+    const epLinesB = tachDongThongMinh((dauB || "Đầu B").toUpperCase(), 20);
+    const wrappedDi = listDi.map(t => tachDongThongMinh(t, 20));
+    const wrappedVe = listVe.map(t => tachDongThongMinh(t, 20));
+
+    let maxVisualStationLen = 0;
+    let hasMultiLineStation = false;
+    [...wrappedDi, ...wrappedVe].forEach(lines => {
+      if (lines.length > 1) hasMultiLineStation = true;
+      lines.forEach(l => { if (l.length > maxVisualStationLen) maxVisualStationLen = l.length; });
+    });
+
+    const paddingY = maxVisualStationLen > 16 || hasMultiLineStation ? 95 : 68;
+    let yTop = 85 + paddingY;
+    let yBottom = yTop + 84;
+    let totalHeight = yBottom + paddingY + 35;
+
+    const maxEpChars = Math.max(...epLinesA.map(l => l.length), ...epLinesB.map(l => l.length), 1);
+    const neededEpHeight = Math.ceil(maxEpChars * epFontSize * 0.64) + 50;
+    if (totalHeight < neededEpHeight) {
+      const extra = Math.ceil((neededEpHeight - totalHeight) / 2);
+      yTop += extra;
+      yBottom += extra;
+      totalHeight += extra * 2;
+    }
+
+    const marginSide = Math.max(240, 175 + Math.max(epLinesA.length, epLinesB.length) * epLineHeight);
+    const startX = marginSide;
+    const endX = dynamicWidth - marginSide;
+    const span = endX - startX;
+
+    let svgHtml = `
+      <svg viewBox="0 0 ${dynamicWidth} ${totalHeight}" style="width:100%; height:auto; min-width:950px; overflow:visible;">
+        <style>
+          text { font-family:'Inter',-apple-system,BlinkMacSystemFont,Arial,sans-serif !important; text-rendering:geometricPrecision; -webkit-font-smoothing:antialiased; }
+          .station-text-top { font-size:11px; fill:#1e293b; font-weight:600; text-anchor:start; }
+          .station-text-bottom { font-size:11px; fill:#1e293b; font-weight:600; text-anchor:end; }
+          .line-bus { stroke:#0f3b4a; stroke-width:3; fill:none; stroke-linejoin:round; }
+          .node-dot { fill:#006885; stroke:#fff; stroke-width:1.2; r:5.5; }
+          .endpoint-text { font-size:${epFontSize}px; font-weight:900; fill:#00556e; text-anchor:middle; letter-spacing:0.3px; }
+        </style>
+        <polygon points="${startX},${yTop} ${endX},${yTop} ${endX + 35},${yBottom} ${startX - 35},${yBottom}" fill="none" stroke="#0f3b4a" stroke-width="3" stroke-linejoin="round" />
+        <line x1="${startX}" y1="${yTop}" x2="${endX}" y2="${yTop}" class="line-bus" />
+        <line x1="${startX}" y1="${yBottom}" x2="${endX}" y2="${yBottom}" class="line-bus" />
+    `;
+
+    const yCenter = (yTop + yBottom) / 2;
+    const xPosA = startX - 65 - ((epLinesA.length - 1) * epLineHeight * 0.55);
+    const xPosB = endX + 65 + ((epLinesB.length - 1) * epLineHeight * 0.55);
+
+    const makeTspans = lines => lines.map((line, i) => {
+      const dy = i === 0 ? -((lines.length - 1) * epLineHeight) / 2 : epLineHeight;
+      return `<tspan x="0" dy="${dy}">${escapeXmlSvg(line)}</tspan>`;
+    }).join("");
+
+    svgHtml += `
+      <g transform="translate(${xPosA}, ${yCenter}) rotate(-90)"><text class="endpoint-text">${makeTspans(epLinesA)}</text></g>
+      <g transform="translate(${xPosB}, ${yCenter}) rotate(-90)"><text class="endpoint-text">${makeTspans(epLinesB)}</text></g>
+    `;
+
+    const stepDi = span / (wrappedDi.length + 1);
+    wrappedDi.forEach((lines, idx) => {
+      const cx = startX + stepDi * (idx + 1);
+      const tspans = lines.map((line, i) => `<tspan x="0" dy="${i === 0 ? -((lines.length - 1) * 13) : 13}">${escapeXmlSvg(line)}</tspan>`).join("");
+      svgHtml += `<circle cx="${cx}" cy="${yTop}" class="node-dot" /><g transform="translate(${cx}, ${yTop - 14})"><text class="station-text-top" transform="rotate(-35)">${tspans}</text></g>`;
+    });
+
+    const stepVe = span / (wrappedVe.length + 1);
+    wrappedVe.forEach((lines, idx) => {
+      const cx = endX - stepVe * (idx + 1);
+      const tspans = lines.map((line, i) => `<tspan x="0" dy="${i === 0 ? 0 : 13}">${escapeXmlSvg(line)}</tspan>`).join("");
+      svgHtml += `<circle cx="${cx}" cy="${yBottom}" class="node-dot" /><g transform="translate(${cx}, ${yBottom + 18})"><text class="station-text-bottom" transform="rotate(-35)">${tspans}</text></g>`;
+    });
+
+    return svgHtml + "</svg>";
+  }
+
   global.BusCore = {
     chuanHoaGio,
     chuyenPhut,
@@ -483,6 +706,12 @@
     parseTabInfo,
     kiemTraNgayThuKhop,
     locDanhMucTheoTuyen,
-    timKetQuaTabPhuHop
+    timKetQuaTabPhuHop,
+    fetchTableDataCached,
+    clearTableDataCache,
+    tongHopTongLuot,
+    tachDongThongMinh,
+    escapeXmlSvg,
+    taoSoDoTuyenSVG
   };
 })(window);
