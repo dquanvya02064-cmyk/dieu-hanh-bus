@@ -949,14 +949,6 @@
     // KHỞI ĐỘNG
     ['selXn', 'selTuyen', 'selNgay', 'selXeXn', 'selXeTuyen'].forEach(id => initCombo(id, 'Gõ để tìm nhanh...'));
     loadDanhMuc();
-  
-    window.v2FindBestTab = function(danhMuc, xn, tuyen, ngayChonStr, thuDaChon) {
-      if (window.BusCore && window.BusCore.timKetQuaTabPhuHop) {
-        return window.BusCore.timKetQuaTabPhuHop(danhMuc, xn, tuyen, ngayChonStr, thuDaChon);
-      }
-      return { tabName: null, notice: '' };
-    };
-  
 </script>
 </body>
 </html>
