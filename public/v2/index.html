@@ -33,6 +33,133 @@
     .bi-table th, .bi-table td { border: 1px solid #e2eaee; padding: 6px 8px; white-space: nowrap; }
     .bi-table thead th { background: #eef7fa; color: #0e3d4c; font-weight: 600; }
   </style>
+
+  <style id="v2ChartExactStyles">
+    .v2-banner-box {
+      background: #f4fafc;
+      border: 1px solid #cce3ea;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      text-align: center;
+      color: #0b4a5e;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .v2-hchart-wrap {
+      overflow-x: auto;
+      border: 1px solid #d5e3e8;
+      border-radius: 12px;
+      background: #fff;
+    }
+    .v2-hchart-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .v2-hchart-table th {
+      background: #f1f7f9;
+      color: #0f3b4a;
+      font-weight: 700;
+      padding: 8px 10px;
+      border: 1px solid #d8e5ea;
+      text-align: center;
+    }
+    .v2-hchart-table td {
+      padding: 5px 8px;
+      border: 1px solid #e4edf1;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .v2-hchart-table tbody tr:hover td {
+      background: #f7fbfc;
+    }
+    .v2-not-cell {
+      font-weight: 700;
+      color: #0f172a;
+      min-width: 46px;
+    }
+    .v2-ab-cell {
+      text-align: left !important;
+      padding: 6px 10px !important;
+      min-width: 150px;
+      line-height: 1.35;
+    }
+    .v2-ab-a { font-weight: 600; color: #1e293b; font-size: 11.5px; }
+    .v2-ab-b { color: #64748b; font-style: italic; font-size: 11px; }
+    .v2-time-pair {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+    .v2-c1a { color: #006885; font-weight: 700; }
+    .v2-c1b { color: #006885; font-weight: 500; opacity: 0.9; }
+    .v2-c2a { color: #b91c1c; font-weight: 500; opacity: 0.9; }
+    .v2-c2b { color: #b91c1c; font-weight: 700; }
+    .v2-dd-cell {
+      color: #334155;
+      font-weight: 600;
+      background: #f8fafc;
+    }
+    .v2-thayca-cell {
+      background: #fef9c3 !important;
+      color: #854d0e;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 4px 8px !important;
+    }
+    .v2-luot-cell {
+      font-weight: 700;
+      color: #0f172a;
+      background: #f8fbfc;
+    }
+    .v2-vchart-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .v2-vchart-grid { grid-template-columns: 1fr; }
+    }
+    .v2-vchart-card {
+      border: 1px solid #d5e3e8;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .v2-vchart-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .v2-vchart-table th {
+      background: #eef7fa;
+      color: #00556e;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-bottom: 1px solid #cce0e7;
+      border-right: 1px solid #dce9ee;
+      text-align: center;
+    }
+    .v2-vchart-table th:last-child,
+    .v2-vchart-table td:last-child { border-right: none; }
+    .v2-vchart-table td {
+      padding: 5px 6px;
+      border-bottom: 1px solid #edf3f5;
+      border-right: 1px solid #edf3f5;
+      text-align: center;
+    }
+    .v2-vchart-table tr:last-child td { border-bottom: none; }
+    .v2-vchart-table tbody tr:nth-child(even) td { background: #fafcfd; }
+    .v2-vchart-stt { font-weight: 700; color: #64748b; width: 44px; }
+    .v2-vchart-a { color: #006885; font-weight: 600; }
+    .v2-vchart-b { color: #334155; font-weight: 600; }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col pb-16 md:pb-6">
 
@@ -422,223 +549,250 @@
       return (!s || s === '-' || s === '—' || s === '&nbsp;') ? '' : s;
     }
 
-    function renderChartView(mode, rawData, wrap) {
-      const { meta, groups, maxCols } = parseRawChart(rawData);
-      if (!groups.length) {
-        wrap.innerHTML = '<div class="py-8 text-center text-slate-400">Không có dữ liệu biểu đồ hợp lệ.</div>';
-        return;
+    function chuanHoaGio(str) {
+      if (!str) return "";
+      str = String(str).trim();
+      const parts = str.split(":");
+      if (parts.length >= 2) {
+        const h = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        if (!isNaN(h) && !isNaN(m)) return h + ":" + (m < 10 ? "0" + m : m);
+      }
+      return str;
+    }
+
+    function chuyenPhut(t) {
+      if (!t) return 0;
+      const p = String(t).split(":");
+      return p.length >= 2 ? parseInt(p[0], 10) * 60 + parseInt(p[1], 10) : 0;
+    }
+
+    function phanTichPhutGio(timeStr) {
+      const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})/);
+      if (!m) return NaN;
+      return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    }
+
+    function phanTichDuLieuBieuDo(res) {
+      if (!res || !res.success || !Array.isArray(res.rawData) || res.rawData.length === 0) return null;
+      const rawData = res.rawData;
+      const customDauA = res.dauA || "";
+      const customDauB = res.dauB || "";
+      const bannerLines = [];
+      let startRow = -1;
+      const diemDanhCols = [];
+
+      for (let i = 0; i < rawData.length; i++) {
+        const valCol0 = String(rawData[i][0] || "").trim();
+        if (valCol0 === "1" || valCol0 === "01") { startRow = i; break; }
+        for (let col = 0; col < rawData[i].length; col++) {
+          const cellStr = String(rawData[i][col] || "").toLowerCase();
+          if (cellStr.includes("điểm danh") && !diemDanhCols.includes(col)) diemDanhCols.push(col);
+        }
+        const rowString = rawData[i].join(" ");
+        if ((valCol0 === "" && rowString.includes(":")) || rowString.toLowerCase().includes("giờ gạch chân")) continue;
+        const fullText = rawData[i].filter(c => c && String(c).trim() !== "").join(" - ").trim();
+        if (fullText.length > 3 && !fullText.toLowerCase().includes("đầu a-b") && fullText.toLowerCase() !== "nốt" && !fullText.toLowerCase().includes("điểm danh")) {
+          bannerLines.push(fullText);
+        }
       }
 
-      const metaHtml = meta.length ? `
-        <div class="mb-3 p-3 rounded-xl bg-brand-soft/70 border border-[#cce3ea] text-center space-y-0.5 text-xs text-[#0b4f64]">
-          ${meta.map(m => `<div class="font-semibold">${m}</div>`).join('')}
-        </div>
-      ` : '';
-
-      // Phân loại từng cột theo toàn bộ các nốt: 'thayca' | 'diemdanh' | 'pair' | 'luot'
-      const colTypes = [];
-      for (let c = 0; c < maxCols; c++) {
-        const prevType = c > 0 ? colTypes[c - 1] : '';
-        
-        let thayCaCount = 0;
-        let singleTimeCount = 0;
-        let pairTimeCount = 0;
-        let numOnlyCount = 0;
-        let nonEmpty = 0;
-
-        for (const g of groups) {
-          const top = cleanBusCell(g.rows[0]?.times[c]);
-          const bot = cleanBusCell(g.rows[1]?.times[c]);
-          if (!top && !bot) continue;
-          nonEmpty++;
-          if (/thay ca/i.test(top) || /thay ca/i.test(bot)) { thayCaCount++; continue; }
-          if (/^\d+$/.test(top) && !bot) { numOnlyCount++; continue; }
-          const tIs = isBusTime(top);
-          const bIs = isBusTime(bot);
-          if (tIs && bIs) pairTimeCount++;
-          else if (tIs || bIs) singleTimeCount++;
+      if (startRow === -1) startRow = 0;
+      const tableData = rawData.slice(startRow);
+      const cleanTableData = [];
+      for (let j = 0; j < tableData.length; j++) {
+        const col0 = String(tableData[j][0] || "").trim();
+        if (col0 !== "" && !isNaN(col0)) {
+          cleanTableData.push(tableData[j]);
+          if (j + 1 < tableData.length) cleanTableData.push(tableData[j + 1]);
         }
-
-        if (c === maxCols - 1 && nonEmpty > 0 && numOnlyCount >= Math.ceil(nonEmpty * 0.6) && pairTimeCount === 0) {
-          colTypes.push('luot'); continue;
-        }
-        if (thayCaCount > 0 && pairTimeCount === 0) { colTypes.push('thayca'); continue; }
-        // Cột giờ điểm danh: chủ yếu 1 giờ lẻ (không có cặp đối xứng) hoặc nằm ngay đầu / sau Thay ca
-        
-        // Chỉ coi là điểm danh khi ở cột đầu tiên (c === 0) hoặc ngay sau Thay ca và không phải cặp giờ đều đặn
-        if (pairTimeCount === 0 && singleTimeCount > 0 && c === 0 && nonEmpty <= groups.length) {
-          colTypes.push('diemdanh'); continue;
-        }
-        colTypes.push('pair'); continue;
-      
       }
 
-      const calcGroupTrips = (g) => {
-        let count = 0;
-        for (let c = 0; c < maxCols; c++) {
-          const type = colTypes[c];
-          if (type === 'luot' || type === 'thayca' || type === 'diemdanh') continue;
-          const top = cleanBusCell(g.rows[0]?.times[c]);
-          const bot = cleanBusCell(g.rows[1]?.times[c]);
-          if (isBusTime(top)) count++;
-          if (isBusTime(bot)) count++;
+      const rawA = [], rawB = [];
+      let resolvedDauA = customDauA, resolvedDauB = customDauB, totalTrips = 0;
+      for (let r = 0; r < cleanTableData.length; r += 2) {
+        const rowA = cleanTableData[r];
+        const rowB = cleanTableData[r + 1] || [];
+        const notVal = rowA[0] ? String(rowA[0]).trim() : "";
+        if (!notVal && (!rowA[1] || String(rowA[1]).trim() === "")) continue;
+        const dauA = customDauA || (rowA[1] ? String(rowA[1]).trim() : "");
+        const dauB = customDauB || (rowB[1] ? String(rowB[1]).trim() : "");
+        if (!resolvedDauA && dauA) resolvedDauA = dauA;
+        if (!resolvedDauB && dauB) resolvedDauB = dauB;
+
+        let endC = Math.max(rowA.length, rowB.length);
+        const lastA = String(rowA[endC - 1] || "").trim();
+        const lastB = String(rowB[endC - 1] || "").trim();
+        if ((lastA !== "" && !isNaN(lastA) && !lastA.includes(":")) || (lastB !== "" && !isNaN(lastB) && !lastB.includes(":"))) {
+          endC = endC - 1;
         }
-        return count;
+
+        for (let c = 2; c < endC; c++) {
+          const valA = chuanHoaGio(rowA[c] ? String(rowA[c]).trim() : "");
+          const valB = chuanHoaGio(rowB[c] ? String(rowB[c]).trim() : "");
+          if (diemDanhCols.includes(c)) continue;
+          if (valA.toLowerCase().includes("thay ca") || valB.toLowerCase().includes("thay ca")) continue;
+          if (!valA && !valB) continue;
+          totalTrips++;
+          const pA = phanTichPhutGio(valA);
+          const pB = phanTichPhutGio(valB);
+          if (valA && valB && !isNaN(pA) && !isNaN(pB)) {
+            let adjA = pA, adjB = pB;
+            if (pA >= 1140 && pB < 300) adjB += 1440;
+            else if (pB >= 1140 && pA < 300) adjA += 1440;
+            if (adjA <= adjB) rawA.push({ time: valA, rawMin: pA });
+            else rawB.push({ time: valB, rawMin: pB });
+          } else if (valA && !isNaN(pA)) rawA.push({ time: valA, rawMin: pA });
+          else if (valB && !isNaN(pB)) rawB.push({ time: valB, rawMin: pB });
+        }
+      }
+
+      const sortTrips = arr => arr.map(t => ({ ...t, opMin: t.rawMin < 240 ? t.rawMin + 1440 : t.rawMin })).sort((a, b) => a.opMin - b.opMin);
+      return {
+        bannerLines,
+        dauAName: resolvedDauA || "Đầu A",
+        dauBName: resolvedDauB || "Đầu B",
+        tripsA: sortTrips(rawA),
+        tripsB: sortTrips(rawB),
+        totalTrips
       };
+    }
 
-      if (mode === 'tong') {
-        let grandTotal = 0;
-        const rowsHtml = groups.map(g => {
-          const tripCount = calcGroupTrips(g);
-          grandTotal += tripCount;
-          const times = g.rows.flatMap(r => r.times).map(cleanBusCell).filter(isBusTime);
-          return `
-            <tr class="hover:bg-brand-soft/40">
-              <td class="border-b border-slate-100 px-3 py-2 text-center font-bold text-brand">${g.xe}</td>
-              <td class="border-b border-slate-100 px-3 py-2 text-center text-slate-600">${times[0] || '-'}</td>
-              <td class="border-b border-slate-100 px-3 py-2 text-center text-slate-600">${times[times.length - 1] || '-'}</td>
-              <td class="border-b border-slate-100 px-3 py-2 text-center font-bold text-slate-800">${tripCount}</td>
-            </tr>`;
-        }).join('');
-        wrap.innerHTML = metaHtml + `
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3">
-            <div class="p-3 rounded-xl border border-slate-200 bg-white">
-              <div class="text-[11px] uppercase text-slate-400 font-semibold">Tổng số nốt</div>
-              <div class="text-xl font-bold text-brand mt-0.5">${groups.length}</div>
-            </div>
-            <div class="p-3 rounded-xl border border-slate-200 bg-white">
-              <div class="text-[11px] uppercase text-slate-400 font-semibold">Tổng lượt (trừ điểm danh)</div>
-              <div class="text-xl font-bold text-[#006885] mt-0.5">${grandTotal}</div>
-            </div>
-          </div>
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-xs">
-              <thead>
-                <tr class="bg-slate-50 text-slate-600 uppercase text-[11px]">
-                  <th class="px-3 py-2.5 font-semibold">Nốt</th>
-                  <th class="px-3 py-2.5 font-semibold">Chuyến đầu</th>
-                  <th class="px-3 py-2.5 font-semibold">Chuyến cuối</th>
-                  <th class="px-3 py-2.5 font-semibold">Tổng lượt</th>
-                </tr>
-              </thead>
-              <tbody>${rowsHtml}</tbody>
-            </table>
-          </div>`;
+    function renderChartView(mode, rawData, wrap) {
+      const fakeRes = { success: true, rawData: Array.isArray(rawData) ? rawData : [] };
+      if (!fakeRes.rawData.length) {
+        wrap.innerHTML = '<div class="py-8 text-center text-slate-400 text-sm">Biểu đồ này hiện chưa có dữ liệu chi tiết.</div>';
         return;
       }
 
       if (mode === 'doc') {
-        wrap.innerHTML = metaHtml + `
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${groups.map(g => {
-              const diemdanh = [];
-              const aTimes = [];
-              const bTimes = [];
-              for (let c = 0; c < maxCols; c++) {
-                const type = colTypes[c];
-                if (type === 'luot') continue;
-                const top = cleanBusCell(g.rows[0]?.times[c]);
-                const bot = cleanBusCell(g.rows[1]?.times[c]);
-                if (type === 'thayca') { diemdanh.push('Thay ca'); continue; }
-                if (type === 'diemdanh') {
-                  const t = top || bot;
-                  if (t) diemdanh.push(`ĐĐ ${t}`);
-                  continue;
-                }
-                if (top) aTimes.push(top);
-                if (bot) bTimes.push(bot);
-              }
-              return `
-                <div class="border border-slate-200 rounded-xl p-3 bg-white hover:border-brand/40 transition">
-                  <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                    <span class="px-2.5 py-0.5 rounded-full bg-brand text-white text-xs font-bold">Nốt ${g.xe}</span>
-                    <span class="text-[11px] text-slate-500 font-semibold">${calcGroupTrips(g)} lượt</span>
-                  </div>
-                  <div class="space-y-2 text-xs">
-                    ${diemdanh.length ? `<div class="flex flex-wrap gap-1.5">${diemdanh.map(x => `<span class="px-2 py-0.5 rounded bg-[#fef9c3] text-[#854d0e] font-semibold text-[11px]">${x}</span>`).join('')}</div>` : ''}
-                    <div>
-                      <div class="text-[11px] font-semibold text-[#0b5ed7] mb-1">Đầu A (${g.rows[0]?.dau || ''})</div>
-                      <div class="flex flex-wrap gap-1">${aTimes.map(t => `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-[#0b5ed7] font-medium text-[11px]">${t}</span>`).join('')}</div>
-                    </div>
-                    <div>
-                      <div class="text-[11px] font-semibold text-[#c92a2a] mb-1">Đầu B (${g.rows[1]?.dau || ''})</div>
-                      <div class="flex flex-wrap gap-1">${bTimes.map(t => `<span class="px-1.5 py-0.5 rounded bg-red-50 text-[#c92a2a] font-medium text-[11px]">${t}</span>`).join('')}</div>
-                    </div>
-                  </div>
-                </div>`;
-            }).join('')}
-          </div>`;
+        const parsed = phanTichDuLieuBieuDo(fakeRes);
+        if (!parsed) {
+          wrap.innerHTML = '<div class="py-8 text-center text-slate-400 text-sm">Không phân tích được dữ liệu biểu đồ dọc.</div>';
+          return;
+        }
+        const { bannerLines, dauAName, dauBName, tripsA, tripsB } = parsed;
+        let html = bannerLines.length ? `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>` : '';
+        const maxRows = Math.max(tripsA.length, tripsB.length);
+        if (maxRows === 0) {
+          wrap.innerHTML = html + '<div class="py-6 text-center text-slate-400 text-sm">Không có dữ liệu giờ xuất bến.</div>';
+          return;
+        }
+        const rowsPerCol = Math.ceil(maxRows / 3);
+        html += '<div class="v2-vchart-grid">';
+        for (let col = 0; col < 3; col++) {
+          const start = col * rowsPerCol;
+          const end = Math.min(start + rowsPerCol, maxRows);
+          if (start >= maxRows) { html += '<div></div>'; continue; }
+          html += `<div class="v2-vchart-card"><table class="v2-vchart-table"><thead><tr><th style="width:44px;">STT</th><th>${dauAName}</th><th>${dauBName}</th></tr></thead><tbody>`;
+          for (let r = start; r < end; r++) {
+            html += `<tr><td class="v2-vchart-stt">${r + 1}</td><td class="v2-vchart-a">${tripsA[r] ? tripsA[r].time : ''}</td><td class="v2-vchart-b">${tripsB[r] ? tripsB[r].time : ''}</td></tr>`;
+          }
+          html += '</tbody></table></div>';
+        }
+        html += '</div>';
+        wrap.innerHTML = html;
         return;
       }
 
-      const hasLuotCol = colTypes[maxCols - 1] === 'luot';
-      const activeCols = hasLuotCol ? maxCols - 1 : maxCols;
-      let totalLuot = 0;
+      // Chế độ ngang & mặc định: giữ nguyên 100% logic hienThiBangHTML gốc
+      const bannerLines = [];
+      let startRow = -1;
+      const diemDanhCols = [];
+      for (let i = 0; i < fakeRes.rawData.length; i++) {
+        const valCol0 = String(fakeRes.rawData[i][0] || "").trim();
+        if (valCol0 === "1" || valCol0 === "01") { startRow = i; break; }
+        for (let col = 0; col < fakeRes.rawData[i].length; col++) {
+          const cellStr = String(fakeRes.rawData[i][col] || "").toLowerCase();
+          if (cellStr.includes("điểm danh") && !diemDanhCols.includes(col)) diemDanhCols.push(col);
+        }
+        const rowString = fakeRes.rawData[i].join(" ");
+        if ((valCol0 === "" && rowString.includes(":")) || rowString.toLowerCase().includes("giờ gạch chân")) continue;
+        const fullText = fakeRes.rawData[i].filter(c => c && String(c).trim() !== "").join(" - ").trim();
+        if (fullText.length > 3 && !fullText.toLowerCase().includes("đầu a-b") && fullText.toLowerCase() !== "nốt" && !fullText.toLowerCase().includes("điểm danh")) {
+          bannerLines.push(fullText);
+        }
+      }
 
-      const tbodyHtml = groups.map((g, gi) => {
-        const rTop = g.rows[0] || { dau: '', times: [] };
-        const rBot = g.rows[1] || { dau: '', times: [] };
-        const bg = gi % 2 === 0 ? 'bg-white' : 'bg-[#f8fbfc]';
-        const luotVal = hasLuotCol ? (cleanBusCell(rTop.times[maxCols - 1]) || calcGroupTrips(g)) : calcGroupTrips(g);
-        totalLuot += parseInt(luotVal, 10) || 0;
+      if (startRow === -1) startRow = 0;
+      const tableData = fakeRes.rawData.slice(startRow);
+      const cleanTableData = [];
+      for (let j = 0; j < tableData.length; j++) {
+        const col0 = String(tableData[j][0] || "").trim();
+        if (col0 !== "" && !isNaN(col0)) {
+          cleanTableData.push(tableData[j]);
+          if (j + 1 < tableData.length) cleanTableData.push(tableData[j + 1]);
+        }
+      }
 
-        const cellsHtml = Array.from({ length: activeCols }, (_, c) => {
-          const top = cleanBusCell(rTop.times[c]);
-          const bot = cleanBusCell(rBot.times[c]);
-          const type = colTypes[c];
+      const notList = [];
+      for (let r = 0; r < cleanTableData.length; r += 2) {
+        const rowA = cleanTableData[r];
+        const rowB = cleanTableData[r + 1] || [];
+        const notVal = rowA[0] ? String(rowA[0]).trim() : "";
+        if (!notVal && (!rowA[1] || String(rowA[1]).trim() === "")) continue;
+        const dauA = rowA[1] ? String(rowA[1]).trim() : "";
+        const dauB = rowB[1] ? String(rowB[1]).trim() : "";
+        const cells = [];
+        let totalTrips = 0;
+        let endC = Math.max(rowA.length, rowB.length);
+        const lastA = String(rowA[endC - 1] || "").trim();
+        const lastB = String(rowB[endC - 1] || "").trim();
+        if ((lastA !== "" && !isNaN(lastA) && !lastA.includes(":")) || (lastB !== "" && !isNaN(lastB) && !lastB.includes(":"))) endC -= 1;
 
-          if (type === 'thayca' || /thay ca/i.test(top) || /thay ca/i.test(bot)) {
-            return `<td class="border-b border-r border-slate-200 bg-[#fef9c3] px-2 py-2 text-center align-middle font-bold text-[#1e293b] text-xs whitespace-nowrap">Thay ca</td>`;
+        for (let c = 2; c < endC; c++) {
+          const valA = chuanHoaGio(rowA[c] ? String(rowA[c]).trim() : "");
+          const valB = chuanHoaGio(rowB[c] ? String(rowB[c]).trim() : "");
+          if (diemDanhCols.includes(c)) {
+            const valDD = valA || valB;
+            cells.push(valDD ? { type: "diemdanh", val: valDD } : { type: "empty" });
+            continue;
           }
-          if (type === 'diemdanh') {
-            const mark = top || bot;
-            return `<td class="border-b border-r border-slate-100 bg-slate-50/70 px-2 py-2 text-center align-middle text-xs font-semibold text-slate-600 whitespace-nowrap" title="Giờ điểm danh (không tính lượt)">${mark}</td>`;
+          if (valA.toLowerCase().includes("thay ca") || valB.toLowerCase().includes("thay ca")) {
+            cells.push({ type: "thayca" });
+            continue;
           }
+          if (!valA && !valB) { cells.push({ type: "empty" }); continue; }
+          totalTrips++;
+          const pA = chuyenPhut(valA);
+          const pB = chuyenPhut(valB);
+          if (valA && valB) {
+            if (pA < pB) cells.push({ type: "flight", top: valA, topCls: "v2-c1a", btm: valB, btmCls: "v2-c1b" });
+            else cells.push({ type: "flight", top: valA, topCls: "v2-c2a", btm: valB, btmCls: "v2-c2b" });
+          } else if (valA) {
+            cells.push({ type: "flight", top: valA, topCls: "v2-c1a", btm: "", btmCls: "" });
+          } else {
+            cells.push({ type: "flight", top: "", topCls: "", btm: valB, btmCls: "v2-c2b" });
+          }
+        }
+        notList.push({ not: notVal || (r / 2 + 1), dauA, dauB, cells, totalTrips });
+      }
 
-          // Giữ đúng chiều A (xanh) / B (đỏ) kể cả khi thiếu giờ về bến
-          const topHtml = top ? `<div class="text-[#0b5ed7] font-bold">${top}</div>` : '<div class="leading-tight">&nbsp;</div>';
-          const botHtml = bot ? `<div class="text-[#c92a2a] font-bold mt-0.5">${bot}</div>` : '<div class="leading-tight mt-0.5">&nbsp;</div>';
-          return `
-            <td class="border-b border-r border-slate-100 px-2 py-1.5 text-center align-middle text-xs whitespace-nowrap leading-tight">
-              ${topHtml}${botHtml}
-            </td>`;
-        }).join('');
+      let maxCols = 0;
+      notList.forEach(item => {
+        while (item.cells.length > 0 && item.cells[item.cells.length - 1].type === "empty") item.cells.pop();
+        if (item.cells.length > maxCols) maxCols = item.cells.length;
+      });
 
-        return `
-          <tr class="${bg} hover:bg-[#eef7fa]/60 transition">
-            <td class="sticky left-0 z-10 ${bg} border-b border-r border-slate-200 px-3 py-2 text-center font-bold text-slate-800 text-xs">${g.xe}</td>
-            <td class="sticky left-[52px] z-10 ${bg} border-b border-r border-slate-200 px-3 py-2 text-left text-xs whitespace-nowrap leading-tight">
-              <div class="font-semibold text-slate-800">${rTop.dau}</div>
-              <div class="italic text-slate-500 mt-0.5">${rBot.dau}</div>
-            </td>
-            ${cellsHtml}
-            <td class="border-b border-l border-slate-200 px-3 py-2 text-center font-bold text-slate-800 text-xs">${luotVal}</td>
-          </tr>`;
-      }).join('');
-
-      wrap.innerHTML = metaHtml + `
-        <div class="overflow-x-auto border border-slate-200 rounded-xl shadow-xs">
-          <table class="w-full border-collapse">
-            <thead>
-              <tr class="bg-[#f1f5f9] text-slate-600 text-[11px] uppercase tracking-wide">
-                <th class="sticky left-0 z-20 bg-[#f1f5f9] border-b border-r border-slate-200 px-3 py-2.5 font-bold min-w-[52px]">Nốt</th>
-                <th class="sticky left-[52px] z-20 bg-[#f1f5f9] border-b border-r border-slate-200 px-3 py-2.5 text-left font-bold whitespace-nowrap">Đầu A – B</th>
-                <th colspan="${activeCols}" class="border-b border-r border-slate-200 px-3 py-2.5 text-center font-bold whitespace-nowrap">Giờ xe xuất bến / về bến</th>
-                <th class="border-b border-slate-200 px-3 py-2.5 text-center font-bold whitespace-nowrap">Lượt</th>
-              </tr>
-            </thead>
-            <tbody>${tbodyHtml}</tbody>
-            <tfoot>
-              <tr class="bg-[#eef7fa] text-xs font-bold">
-                <td colspan="${activeCols + 2}" class="border-t border-r border-slate-200 px-4 py-2 text-center text-slate-700">Tổng lượt</td>
-                <td class="border-t border-slate-200 px-3 py-2 text-center text-[#006885]">${totalLuot}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>`;
+      let grandTotal = 0;
+      let html = bannerLines.length ? `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>` : '';
+      html += `<div class="v2-hchart-wrap"><table class="v2-hchart-table"><thead><tr><th style="width:46px;">NỐT</th><th>ĐẦU A – B</th><th colspan="${maxCols}">GIỜ XE XUẤT BẾN / VỀ BẾN</th><th style="width:58px;">LƯỢT</th></tr></thead><tbody>`;
+      notList.forEach(item => {
+        grandTotal += item.totalTrips;
+        html += `<tr><td class="v2-not-cell">${item.not}</td><td class="v2-ab-cell"><div class="v2-ab-a">${item.dauA}</div><div class="v2-ab-b">${item.dauB}</div></td>`;
+        for (let i = 0; i < maxCols; i++) {
+          const cell = item.cells[i];
+          if (!cell || cell.type === "empty") html += '<td></td>';
+          else if (cell.type === "diemdanh") html += `<td class="v2-dd-cell">${cell.val}</td>`;
+          else if (cell.type === "thayca") html += '<td class="v2-thayca-cell">Thay ca</td>';
+          else html += `<td><div class="v2-time-pair"><span class="${cell.topCls}">${cell.top || '&nbsp;'}</span><span class="${cell.btmCls}">${cell.btm || '&nbsp;'}</span></div></td>`;
+        }
+        html += `<td class="v2-luot-cell">${item.totalTrips}</td></tr>`;
+      });
+      html += `<tr><td colspan="${maxCols + 2}" style="text-align:left; font-weight:700; padding-left:12px; background:#f8fbfc;">Tổng lượt</td><td class="v2-luot-cell">${grandTotal}</td></tr></tbody></table></div>`;
+      wrap.innerHTML = html;
     }
 
-    // --- XEM BIỂU ĐỒ (NGANG / DỌC / TỔNG LƯỢT) ---
     document.querySelectorAll('.btn-chart').forEach(btn => {
       btn.onclick = async () => {
         const mode = btn.dataset.mode;
