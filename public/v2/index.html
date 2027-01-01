@@ -507,9 +507,25 @@
       }
       const code = normCode(tuyen);
       const matching = state.charts.filter(c => normCode(c.tuyen) === code || normCode(c.tenTab) === code);
-      selNgay.innerHTML = matching.length
-        ? matching.map(c => `<option value="${c.tenTab}">${c.tenTab}</option>`).join('')
+
+      // Dùng BusCore.parseTabInfo() để tách ngày áp dụng sạch, gộp trùng & xếp mới nhất lên đầu
+      const dateMap = new Map();
+      matching.forEach(c => {
+        const info = window.BusCore && window.BusCore.parseTabInfo
+          ? window.BusCore.parseTabInfo(c.tenTab || c.bieuDo || '')
+          : { dateStr: c.tenTab, sortKey: '00000000' };
+        const key = info.sortKey || '00000000';
+        const label = info.dateStr || c.tenTab;
+        if (!dateMap.has(key)) dateMap.set(key, { key, label, rawTab: c.tenTab });
+      });
+
+      const sortedDates = Array.from(dateMap.values()).sort((a, b) => b.key.localeCompare(a.key));
+      selNgay.innerHTML = sortedDates.length
+        ? sortedDates.map(d => `<option value="${d.label}" data-raw="${d.rawTab}">${d.label}</option>`).join('')
         : '<option value="">-- Chưa có biểu đồ --</option>';
+
+      // Đồng bộ lại custom combobox nếu đang bật
+      selNgay.dispatchEvent(new Event('change'));
     }
 
     document.getElementById('selXn').addEventListener('change', () => fillRoutes('selXn', 'selTuyen', true));
