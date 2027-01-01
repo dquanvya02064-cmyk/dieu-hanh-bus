@@ -120,3 +120,18 @@ button:disabled {
   flex-wrap: nowrap;
   white-space: nowrap;
 }
+
+/* Ép đồng bộ font Inter toàn hệ thống (giữ nguyên icon FontAwesome) */
+body,
+input,
+select,
+textarea,
+button,
+table,
+.select2-container,
+.select2-selection__rendered {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+.fa, .fa::before, [class^="fa-"] {
+  font-family: FontAwesome !important;
+}
