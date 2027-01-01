@@ -689,6 +689,86 @@
     return svgHtml + "</svg>";
   }
 
+
+  function todayVN() {
+    return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+  }
+
+  function shiftDate(iso, delta) {
+    const d = new Date(iso + "T12:00:00+07:00");
+    d.setDate(d.getDate() + delta);
+    return d.toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+  }
+
+  function isRestLabel(s) {
+    return /ngh[iỉ]|ra\s*b[ảa]ng|d[uự]\s*ph[oò]ng|\bdp\b|\btr[uự]c\b|\boff\b/i.test(String(s || ""));
+  }
+
+  function isStandbyLabel(s) {
+    return /\btr[uự]c\b/i.test(String(s || ""));
+  }
+
+  function isSundayRestLabel(s) {
+    return /ngh[iỉ]\s*tu[ầa]n/i.test(String(s || ""));
+  }
+
+  function normBks(s) {
+    return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
+
+  function shortSlot(slot) {
+    const s = String(slot || "").trim();
+    const m = s.match(/n[ốo]t\s*(\d+)/i);
+    if (m) return m[1];
+    if (/ngh[iỉ]/i.test(s)) return "Nghỉ";
+    if (/tr[uự]c/i.test(s)) return "Trực";
+    return s || "—";
+  }
+
+  const _xepNotInflight = {};
+
+  async function fetchXepNot(maTuyen, dateIso, apiBase) {
+    const clean = String(maTuyen || "").trim().toUpperCase();
+    if (!clean) return { configured: false, roster: [] };
+    const date = dateIso || todayVN();
+    const key = clean + "|" + date;
+    if (_xepNotInflight[key]) return _xepNotInflight[key];
+
+    const base = apiBase || "";
+    const url = base + "/api/xep-not?_t=" + Date.now() + "&tuyen=" + encodeURIComponent(clean) + "&date=" + encodeURIComponent(date);
+    const p = fetch(url, { cache: "no-store" })
+      .then(r => r.json())
+      .then(d => {
+        delete _xepNotInflight[key];
+        return d && d.configured && Array.isArray(d.roster) ? d : { configured: false, roster: [] };
+      })
+      .catch(() => {
+        delete _xepNotInflight[key];
+        return { configured: false, roster: [] };
+      });
+    _xepNotInflight[key] = p;
+    return p;
+  }
+
+  function classifyRosterChip(item) {
+    const sunRest = !!item.isSundayRest || isSundayRestLabel(item.slot);
+    const standby = isStandbyLabel(item.slot);
+    const rest = isRestLabel(item.slot);
+    const tips = [];
+    if (sunRest && item.originalSlot) tips.push("Nghỉ tuần (từ " + item.originalSlot + " — lịch Chủ nhật)");
+    if (item.timeRange) tips.push("Giờ chạy: " + item.timeRange);
+    if (item.luot) tips.push(item.luot + " lượt");
+    if (item.isOverride) tips.push("Đổi nóng từ: " + (item.originalVehicle || ""));
+    return {
+      sunRest,
+      standby,
+      rest,
+      isOverride: !!item.isOverride,
+      label: item.slot + ": " + item.vehicle + (item.isOverride ? " *" : ""),
+      title: tips.join(" | ")
+    };
+  }
+
   global.BusCore = {
     chuanHoaGio,
     chuyenPhut,
@@ -712,6 +792,15 @@
     tongHopTongLuot,
     tachDongThongMinh,
     escapeXmlSvg,
-    taoSoDoTuyenSVG
+    taoSoDoTuyenSVG,
+    todayVN,
+    shiftDate,
+    isRestLabel,
+    isStandbyLabel,
+    isSundayRestLabel,
+    normBks,
+    shortSlot,
+    fetchXepNot,
+    classifyRosterChip
   };
 })(window);
