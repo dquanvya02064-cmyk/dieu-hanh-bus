@@ -447,18 +447,15 @@
     document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
     // --- MARQUEE ---
-    fetch('/api/thong-bao').then(r => r.json()).then(res => {
-      const list = Array.isArray(res?.schedules) ? res.schedules
-        : Array.isArray(res?.items) ? res.items
-        : Array.isArray(res?.data) ? res.data : [];
-      const activeItems = list
-        .filter(it => it && (it.active === undefined || it.active === true || it.status === 'active' || it.enabled !== false))
-        .map(it => it.text || it.noiDung || it.title || it.message || '')
-        .filter(Boolean);
-      const text = activeItems.length ? activeItems.join('  •  ') : (res.text || res.noiDung || res.thongBao || '');
-      if (text) {
-        document.getElementById('marqueeText').textContent = text;
-        document.getElementById('marqueeBox').classList.remove('hidden');
+    fetch('/api/thong-bao-chi-tiet').then(r => r.json()).then(res => {
+      const txt = (res && res.success ? (res.currentActiveText || res.defaultText || '') : '').trim();
+      const el = document.getElementById('marqueeText') || document.querySelector('.marquee-text, [data-marquee]');
+      const wrap = document.getElementById('marqueeWrapper') || (el ? el.parentElement : null);
+      if (el && txt) {
+        el.innerHTML = '<span>' + txt + '</span>';
+        if (wrap) wrap.style.display = 'flex';
+      } else if (wrap) {
+        wrap.style.display = 'none';
       }
     }).catch(() => {});
 
@@ -925,7 +922,7 @@
       const q = document.getElementById('inputBienSo').value.trim().replace(/[\s\-\.]/g, '');
       const t = document.getElementById('selXeTuyen').value;
       const xn = document.getElementById('selXeXn').value;
-      if (q) p.set('q', q);
+      if (q) p.set('q', q.replace(/[\s\-\.]/g, ''));
       if (t) p.set('tuyen', String(t).split('.')[0].trim());
       if (xn) p.set('xn', xn);
       if (state.fleetStatus) p.set('status', state.fleetStatus);
