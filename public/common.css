@@ -1,127 +1,29 @@
 /* =========================================================
-   DIEU-HANH-BUS — COMMON DESIGN SYSTEM (index & admin)
-   Đồng bộ màu sắc, font chữ, nút bấm, form và bảng
+   DIEU-HANH-BUS — UNIFIED DESIGN SYSTEM (Clean Blue & White)
    ========================================================= */
 :root {
-  --brand-primary: #1e6bb8;
-  --brand-primary-hover: #155799;
-  --brand-success: #27ae60;
-  --brand-warning: #f39c12;
-  --brand-danger: #e74c3c;
-  --brand-info: #3498db;
-  --brand-secondary: #7f8c8d;
-  --surface-bg: #f4f6f9;
+  --brand-primary: #2563eb;
+  --brand-primary-hover: #1d4ed8;
+  --brand-success: #16a34a;
+  --brand-warning: #d97706;
+  --brand-danger: #dc2626;
+  --brand-info: #0284c7;
+  --brand-secondary: #64748b;
+
+  --surface-bg: #f8fafc;
   --surface-card: #ffffff;
-  --border-color: #dce1e7;
-  --text-main: #222b38;
-  --text-muted: #5c6b7a;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
   --radius-lg: 10px;
 }
 
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: var(--text-main);
-  background-color: var(--surface-bg);
-}
-
-/* Chuẩn hóa form input / select / textarea */
-input[type="text"],
-input[type="password"],
-input[type="date"],
-input[type="time"],
-input[type="number"],
-select,
-textarea {
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  font-family: inherit;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none;
-  border-color: var(--brand-primary);
-  box-shadow: 0 0 0 3px rgba(30, 107, 184, 0.12);
-}
-
-/* Chuẩn hóa Select2 khớp chiều cao & bo góc */
-.select2-container--default .select2-selection--single {
-  border: 1px solid var(--border-color) !important;
-  border-radius: var(--radius-md) !important;
-  min-height: 36px;
-}
-
-/* Chuẩn hóa bảng dữ liệu gọn gàng hơn */
-table {
-  border-collapse: collapse;
-}
-table thead th {
-  font-weight: 600;
-  color: var(--text-main);
-}
-table tbody tr {
-  transition: background-color 0.12s ease;
-}
-table tbody tr:hover {
-  background-color: rgba(30, 107, 184, 0.04);
-}
-
-/* Nút bấm đồng bộ (áp dụng được cho cả class cũ lẫn mới) */
-button {
-  font-family: inherit;
-  transition: opacity 0.15s ease, transform 0.08s ease;
-}
-button:hover:not(:disabled) {
-  opacity: 0.92;
-}
-button:active:not(:disabled) {
-  transform: translateY(1px);
-}
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* =========================================================
-   COMMON BUTTON & TABLE CLASSES (Bước 2 - Đồng bộ UI)
-   ========================================================= */
-.btn-dh {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border: none;
-  border-radius: var(--radius-sm);
-  padding: 5px 10px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.2;
-  cursor: pointer;
-  color: #fff;
-  white-space: nowrap;
-}
-.btn-dh-primary   { background-color: var(--brand-primary); }
-.btn-dh-primary:hover:not(:disabled) { background-color: var(--brand-primary-hover); }
-.btn-dh-success   { background-color: var(--brand-success); }
-.btn-dh-warning   { background-color: var(--brand-warning); }
-.btn-dh-danger    { background-color: var(--brand-danger); }
-.btn-dh-info      { background-color: var(--brand-info); }
-.btn-dh-secondary { background-color: var(--brand-secondary); }
-
-.dh-action-group {
-  display: flex;
-  gap: 6px;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: nowrap;
-  white-space: nowrap;
-}
-
-/* Ép đồng bộ font Inter toàn hệ thống (giữ nguyên icon FontAwesome) */
+/* Font chữ đồng bộ Inter (giữ nguyên icon FontAwesome) */
 body,
 input,
 select,
@@ -136,44 +38,69 @@ table,
   font-family: FontAwesome !important;
 }
 
-/* STEP3_INDEX_SYNC */
-.card, .panel, .box, .timetable-wrapper {
-  border-radius: var(--radius-lg);
+/* Nền trang sáng dịu */
+html {
+  scroll-behavior: smooth;
 }
-.select2-container--default .select2-selection--single .select2-selection__rendered {
-  line-height: 34px !important;
-  color: var(--text-main) !important;
-}
-.select2-container--default .select2-selection--single .select2-selection__arrow {
-  height: 34px !important;
+body {
+  background-color: var(--surface-bg);
+  color: var(--text-main);
 }
 
-/* =========================================================
-   UNIFIED ADMIN TABS (Đồng bộ toàn bộ 9 content-section)
-   ========================================================= */
-.content-section {
-  background: var(--surface-card);
-  border: 1px solid var(--border-color);
+/* Thanh cuộn mảnh, gọn */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Khung nội dung chuẩn (nền trắng sạch) */
+.content-section,
+.card,
+.panel,
+.box,
+.timetable-wrapper {
+  background-color: var(--surface-card);
   border-radius: var(--radius-lg);
+}
+
+.content-section {
+  border: 1px solid var(--border-color);
   padding: 18px 20px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .content-section h2,
 .content-section h3,
 .content-section .section-title {
   color: var(--text-main);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
+}
+
+/* Bảng dữ liệu sạch sẽ, số thẳng hàng */
+table td,
+table th,
+.timetable-wrapper {
+  font-variant-numeric: tabular-nums;
 }
 
 .content-section table {
   width: 100%;
   border-collapse: collapse;
-  background: #fff;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   overflow: hidden;
-  border: 1px solid var(--border-color);
 }
 
 .content-section table thead th {
@@ -190,16 +117,22 @@ table,
   border-bottom: 1px solid #eef2f6;
   vertical-align: middle;
   font-size: 13px;
+  color: var(--text-main);
 }
 
 .content-section table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.content-section table tbody tr.dh-row-editing {
-  background: #fff8e1 !important;
+.content-section table tbody tr:hover {
+  background-color: #f8fafc;
 }
 
+.content-section table tbody tr.dh-row-editing {
+  background-color: #fef9c3 !important;
+}
+
+/* Input & Select2 đồng bộ */
 .content-section input[type="text"],
 .content-section input[type="password"],
 .content-section input[type="date"],
@@ -209,43 +142,96 @@ table,
 .content-section textarea {
   padding: 7px 10px;
   font-size: 13px;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-sm);
 }
 
-/* =========================================================
-   UNIFIED EXPERIENCE — INDEX & ADMIN (Desktop + Mobile)
-   ========================================================= */
-html {
-  scroll-behavior: smooth;
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+  line-height: 34px !important;
+  color: var(--text-main) !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+  height: 34px !important;
 }
 
-/* Thanh cuộn mảnh, hiện đại đồng bộ toàn web */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+/* Hệ thống nút bấm thống nhất (Cả index & admin) */
+.btn-dh,
+.btn-chart-blue,
+.btn-chart-green,
+.btn-chart-cancel {
+  border-radius: var(--radius-sm) !important;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-/* Hiệu ứng chuyển cảnh mượt khi đổi tab / hiển thị khối mới */
+.btn-dh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: none;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.btn-dh-primary,
+.btn-chart-blue {
+  background-color: var(--brand-primary) !important;
+  border-color: var(--brand-primary) !important;
+  color: #ffffff !important;
+}
+.btn-dh-primary:hover:not(:disabled),
+.btn-chart-blue:hover:not(:disabled) {
+  background-color: var(--brand-primary-hover) !important;
+  border-color: var(--brand-primary-hover) !important;
+}
+
+.btn-dh-success,
+.btn-chart-green {
+  background-color: var(--brand-success) !important;
+  border-color: var(--brand-success) !important;
+  color: #ffffff !important;
+}
+
+.btn-dh-warning   { background-color: var(--brand-warning) !important; }
+.btn-dh-danger    { background-color: var(--brand-danger) !important; }
+.btn-dh-info      { background-color: var(--brand-info) !important; }
+.btn-dh-secondary { background-color: var(--brand-secondary) !important; }
+
+.btn-chart-cancel {
+  background-color: #ffffff !important;
+  border: 1px solid var(--border-strong) !important;
+  color: #334155 !important;
+}
+.btn-chart-cancel:hover {
+  background-color: #f1f5f9 !important;
+}
+
+.dh-action-group {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+/* Chuyển cảnh nhẹ khi đổi tab */
 @keyframes dhFadeIn {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(3px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 .content-section.active,
-.timetable-wrapper,
-.card {
-  animation: dhFadeIn 0.18s ease-out;
+.timetable-wrapper {
+  animation: dhFadeIn 0.16s ease-out;
 }
 
-/* Responsive chuẩn cho điện thoại ở cả index & admin */
+/* Responsive trên điện thoại */
 @media (max-width: 768px) {
   .content-section {
     padding: 12px 10px;
@@ -260,108 +246,4 @@ html {
     flex-wrap: wrap;
     gap: 4px;
   }
-}
-
-/* =========================================================
-   DIEU-HANH-BUS — SIGNATURE THEMES (v=20270102)
-   Mặc định: navy | Có thể thử: teal, busgreen
-   ========================================================= */
-:root,
-html[data-theme="navy"] {
-  --brand-primary: #0f4c81;
-  --brand-primary-hover: #0b3a63;
-  --brand-accent: #f59e0b;
-  --surface-bg: #f4f7fb;
-  --border-color: #dce4ee;
-  --radius-btn: 8px;
-}
-
-html[data-theme="teal"] {
-  --brand-primary: #0d9488;
-  --brand-primary-hover: #0f766e;
-  --brand-accent: #f59e0b;
-  --surface-bg: #f3f8f7;
-  --border-color: #d5e4e2;
-  --radius-btn: 8px;
-}
-
-html[data-theme="busgreen"] {
-  --brand-primary: #15803d;
-  --brand-primary-hover: #166534;
-  --brand-accent: #0ea5e9;
-  --surface-bg: #f4f7f4;
-  --border-color: #d8e3da;
-  --radius-btn: 8px;
-}
-
-/* Số giờ / mã tuyến / biển số thẳng hàng tăm tắp */
-table td,
-table th,
-.timetable-wrapper {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Nút bấm bo góc 8px dứt khoát mang chất kỹ thuật */
-.btn-dh {
-  border-radius: var(--radius-btn, 8px);
-}
-
-/* =========================================================
-   ÁP BIẾN THEME LÊN HEADER, NÚT BẤM & THANH DƯỚI (INDEX)
-   ========================================================= */
-.card-header,
-.box-header,
-.panel-header,
-.btn-primary,
-.btn-blue,
-[style*="background: #337ab7"],
-[style*="background:#337ab7"],
-[style*="background-color: #337ab7"],
-[style*="background-color:#337ab7"],
-[style*="background: #0d6efd"],
-[style*="background:#0d6efd"],
-[style*="background: #1e6bb8"],
-[style*="background:#1e6bb8"] {
-  background: var(--brand-primary) !important;
-  background-color: var(--brand-primary) !important;
-  border-color: var(--brand-primary) !important;
-}
-
-.bottom-nav .nav-item.active,
-.bottom-nav a.active,
-marquee,
-.marquee-text,
-.ticker-text {
-  color: var(--brand-primary) !important;
-}
-
-
-/* =========================================================
-   HOOK THEME AN TOÀN (v=20270106) - Giữ nguyên nền card trắng
-   ========================================================= */
-.btn-dh-primary,
-.btn-chart-blue {
-  background-color: var(--brand-primary) !important;
-  border-color: var(--brand-primary) !important;
-  color: #fff !important;
-  border-radius: var(--radius-btn, 8px) !important;
-}
-.btn-dh-primary:hover:not(:disabled),
-.btn-chart-blue:hover:not(:disabled) {
-  background-color: var(--brand-primary-hover) !important;
-  border-color: var(--brand-primary-hover) !important;
-}
-
-.btn-dh-success,
-.btn-chart-green,
-.btn-dh-warning {
-  background-color: var(--brand-accent) !important;
-  border-color: var(--brand-accent) !important;
-  color: #fff !important;
-  border-radius: var(--radius-btn, 8px) !important;
-}
-
-.btn-dh,
-.btn-chart-cancel {
-  border-radius: var(--radius-btn, 8px) !important;
 }
