@@ -261,3 +261,47 @@ html {
     gap: 4px;
   }
 }
+
+/* =========================================================
+   DIEU-HANH-BUS — SIGNATURE THEMES (v=20270102)
+   Mặc định: navy | Có thể thử: teal, busgreen
+   ========================================================= */
+:root,
+html[data-theme="navy"] {
+  --brand-primary: #0f4c81;
+  --brand-primary-hover: #0b3a63;
+  --brand-accent: #f59e0b;
+  --surface-bg: #f4f7fb;
+  --border-color: #dce4ee;
+  --radius-btn: 8px;
+}
+
+html[data-theme="teal"] {
+  --brand-primary: #0d9488;
+  --brand-primary-hover: #0f766e;
+  --brand-accent: #f59e0b;
+  --surface-bg: #f3f8f7;
+  --border-color: #d5e4e2;
+  --radius-btn: 8px;
+}
+
+html[data-theme="busgreen"] {
+  --brand-primary: #15803d;
+  --brand-primary-hover: #166534;
+  --brand-accent: #0ea5e9;
+  --surface-bg: #f4f7f4;
+  --border-color: #d8e3da;
+  --radius-btn: 8px;
+}
+
+/* Số giờ / mã tuyến / biển số thẳng hàng tăm tắp */
+table td,
+table th,
+.timetable-wrapper {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nút bấm bo góc 8px dứt khoát mang chất kỹ thuật */
+.btn-dh {
+  border-radius: var(--radius-btn, 8px);
+}
