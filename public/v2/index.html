@@ -358,6 +358,169 @@
       };
     });
 
+    
+    // --- PARSE & RENDER BIỂU ĐỒ SẠCH ĐẸP TỪ rawData ---
+    function parseRawChart(rawData) {
+      const clean = (rawData || []).map(r => Array.isArray(r) ? r.map(c => String(c ?? '').trim()) : []);
+      const meta = [];
+      let headerIdx = -1;
+      for (let i = 0; i < clean.length; i++) {
+        const joined = clean[i].join(' ').toUpperCase();
+        if (!joined.trim()) continue;
+        if (headerIdx === -1 && (joined.includes('ĐẦU A') || joined.includes('XUẤT BẾN') || joined.includes('GIỜ XE'))) {
+          headerIdx = i;
+          break;
+        }
+        const nonEmpty = clean[i].filter(Boolean);
+        if (nonEmpty.length) meta.push(nonEmpty.join(' · '));
+      }
+      const bodyRows = headerIdx >= 0 ? clean.slice(headerIdx + 1) : clean;
+      const groups = [];
+      let current = null;
+      for (const r of bodyRows) {
+        if (!r.some(Boolean)) continue;
+        const xe = r[0] || '';
+        const dau = r[1] || '';
+        const times = r.slice(2);
+        if (xe) {
+          current = { xe, rows: [{ dau, times }] };
+          groups.push(current);
+        } else if (current) {
+          current.rows.push({ dau, times });
+        }
+      }
+      // Xác định số cột giờ thực tế có dữ liệu (bỏ cột trống thừa bên phải)
+      let maxCols = 0;
+      groups.forEach(g => g.rows.forEach(row => {
+        for (let c = row.times.length - 1; c >= 0; c--) {
+          if (row.times[c]) { maxCols = Math.max(maxCols, c + 1); break; }
+        }
+      }));
+      return { meta, groups, maxCols };
+    }
+
+    function renderChartView(mode, rawData, wrap) {
+      const { meta, groups, maxCols } = parseRawChart(rawData);
+      if (!groups.length) {
+        wrap.innerHTML = '<div class="py-8 text-center text-slate-400">Không có dữ liệu biểu đồ hợp lệ.</div>';
+        return;
+      }
+
+      const metaHtml = meta.length ? `
+        <div class="mb-3 p-3 rounded-xl bg-brand-soft/70 border border-[#cce3ea] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#0b4f64]">
+          ${meta.map(m => `<span class="font-medium">${m}</span>`).join('')}
+        </div>
+      ` : '';
+
+      if (mode === 'tong') {
+        let grandTotal = 0;
+        const rowsHtml = groups.map(g => {
+          const tripCount = g.rows.reduce((sum, r) => sum + r.times.filter(t => t && /\d+:\d+/.test(t)).length, 0);
+          grandTotal += tripCount;
+          const firstTime = g.rows.flatMap(r => r.times).find(t => /\d+:\d+/.test(t)) || '-';
+          const lastTime = [...g.rows.flatMap(r => r.times)].reverse().find(t => /\d+:\d+/.test(t)) || '-';
+          return `
+            <tr class="hover:bg-brand-soft/40">
+              <td class="border-b border-slate-100 px-3 py-2 text-center font-bold text-brand">${g.xe}</td>
+              <td class="border-b border-slate-100 px-3 py-2 text-center text-slate-600">${firstTime}</td>
+              <td class="border-b border-slate-100 px-3 py-2 text-center text-slate-600">${lastTime}</td>
+              <td class="border-b border-slate-100 px-3 py-2 text-center font-semibold text-slate-800">${tripCount} lượt</td>
+            </tr>
+          `;
+        }).join('');
+        wrap.innerHTML = metaHtml + `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3">
+            <div class="p-3 rounded-xl border border-slate-200 bg-white">
+              <div class="text-[11px] uppercase text-slate-400 font-semibold">Tổng số xe (nốt)</div>
+              <div class="text-xl font-bold text-brand mt-0.5">${groups.length}</div>
+            </div>
+            <div class="p-3 rounded-xl border border-slate-200 bg-white">
+              <div class="text-[11px] uppercase text-slate-400 font-semibold">Tổng lượt ước tính</div>
+              <div class="text-xl font-bold text-slate-800 mt-0.5">${grandTotal}</div>
+            </div>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 uppercase text-[11px]">
+                  <th class="px-3 py-2.5 font-semibold">Xe</th>
+                  <th class="px-3 py-2.5 font-semibold">Chuyến đầu</th>
+                  <th class="px-3 py-2.5 font-semibold">Chuyến cuối</th>
+                  <th class="px-3 py-2.5 font-semibold">Số lượt</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      if (mode === 'doc') {
+        wrap.innerHTML = metaHtml + `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${groups.map(g => `
+              <div class="border border-slate-200 rounded-xl p-3 bg-white hover:border-brand/40 transition">
+                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+                  <span class="px-2.5 py-0.5 rounded-full bg-brand text-white text-xs font-bold">Xe ${g.xe}</span>
+                  <span class="text-[11px] text-slate-400">${g.rows.reduce((s, r) => s + r.times.filter(t => /\d+:\d+/.test(t)).length, 0)} lượt</span>
+                </div>
+                <div class="space-y-2">
+                  ${g.rows.map(r => `
+                    <div>
+                      <div class="text-[11px] font-semibold text-slate-500 mb-1">${r.dau || 'Chiều chạy'}</div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${r.times.slice(0, maxCols).filter(Boolean).map(t =>
+                          t.toLowerCase().includes('thay ca')
+                            ? `<span class="px-2 py-0.5 rounded bg-gold-soft text-[#8a671e] border border-gold/40 text-[11px] font-semibold">${t}</span>`
+                            : `<span class="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-medium">${t}</span>`
+                        ).join('')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // Chế độ NGANG: Sticky cột XE & ĐẦU A - B, gộp rowspan, badge Thay ca
+      const colHeaders = Array.from({ length: maxCols }, (_, i) => `<th class="px-2.5 py-2 text-[11px] font-semibold text-slate-500 border-b border-slate-200 whitespace-nowrap">#${i + 1}</th>`).join('');
+      const tbodyHtml = groups.map((g, gi) => {
+        const bg = gi % 2 === 0 ? 'bg-white' : 'bg-[#f8fbfc]';
+        return g.rows.map((r, ri) => `
+          <tr class="${bg}">
+            ${ri === 0 ? `<td rowspan="${g.rows.length}" class="sticky left-0 z-10 ${bg} border-b border-r border-slate-200 px-3 py-2 text-center font-bold text-brand text-xs align-middle">${g.xe}</td>` : ''}
+            <td class="sticky left-[52px] z-10 ${bg} border-b border-r border-slate-200 px-3 py-2 text-left font-medium text-slate-700 text-xs whitespace-nowrap">${r.dau}</td>
+            ${Array.from({ length: maxCols }, (_, c) => {
+              const val = r.times[c] || '';
+              if (val.toLowerCase().includes('thay ca')) {
+                return `<td class="border-b border-slate-100 px-2 py-1.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-gold-soft text-[#8a671e] border border-gold/40 text-[11px] font-semibold">${val}</span></td>`;
+              }
+              return `<td class="border-b border-slate-100 px-2.5 py-1.5 text-center text-xs text-slate-700 whitespace-nowrap">${val}</td>`;
+            }).join('')}
+          </tr>
+        `).join('');
+      }).join('');
+
+      wrap.innerHTML = metaHtml + `
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="bg-slate-50">
+                <th class="sticky left-0 z-20 bg-slate-50 border-b border-r border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 min-w-[52px]">XE</th>
+                <th class="sticky left-[52px] z-20 bg-slate-50 border-b border-r border-slate-200 px-3 py-2 text-left text-[11px] font-semibold text-slate-600 whitespace-nowrap">ĐẦU A – B</th>
+                ${colHeaders}
+              </tr>
+            </thead>
+            <tbody>${tbodyHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
     // --- XEM BIỂU ĐỒ (NGANG / DỌC / TỔNG LƯỢT) ---
     document.querySelectorAll('.btn-chart').forEach(btn => {
       btn.onclick = async () => {
@@ -382,21 +545,7 @@
             return;
           }
           const rows = res.rawData || res.data || res.rows || res.table || [];
-          if (typeof res.html === 'string' && res.html.trim()) {
-            wrap.innerHTML = res.html;
-          } else if (Array.isArray(rows) && rows.length) {
-            const cleanRows = rows.filter(r => Array.isArray(r) ? r.some(c => String(c ?? '').trim() !== '') : true);
-            wrap.innerHTML = '<table class="bi-table w-full text-xs">' + cleanRows.map((r, i) => {
-              const cells = Array.isArray(r) ? r : Object.values(r);
-              return `<tr>${cells.map(c => {
-                const val = c ?? '';
-                if (i === 0 && cleanRows.length > 1) return `<th class="bg-brand-soft text-[#0e3d4c] font-semibold">${val}</th>`;
-                return `<td class="text-center">${val}</td>`;
-              }).join('')}</tr>`;
-            }).join('') + '</table>';
-          } else {
-            wrap.innerHTML = '<div class="py-6 text-center text-slate-400">Không có dữ liệu bảng biểu đồ.</div>';
-          }
+          renderChartView(mode, rows, wrap);
         } catch (e) {
           wrap.innerHTML = '<div class="py-6 text-center text-red-500">Lỗi kết nối server.</div>';
         }
