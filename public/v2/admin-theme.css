@@ -221,9 +221,37 @@ button[style*="c89b3c"] {
   box-shadow: 0 10px 26px rgba(0, 62, 82, 0.12) !important;
 }
 
-/* Combobox nội bộ admin.html */
+/* === GSEL + SELECT2 ĐỒNG BỘ 100% TRÊN /v2/admin.html === */
+.gsel-popover {
+  background: #ffffff !important;
+  border: 1px solid #cbd8de !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 28px rgba(0, 62, 82, 0.14) !important;
+  overflow: hidden !important;
+}
+.gsel-search-wrap {
+  background: #f8fbfc !important;
+  border-bottom: 1px solid #e2eaee !important;
+}
+.gsel-search-input {
+  background: #ffffff !important;
+  border: 1px solid #cbd8de !important;
+  border-radius: 8px !important;
+  color: #162a33 !important;
+}
 .gsel-list {
+  background: #ffffff !important;
+}
+.gsel-list > * {
+  color: #334155 !important;
+  border-radius: 6px !important;
+}
+.gsel-list > *:hover,
+.gsel-list > *.active,
+.gsel-list > *.selected,
+.gsel-list > *[aria-selected="true"] {
+  background: #eef7fa !important;
   background-color: #eef7fa !important;
   color: #006885 !important;
-  border-radius: 8px !important;
+  font-weight: 600 !important;
 }

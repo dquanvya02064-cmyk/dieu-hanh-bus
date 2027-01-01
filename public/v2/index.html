@@ -460,15 +460,15 @@
         }
 
         if (c === maxCols - 1 && nonEmpty > 0 && numOnlyCount >= Math.ceil(nonEmpty * 0.6) && pairTimeCount === 0) {
-          colTypes.push('luot'); return;
+          colTypes.push('luot'); continue;
         }
-        if (thayCaCount > 0 && pairTimeCount === 0) colTypes.push('thayca'); return;
+        if (thayCaCount > 0 && pairTimeCount === 0) { colTypes.push('thayca'); continue; }
         // Cột giờ điểm danh: chủ yếu 1 giờ lẻ (không có cặp đối xứng) hoặc nằm ngay đầu / sau Thay ca
         
         if (pairTimeCount === 0 && singleTimeCount > 0 && (c === 0 || prevType === 'thayca' || singleTimeCount >= nonEmpty * 0.7)) {
-          colTypes.push('diemdanh'); return;
+          colTypes.push('diemdanh'); continue;
         }
-        colTypes.push('pair'); return;
+        colTypes.push('pair'); continue;
       
       }
 
