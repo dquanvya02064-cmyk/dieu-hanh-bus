@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BusInfo Admin (v2) — Quản trị hệ thống</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23006885'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='white'%3E%F0%9F%9A%8C%3C/text%3E%3C/svg%3E" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { DEFAULT: '#006885', hover: '#00526a', soft: '#eef7fa' },
+            gold: { DEFAULT: '#c89b3c', soft: '#fbf6eb' }
+          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #f6f9fa; color: #162a33; font-variant-numeric: tabular-nums; }
+    .adm-pane { display: none; }
+    .adm-pane.active { display: block; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm w-full max-w-sm overflow-hidden">
+      <div class="h-1 bg-gradient-to-r from-brand via-brand to-gold"></div>
+      <div class="p-6">
+        <div class="text-center mb-5">
+          <div class="w-12 h-12 mx-auto rounded-xl bg-brand text-white flex items-center justify-center text-2xl mb-3 shadow-sm">🚌</div>
+          <h1 class="text-lg font-bold text-brand">BusInfo Admin (v2)</h1>
+          <p class="text-xs text-slate-500 mt-1">Đăng nhập bằng tài khoản quản trị hiện có</p>
+        </div>
+        <div class="space-y-3">
+          <input id="loginUser" type="text" placeholder="Tên đăng nhập" class="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+          <input id="loginPass" type="password" placeholder="Mật khẩu" class="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+          <p id="loginErr" class="text-xs text-red-600 hidden"></p>
+          <button id="btnLogin" class="w-full h-10 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition">Đăng nhập hệ thống</button>
+        </div>
+        <div class="mt-4 flex justify-between text-xs text-slate-500">
+          <a href="/v2/" class="hover:text-brand">← Trang tra cứu v2</a>
+          <a href="/admin.html" class="hover:text-brand">Admin cũ →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashView" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- SIDEBAR -->
+    <aside class="w-full md:w-60 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex-shrink-0 flex flex-col">
+      <div class="h-[3px] bg-gradient-to-r from-brand via-brand to-gold"></div>
+      <div class="p-4 flex items-center gap-2.5 border-b border-slate-100">
+        <div class="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center text-lg">🚌</div>
+        <div>
+          <div class="font-bold text-brand text-sm leading-tight">BusInfo Admin</div>
+          <div class="text-[11px] text-slate-500 leading-tight">Phiên bản v2 (Beta)</div>
+        </div>
+      </div>
+      <nav class="p-2 flex md:flex-col gap-1 overflow-x-auto">
+        <button data-pane="pane-overview" class="adm-nav px-3 py-2 rounded-lg text-xs font-semibold text-brand bg-brand-soft text-left whitespace-nowrap">Tổng quan</button>
+        <button data-pane="pane-notice" class="adm-nav px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-brand-soft hover:text-brand text-left whitespace-nowrap">Thông báo chạy</button>
+        <button data-pane="pane-models" class="adm-nav px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-brand-soft hover:text-brand text-left whitespace-nowrap">Xe mẫu</button>
+        <a href="/v2/" class="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap md:mt-4">↗ Trang tra cứu v2</a>
+        <a href="/admin.html" class="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap">↗ Mở Admin đầy đủ (cũ)</a>
+        <button id="btnLogout" class="px-3 py-2 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 text-left whitespace-nowrap">Đăng xuất</button>
+      </nav>
+    </aside>
+
+    <!-- CONTENT -->
+    <main class="flex-1 p-4 md:p-6 max-w-6xl">
+      <!-- PANE 1: OVERVIEW -->
+      <section id="pane-overview" class="adm-pane active space-y-5">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Tổng quan hệ thống</h2>
+          <p class="text-xs text-slate-500">Số liệu đồng bộ trực tiếp với cơ sở dữ liệu hiện tại.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white border border-slate-200 rounded-xl p-4 border-t-[3px] border-t-brand shadow-sm">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tổng số tuyến</div>
+            <div id="kpiRoutes" class="text-2xl font-bold text-slate-800 mt-1">—</div>
+            <div class="text-xs text-slate-400 mt-1">Từ /api/danh-muc</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 border-t-[3px] border-t-brand shadow-sm">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Đơn vị chủ quản</div>
+            <div id="kpiUnits" class="text-2xl font-bold text-slate-800 mt-1">—</div>
+            <div class="text-xs text-slate-400 mt-1">Đang khai thác</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 border-t-[3px] border-t-gold shadow-sm">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Danh mục xe mẫu</div>
+            <div id="kpiModels" class="text-2xl font-bold text-slate-800 mt-1">—</div>
+            <div class="text-xs text-slate-400 mt-1">Chủng loại đã lưu</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANE 2: THÔNG BÁO CHẠY -->
+      <section id="pane-notice" class="adm-pane space-y-4">
+        <h2 class="text-lg font-bold text-slate-800">Quản lý Thông báo chạy</h2>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+          <label class="block text-xs font-semibold text-slate-600">Nội dung dòng chữ chạy (marquee)</label>
+          <textarea id="noticeText" rows="4" class="w-full p-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"></textarea>
+          <div class="flex items-center gap-3">
+            <button id="btnSaveNotice" class="h-9 px-4 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold">Lưu thông báo</button>
+            <span id="noticeMsg" class="text-xs text-emerald-700 font-medium"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANE 3: XE MẪU -->
+      <section id="pane-models" class="adm-pane space-y-4">
+        <h2 class="text-lg font-bold text-slate-800">Quản trị Danh mục Xe mẫu</h2>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input id="mName" type="text" placeholder="Chủng loại / Mác xe" class="h-9 px-3 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-brand sm:col-span-2" />
+            <input id="mCap" type="text" placeholder="Sức chứa (VD: 60 chỗ)" class="h-9 px-3 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-brand" />
+            <button id="btnAddModel" class="h-9 px-3 rounded-lg bg-brand hover:bg-brand-hover text-white text-xs font-semibold">+ Thêm xe mẫu</button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="px-4 py-2.5">STT</th>
+                <th class="px-4 py-2.5">Chủng loại / Mác xe</th>
+                <th class="px-4 py-2.5">Sức chứa</th>
+                <th class="px-4 py-2.5 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="modelsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const TOKEN_KEY = 'adminToken';
+    const getToken = () => localStorage.getItem(TOKEN_KEY) || localStorage.getItem('token') || '';
+    const authHeaders = () => ({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() });
+
+    function showDash() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('dashView').classList.remove('hidden');
+      loadOverview();
+      loadNotice();
+      loadModels();
+    }
+
+    if (getToken()) showDash();
+
+    // Login
+    document.getElementById('btnLogin').onclick = async () => {
+      const username = document.getElementById('loginUser').value.trim();
+      const password = document.getElementById('loginPass').value;
+      const err = document.getElementById('loginErr');
+      err.classList.add('hidden');
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password, user: username, pass: password })
+        });
+        const data = await res.json();
+        const tok = data.token || data.accessToken || '';
+        if (!res.ok || !tok) throw new Error(data.message || data.error || 'Sai tài khoản hoặc mật khẩu');
+        localStorage.setItem(TOKEN_KEY, tok);
+        showDash();
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.remove('hidden');
+      }
+    };
+
+    document.getElementById('btnLogout').onclick = () => {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem('token');
+      location.reload();
+    };
+
+    // Switch pane
+    document.querySelectorAll('.adm-nav').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.adm-pane').forEach(p => p.classList.toggle('active', p.id === btn.dataset.pane));
+        document.querySelectorAll('.adm-nav').forEach(b => {
+          b.className = b === btn
+            ? 'adm-nav px-3 py-2 rounded-lg text-xs font-semibold text-brand bg-brand-soft text-left whitespace-nowrap'
+            : 'adm-nav px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-brand-soft hover:text-brand text-left whitespace-nowrap';
+        });
+      };
+    });
+
+    async function loadOverview() {
+      try {
+        const res = await fetch('/api/danh-muc');
+        const data = await res.json();
+        const xns = data.xnList || data.donVi || [];
+        const tuyens = data.tuyenList || data.tuyen || [];
+        document.getElementById('kpiUnits').textContent = xns.length || '—';
+        document.getElementById('kpiRoutes').textContent = tuyens.length || '—';
+      } catch (e) {}
+    }
+
+    async function loadNotice() {
+      try {
+        const res = await fetch('/api/thong-bao');
+        const data = await res.json();
+        document.getElementById('noticeText').value = data.text || data.noiDung || data.thongBao || '';
+      } catch (e) {}
+    }
+
+    document.getElementById('btnSaveNotice').onclick = async () => {
+      const msg = document.getElementById('noticeMsg');
+      msg.textContent = 'Đang lưu...';
+      try {
+        const noiDung = document.getElementById('noticeText').value;
+        const res = await fetch('/api/admin/luu-thong-bao', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ noiDung, text: noiDung, content: noiDung })
+        });
+        msg.textContent = res.ok ? 'Đã lưu!' : 'Lỗi lưu (kiểm tra quyền).';
+      } catch (e) {
+        msg.textContent = 'Lỗi kết nối.';
+      }
+    };
+
+    async function loadModels() {
+      try {
+        const res = await fetch('/api/admin/danh-sach-xe-mau', { headers: authHeaders() });
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data.data || data.list || []);
+        document.getElementById('kpiModels').textContent = list.length;
+        document.getElementById('modelsBody').innerHTML = list.map((m, i) => `
+          <tr>
+            <td class="px-4 py-2.5 text-slate-400">${i + 1}</td>
+            <td class="px-4 py-2.5 font-semibold text-slate-800">${m.chungLoai || m.macXe || m.ten || ''}</td>
+            <td class="px-4 py-2.5 text-slate-600">${m.sucChua || ''}</td>
+            <td class="px-4 py-2.5 text-right">
+              <button onclick="delModel('${m._id || m.id || ''}')" class="px-2.5 py-1 rounded bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition">Xóa</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {}
+    }
+
+    document.getElementById('btnAddModel').onclick = async () => {
+      const chungLoai = document.getElementById('mName').value.trim();
+      const sucChua = document.getElementById('mCap').value.trim();
+      if (!chungLoai) return;
+      await fetch('/api/admin/luu-xe-mau', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ chungLoai, macXe: chungLoai, sucChua })
+      });
+      document.getElementById('mName').value = '';
+      document.getElementById('mCap').value = '';
+      loadModels();
+    };
+
+    window.delModel = async (id) => {
+      if (!id || !confirm('Xóa xe mẫu này?')) return;
+      await fetch('/api/admin/xoa-xe-mau', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ id, _id: id })
+      });
+      loadModels();
+    };
+  </script>
+</body>
+</html>
