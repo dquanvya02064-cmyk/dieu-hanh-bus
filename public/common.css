@@ -584,3 +584,150 @@ html, body {
     width: 100% !important;
   }
 }
+
+/* =========================================================
+   BUSINFO THEME — XANH NGỌC #006885 & VÀNG ĐỒNG #c89b3c
+   (v=20270112 — Giữ nguyên 100% logic JS & bảng ngang cũ)
+   ========================================================= */
+:root {
+  --brand-primary: #006885;
+  --brand-primary-hover: #00526a;
+  --brand-soft: #eef7fa;
+  --brand-gold: #c89b3c;
+  --brand-gold-soft: #fbf6eb;
+  --bg-page: #f6f9fa;
+  --border-subtle: #e2eaee;
+  --border-strong: #c5d4da;
+  --text-main: #162a33;
+  --text-muted: #5c717a;
+}
+
+body {
+  background-color: var(--bg-page) !important;
+  color: var(--text-main) !important;
+}
+
+/* Header trên cùng có viền vàng đồng mảnh */
+header,
+.top-header,
+.navbar,
+.dh-header {
+  border-top: 3px solid var(--brand-gold) !important;
+}
+
+/* Card & khung nội dung sạch, bóng mềm */
+.content-section {
+  background: #ffffff !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 12px rgba(0, 62, 82, 0.05) !important;
+}
+
+/* Toàn bộ nút hành động chính đồng bộ xanh ngọc #006885 */
+.btn-primary,
+.btn-chart-blue,
+.btn-chart-green,
+.btn-dh-primary,
+.btn-dh-success,
+.btn-view {
+  background-color: var(--brand-primary) !important;
+  border: 1px solid var(--brand-primary) !important;
+  color: #ffffff !important;
+  height: 36px !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-chart-blue:hover:not(:disabled),
+.btn-chart-green:hover:not(:disabled),
+.btn-dh-primary:hover:not(:disabled),
+.btn-dh-success:hover:not(:disabled),
+.btn-view:hover:not(:disabled) {
+  background-color: var(--brand-primary-hover) !important;
+  border-color: var(--brand-primary-hover) !important;
+}
+
+/* Nút Hủy / phụ đồng bộ viền trắng */
+.btn-default,
+.btn-chart-cancel {
+  background-color: #ffffff !important;
+  border: 1px solid var(--border-strong) !important;
+  color: var(--text-main) !important;
+  height: 36px !important;
+  border-radius: 8px !important;
+}
+.btn-default:hover,
+.btn-chart-cancel:hover {
+  background-color: var(--brand-soft) !important;
+  border-color: var(--brand-primary) !important;
+  color: var(--brand-primary) !important;
+}
+
+/* Đồng bộ Select2 & <select> focus theo màu xanh ngọc */
+.select2-container .select2-selection--single,
+.content-section select.form-control:not([style*="height:26px"]):not([style*="height: 26px"]):not([style*="height:28px"]):not([style*="height: 28px"]):not(.compact-s2) {
+  border-color: var(--border-strong) !important;
+  border-radius: 8px !important;
+  color: var(--text-main) !important;
+}
+
+.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--single,
+.content-section select.form-control:focus {
+  border-color: var(--brand-primary) !important;
+  box-shadow: 0 0 0 3px rgba(0, 104, 133, 0.12) !important;
+  outline: none !important;
+}
+
+.select2-dropdown {
+  border-color: #9ec8d5 !important;
+}
+.select2-container--default .select2-search--dropdown .select2-search__field {
+  border-color: var(--brand-primary) !important;
+}
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+  background-color: var(--brand-primary) !important;
+  color: #ffffff !important;
+}
+.select2-container--default .select2-results__option[aria-selected="true"] {
+  background-color: var(--brand-soft) !important;
+  color: var(--brand-primary) !important;
+}
+
+/* Bảng biểu đồ giữ nguyên bố cục ngang/dọc cũ, làm sạch viền & số thẳng hàng */
+table {
+  font-variant-numeric: tabular-nums;
+}
+thead th {
+  background-color: #f2f6f8 !important;
+  color: #364e58 !important;
+  border-color: var(--border-subtle) !important;
+}
+tbody td {
+  border-color: #f0f4f6 !important;
+}
+
+/* Thanh nút chức năng luôn gọn gàng */
+.chart-action-bar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+@media (min-width: 769px) {
+  .chart-action-bar {
+    flex-wrap: nowrap !important;
+  }
+}
+@media (max-width: 768px) {
+  .chart-action-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .chart-action-bar button {
+    width: 100% !important;
+    height: 38px !important;
+  }
+}
