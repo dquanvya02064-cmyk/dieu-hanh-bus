@@ -335,27 +335,33 @@ marquee,
   color: var(--brand-primary) !important;
 }
 
+
 /* =========================================================
-   HOOK THEME THẬT VÀO INDEX.HTML (v=20270104)
+   HOOK THEME AN TOÀN (v=20270106) - Giữ nguyên nền card trắng
    ========================================================= */
-.panel-custom {
-  background: var(--brand-primary) !important;
-  border-color: var(--brand-primary) !important;
-}
+.btn-dh-primary,
 .btn-chart-blue {
   background-color: var(--brand-primary) !important;
   border-color: var(--brand-primary) !important;
+  color: #fff !important;
   border-radius: var(--radius-btn, 8px) !important;
 }
-.btn-chart-blue:hover {
+.btn-dh-primary:hover:not(:disabled),
+.btn-chart-blue:hover:not(:disabled) {
   background-color: var(--brand-primary-hover) !important;
+  border-color: var(--brand-primary-hover) !important;
 }
-.btn-chart-green {
+
+.btn-dh-success,
+.btn-chart-green,
+.btn-dh-warning {
   background-color: var(--brand-accent) !important;
   border-color: var(--brand-accent) !important;
   color: #fff !important;
   border-radius: var(--radius-btn, 8px) !important;
 }
+
+.btn-dh,
 .btn-chart-cancel {
   border-radius: var(--radius-btn, 8px) !important;
 }
