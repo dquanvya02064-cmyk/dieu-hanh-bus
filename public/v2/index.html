@@ -160,7 +160,7 @@
     .v2-vchart-a { color: #006885; font-weight: 600; }
     .v2-vchart-b { color: #334155; font-weight: 600; }
   </style>
-  <script src="/js/bus-core.js?v=20270101_2"></script>
+  <script src="/js/bus-core.js?v=20270101_3"></script>
   <style id="v2SummaryBarStyles">
     .v2-kpi-strip {
       display: grid;
@@ -190,6 +190,45 @@
       font-weight: 700;
       color: #00556e;
     }
+  </style>
+  <style id="v2FinalModulesCss">
+    .v2-extra-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 6px; }
+    .v2-btn-outline {
+      background:#ffffff; color:#006885; border:1px solid #b6d4de;
+      border-radius:10px; padding:8px 14px; font-size:13px; font-weight:600;
+      cursor:pointer; transition:all .15s ease;
+    }
+    .v2-btn-outline:hover { background:#e8f4f8; border-color:#006885; }
+    .v2-btn-outline:disabled { opacity:.6; cursor:not-allowed; }
+    .v2-module-card {
+      margin-top:14px; background:#fff; border:1px solid #d4e1e7;
+      border-radius:14px; padding:14px 16px; box-shadow:0 4px 16px rgba(0,62,82,.05);
+    }
+    .v2-total-table { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+    .v2-total-table th { background:#eef6f9; color:#0b4a5e; padding:8px 6px; border:1px solid #d4e1e7; font-weight:700; text-align:center; }
+    .v2-total-table td { padding:7px 6px; border:1px solid #e6eff3; text-align:center; }
+    .v2-total-table tbody tr:hover td { background:#f6fbfd; }
+    .v2-total-sum td { background:#f0f8fb !important; font-weight:700; color:#00556e; }
+    .v2-xepnot-bar {
+      margin:12px 0; padding:12px 14px; background:#f8fbfc; border:1px solid #cce3ea;
+      border-radius:12px; display:none;
+    }
+    .v2-xepnot-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+    .v2-xepnot-title { font-size:13px; font-weight:700; color:#00556e; }
+    .v2-xepnot-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+    .v2-xepnot-controls input {
+      border:1px solid #cbd5e1; border-radius:8px; padding:4px 8px; font-size:12.5px; background:#fff;
+    }
+    .v2-xepnot-chips { display:flex; flex-wrap:wrap; gap:6px; }
+    .v2-chip {
+      padding:3px 10px; border-radius:999px; font-size:12px; border:1px solid #cbd5e1;
+      background:#fff; color:#0f172a; font-weight:500; cursor:pointer;
+    }
+    .v2-chip.rest { background:#f1f5f9; color:#475569; cursor:default; }
+    .v2-chip.standby { background:#dbeafe; border-color:#3b82f6; color:#1e3a8a; }
+    .v2-chip.sunrest { background:#ede9fe; border-color:#8b5cf6; color:#5b21b6; }
+    .v2-chip.override { background:#ffedd5; border-color:#ea580c; color:#9a3412; }
+    .v2-chip.hit { background:#fef3c7; border-color:#d97706; color:#0f172a; font-weight:700; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col pb-16 md:pb-6">
@@ -966,5 +1005,202 @@
     ['selXn', 'selTuyen', 'selNgay', 'selXeXn', 'selXeTuyen'].forEach(id => initCombo(id, 'Gõ để tìm nhanh...'));
     loadDanhMuc();
 </script>
+
+  <script id="v2FinalModulesJs">
+    (function () {
+      function ensureContainers() {
+        const anchor = document.getElementById('routeInfoCard') || document.getElementById('viewerWrapper');
+        if (!anchor || document.getElementById('v2ExtraActions')) return;
+
+        const bar = document.createElement('div');
+        bar.id = 'v2ExtraActions';
+        bar.className = 'v2-extra-actions';
+        bar.innerHTML = [
+          '<button type="button" id="v2BtnSchema" class="v2-btn-outline">Sơ đồ tuyến (SVG)</button>',
+          '<button type="button" id="v2BtnTotalTrips" class="v2-btn-outline">Tổng lượt 7 ngày</button>'
+        ].join('');
+        anchor.insertAdjacentElement('afterend', bar);
+
+        const xepNot = document.createElement('div');
+        xepNot.id = 'v2XepNotBar';
+        xepNot.className = 'v2-xepnot-bar';
+        xepNot.innerHTML = [
+          '<div class="v2-xepnot-head">',
+          '  <div class="v2-xepnot-title" id="v2XepNotTitle">Phân nốt tuyến</div>',
+          '  <div class="v2-xepnot-controls">',
+          '    <button type="button" id="v2XnPrev" class="v2-btn-outline" style="padding:3px 9px;">‹</button>',
+          '    <input type="date" id="v2XnDate" />',
+          '    <button type="button" id="v2XnNext" class="v2-btn-outline" style="padding:3px 9px;">›</button>',
+          '    <input type="text" id="v2XnSearch" placeholder="Tìm biển số..." style="width:130px;" />',
+          '  </div>',
+          '</div>',
+          '<div id="v2XnMatch" style="font-size:12px; margin-bottom:6px; font-weight:600;"></div>',
+          '<div class="v2-xepnot-chips" id="v2XnChips"></div>'
+        ].join('');
+        bar.insertAdjacentElement('afterend', xepNot);
+
+        const outBox = document.createElement('div');
+        outBox.id = 'v2ExtraOutput';
+        outBox.className = 'v2-module-card';
+        outBox.style.display = 'none';
+        xepNot.insertAdjacentElement('afterend', outBox);
+
+        const dateInp = document.getElementById('v2XnDate');
+        if (dateInp && window.BusCore) dateInp.value = window.BusCore.todayVN();
+
+        let _activeRoster = [];
+        let _activeTuyen = '';
+
+        function renderXnChips(kw) {
+          const box = document.getElementById('v2XnChips');
+          const matchEl = document.getElementById('v2XnMatch');
+          if (!box || !window.BusCore) return;
+          const k = String(kw || '').trim().toLowerCase();
+          box.innerHTML = '';
+          let matched = null;
+
+          _activeRoster.forEach(item => {
+            const info = window.BusCore.classifyRosterChip(item);
+            const isHit = k && String(item.vehicle || '').toLowerCase().includes(k);
+            if (isHit) matched = item;
+
+            const span = document.createElement('span');
+            span.textContent = info.label;
+            if (info.title) span.title = info.title;
+            const cls = ['v2-chip'];
+            if (isHit) cls.push('hit');
+            else if (info.isOverride) cls.push('override');
+            else if (info.sunRest) cls.push('sunrest');
+            else if (info.standby) cls.push('standby');
+            else if (info.rest) cls.push('rest');
+            span.className = cls.join(' ');
+            box.appendChild(span);
+          });
+
+          if (k && matched) {
+            matchEl.style.color = '#b45309';
+            matchEl.textContent = '→ ' + matched.vehicle + ': ' + matched.slot + (matched.timeRange ? ' (' + matched.timeRange + ')' : '');
+          } else if (k) {
+            matchEl.style.color = '#dc2626';
+            matchEl.textContent = 'Không tìm thấy xe trong tuyến ' + _activeTuyen;
+          } else {
+            matchEl.textContent = '';
+          }
+        }
+
+        async function loadXnForSelected() {
+          const selTuyen = document.getElementById('selTuyen');
+          if (!selTuyen || !window.BusCore) return;
+          const raw = selTuyen.value || '';
+          const ma = window.BusCore.extractMaTuyenIdx(raw);
+          if (!ma) { xepNot.style.display = 'none'; return; }
+          _activeTuyen = ma;
+          const d = await window.BusCore.fetchXepNot(ma, dateInp.value);
+          if (!d || !d.configured || !d.roster.length) {
+            _activeRoster = [];
+            xepNot.style.display = 'none';
+            return;
+          }
+          _activeRoster = d.roster;
+          const title = document.getElementById('v2XepNotTitle');
+          if (title) {
+            let suffix = '';
+            if (d.isSundaySchedule) suffix = ' (Chủ nhật · ' + d.sundaySlotCount + ' nốt, ' + d.sundayRestCount + ' Nghỉ tuần)';
+            else if (d.isSunday) suffix = ' (Chủ nhật)';
+            title.textContent = 'Phân nốt tuyến ' + (d.tuyen || ma) + suffix;
+          }
+          xepNot.style.display = 'block';
+          renderXnChips(document.getElementById('v2XnSearch').value);
+        }
+
+        document.getElementById('v2XnPrev').onclick = () => {
+          dateInp.value = window.BusCore.shiftDate(dateInp.value || window.BusCore.todayVN(), -1);
+          loadXnForSelected();
+        };
+        document.getElementById('v2XnNext').onclick = () => {
+          dateInp.value = window.BusCore.shiftDate(dateInp.value || window.BusCore.todayVN(), 1);
+          loadXnForSelected();
+        };
+        dateInp.onchange = loadXnForSelected;
+        document.getElementById('v2XnSearch').oninput = e => renderXnChips(e.target.value);
+
+        const selTuyenEl = document.getElementById('selTuyen');
+        if (selTuyenEl) selTuyenEl.addEventListener('change', loadXnForSelected);
+
+        // Nút Sơ đồ tuyến SVG
+        document.getElementById('v2BtnSchema').onclick = async () => {
+          const selTuyen = document.getElementById('selTuyen');
+          const tuyen = selTuyen ? selTuyen.value : '';
+          if (!tuyen) {
+            outBox.style.display = 'block';
+            outBox.innerHTML = '<div style="color:#64748b; font-size:13px;">Vui lòng chọn 1 tuyến xe buýt trước khi xem sơ đồ.</div>';
+            return;
+          }
+          outBox.style.display = 'block';
+          outBox.innerHTML = '<div style="color:#64748b; font-size:13px;">Đang tải sơ đồ tuyến...</div>';
+          try {
+            const ma = window.BusCore.extractMaTuyenIdx(tuyen) || tuyen;
+            const res = await fetch('/api/chi-tiet-tuyen?tuyen=' + encodeURIComponent(ma)).then(r => r.json());
+            const d = res && (res.data || res);
+            if (!d) throw new Error('Chưa có dữ liệu lộ trình');
+            const svg = window.BusCore.taoSoDoTuyenSVG(d.dauA, d.dauB, d.tramDi || d.loTrinhDi || '', d.tramVe || d.loTrinhVe || '');
+            outBox.innerHTML = '<div style="font-weight:700; color:#00556e; margin-bottom:10px;">Sơ đồ tuyến ' + tuyen + '</div><div style="overflow-x:auto;">' + svg + '</div>';
+          } catch (e) {
+            outBox.innerHTML = '<div style="color:#dc2626; font-size:13px;">Không tải được sơ đồ tuyến: ' + e.message + '</div>';
+          }
+        };
+
+        // Nút Tổng lượt 7 ngày
+        document.getElementById('v2BtnTotalTrips').onclick = async () => {
+          const btn = document.getElementById('v2BtnTotalTrips');
+          const oldTxt = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = 'Đang tổng hợp...';
+          outBox.style.display = 'block';
+          outBox.innerHTML = '<div style="color:#64748b; font-size:13px;">Đang tổng hợp tổng lượt 7 ngày từ BusCore...</div>';
+          try {
+            const xn = (document.getElementById('selXn') || {}).value || '';
+            const tuyen = (document.getElementById('selTuyen') || {}).value || '';
+            const ngayApDung = (document.getElementById('selNgay') || {}).value || '';
+            const st = typeof state !== 'undefined' ? state : {};
+            const { rows, sumDays } = await window.BusCore.tongHopTongLuot({
+              danhMucData: st.charts || [],
+              allRoutes: st.allRoutes || [],
+              xn, tuyen, ngayApDung
+            });
+            if (!rows.length) {
+              outBox.innerHTML = '<div style="color:#64748b; font-size:13px;">Không tìm thấy dữ liệu tuyến phù hợp.</div>';
+              return;
+            }
+            const bodyRows = rows.map(r =>
+              '<tr><td>' + r.stt + '</td><td style="font-weight:700;color:#00556e;">' + r.maTuyen + '</td>' +
+              '<td>' + r.thoiGianHoatDong + '</td><td>' + r.tanSuat + '</td>' +
+              '<td>' + r.counts.T2 + '</td><td>' + r.counts.T3 + '</td><td>' + r.counts.T4 + '</td>' +
+              '<td>' + r.counts.T5 + '</td><td>' + r.counts.T6 + '</td><td>' + r.counts.T7 + '</td><td>' + r.counts.CN + '</td></tr>'
+            ).join('');
+            outBox.innerHTML =
+              '<div style="font-weight:700; color:#00556e; margin-bottom:10px;">Thống kê tổng lượt 7 ngày (' + rows.length + ' tuyến)</div>' +
+              '<div style="overflow-x:auto;"><table class="v2-total-table"><thead><tr>' +
+              '<th>STT</th><th>Tuyến</th><th>Thời gian hoạt động</th><th>Tần suất</th>' +
+              '<th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>CN</th>' +
+              '</tr></thead><tbody>' + bodyRows +
+              '<tr class="v2-total-sum"><td></td><td>Tổng</td><td></td><td></td>' +
+              '<td>' + sumDays.T2 + '</td><td>' + sumDays.T3 + '</td><td>' + sumDays.T4 + '</td>' +
+              '<td>' + sumDays.T5 + '</td><td>' + sumDays.T6 + '</td><td>' + sumDays.T7 + '</td><td>' + sumDays.CN + '</td></tr>' +
+              '</tbody></table></div>';
+          } catch (e) {
+            outBox.innerHTML = '<div style="color:#dc2626; font-size:13px;">Lỗi tổng hợp: ' + e.message + '</div>';
+          } finally {
+            btn.disabled = false;
+            btn.textContent = oldTxt;
+          }
+        };
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureContainers);
+      else ensureContainers();
+    })();
+  </script>
+
 </body>
 </html>
