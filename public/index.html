@@ -1,580 +1,926 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>BusInfo — Tra cứu thông tin xe buýt</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-  <link rel="stylesheet" href="common.css?v=20270114" />
-  <script src="common.js?v=20270114"></script>
-  <style>
-    :root {
-      --brand: #006885;
-      --brand-hover: #00526a;
-      --brand-soft: #eef7fa;
-      --gold: #c89b3c;
-      --gold-soft: #fbf6eb;
-      --bg: #f6f9fa;
-      --surface: #ffffff;
-      --border: #e2eaee;
-      --border-strong: #c5d4da;
-      --text: #162a33;
-      --muted: #5c717a;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --shadow: 0 2px 12px rgba(0, 62, 82, 0.05);
-    }
 
-    * { box-sizing: border-box; }
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 13.5px;
-      line-height: 1.5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      font-size: 12px;
+      background-color: #F1F4F9;
+      color: #333;
+      padding: 12px;
+      padding-bottom: 75px;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* HEADER BUSINFO */
-    .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 40;
+    button, .btn-view, select, input, .nav-btn {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      font-size: 12px;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .topbar-accent {
-      height: 3px;
-      background: linear-gradient(90deg, var(--brand) 0%, var(--brand) 78%, var(--gold) 100%);
-    }
-    .topbar-inner {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 10px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      flex-shrink: 0;
-    }
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: var(--brand);
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      box-shadow: 0 2px 6px rgba(0, 104, 133, 0.25);
-    }
-    .brand-title {
-      font-weight: 700;
-      font-size: 16px;
-      color: var(--brand);
-      line-height: 1.2;
-      letter-spacing: -0.01em;
-    }
-    .brand-sub {
-      font-size: 11.5px;
-      color: var(--muted);
-      line-height: 1.2;
+    button:active, .btn-view:active, .nav-btn:active {
+      transform: scale(0.96) !important;
+      transition-duration: 0.1s !important;
     }
 
-    /* MENU GIỮA HEADER (Desktop) */
-    .top-nav {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .top-nav button, .top-nav a {
-      background: transparent;
-      border: none;
-      text-decoration: none;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--muted);
-      padding: 8px 16px;
-      border-radius: var(--radius-sm);
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      cursor: pointer;
-      position: relative;
-    }
-    .top-nav button:hover, .top-nav a:hover,
-    .top-nav button.active {
-      color: var(--brand);
-      background: var(--brand-soft);
-      font-weight: 600;
-    }
-    .top-nav button.active::after {
-      content: "";
-      position: absolute;
-      left: 16px;
-      right: 16px;
-      bottom: 0;
-      height: 2px;
-      background: var(--gold);
-      border-radius: 2px;
-    }
-
-    /* MARQUEE CHẠY CHỮ MẢNH */
     .marquee-container {
-      background: var(--brand-soft);
-      border-bottom: 1px solid #d5e8ee;
-      color: #0b4f64;
-      font-size: 12.5px;
-      padding: 6px 16px;
+      background: #EBF2F8;
+      color: #1A5276;
+      border: 1px solid #C4D5E5;
+      border-radius: 6px;
+      padding: 8px 12px;
       overflow: hidden;
       white-space: nowrap;
+      position: relative;
+      max-width: 1400px;
+      margin: 0 auto 12px auto;
+      font-weight: bold;
+      font-size: 13px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      display: none;
+      align-items: center;
     }
+    .marquee-container i {
+      margin-right: 8px;
+      font-size: 15px;
+      color: #3B86C4;
+      flex-shrink: 0;
+    }
+    .marquee-text-wrap { overflow: hidden; width: 100%; }
     .marquee-content {
       display: inline-block;
-      font-weight: 500;
+      padding-left: 100%;
+      animation: marquee 25s linear infinite;
+    }
+    @keyframes marquee {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(-100%, 0); }
     }
 
-    /* CONTAINER CHÍNH */
-    .main-container {
-      max-width: 1280px;
+    .panel-custom {
+      background: #FFFFFF;
+      border: 1px solid #C4D5E5;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      max-width: 1400px;
       margin: 0 auto;
-      padding: 18px 20px;
-    }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-
-    /* CARD */
-    .bus-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
       overflow: hidden;
     }
-    .bus-card-header {
-      padding: 13px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .bus-card-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--brand);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .bus-card-body { padding: 16px 18px; }
 
-    /* FILTER GRID */
-    .filter-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .field label {
-      display: block;
-      font-size: 11.5px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    /* SELECT2 ĐỒNG BỘ 38PX */
-    .select2-container { width: 100% !important; }
-    .select2-container .select2-selection--single {
-      height: 38px !important;
-      border: 1px solid var(--border-strong) !important;
-      border-radius: var(--radius-sm) !important;
-      display: flex !important;
-      align-items: center !important;
-      background: #fff !important;
-    }
-    .select2-container--default .select2-selection--single .select2-selection__rendered {
-      line-height: 36px !important;
-      padding-left: 12px !important;
-      font-size: 13px !important;
-      color: var(--text) !important;
-    }
-    .select2-container--default .select2-selection--single .select2-selection__arrow {
-      height: 36px !important;
-      right: 6px !important;
-    }
-
-    /* DAY RADIO & ACTION BAR */
-    .controls-row {
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid #eef3f5;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .day-group {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+    .panel-heading {
+      background: #3B86C4;
+      color: #FFFFFF;
+      padding: 12px 16px;
       font-size: 13px;
+      font-weight: bold;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-    .day-group label {
+
+    .panel-body { padding: 16px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 140px minmax(0, 500px);
+      row-gap: 12px;
+      column-gap: 15px;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .form-label {
+      font-weight: bold;
+      color: #333;
+      font-size: 12px;
+    }
+
+    .form-control {
+      height: 34px;
+      padding: 3px 8px;
+      font-size: 12px;
+      border: 1px solid #CCCCCC;
+      border-radius: 6px;
+      outline: none;
+      background-color: #FFFFFF;
+      width: 100%;
+    }
+    .form-control:focus { 
+      border-color: #3B86C4; 
+      box-shadow: 0 0 0 3px rgba(59, 134, 196, 0.15);
+    }
+
+    .days-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+    .day-item {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 5px 10px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
       cursor: pointer;
-      color: var(--muted);
-      font-weight: 500;
-      background: #fff;
+      font-size: 12px;
+      user-select: none;
     }
-    .day-group input[type="radio"] { accent-color: var(--brand); margin: 0; }
 
-    .chart-action-bar {
-      display: flex;
+    .btn-view {
+      background-color: #337AB7;
+      color: #FFFFFF;
+      border: 1px solid #2E6DA4;
+      padding: 9px 22px;
+      font-size: 13px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      box-shadow: 0 2px 5px rgba(51, 122, 183, 0.2);
     }
-    .btn-chart-blue, .btn-chart-green, .btn-chart-cancel {
-      height: 38px !important;
-      padding: 0 14px !important;
-      border-radius: var(--radius-sm) !important;
-      font-family: inherit !important;
-      font-size: 13px !important;
-      font-weight: 500 !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      gap: 6px !important;
-      cursor: pointer !important;
-      white-space: nowrap !important;
-    }
-    .btn-chart-blue, .btn-chart-green {
-      background: var(--brand) !important;
-      border: 1px solid var(--brand) !important;
-      color: #fff !important;
-    }
-    .btn-chart-blue:hover, .btn-chart-green:hover {
-      background: var(--brand-hover) !important;
-    }
-    .btn-chart-cancel {
-      background: #fff !important;
-      border: 1px solid var(--border-strong) !important;
-      color: var(--text) !important;
+    .btn-view:hover { 
+      background-color: #286090; 
+      transform: translateY(-2px);
     }
 
-    /* FLEET PILLS */
-    .fleet-pill-btn {
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--muted);
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .fleet-pill-btn.active {
-      background: var(--brand);
-      border-color: var(--brand);
-      color: #fff;
+    .viewer-wrapper {
+      margin-top: 20px;
+      border-top: 1px dashed #D0D7DE;
+      padding-top: 15px;
+      display: none;
+      width: 100%;
     }
 
-    /* BẢNG BIỂU ĐỒ NGANG/DỌC */
     .table-scroll {
       width: 100%;
       overflow-x: auto;
+      background: #FFFFFF;
+      border: 1px solid #CCCCCC;
+      border-radius: 6px;
       -webkit-overflow-scrolling: touch;
     }
+
     .table-schedule {
-      width: 100%;
       border-collapse: collapse;
-      font-variant-numeric: tabular-nums;
-      font-size: 12.5px;
+      font-size: 11px;
+      width: 100%;
+      white-space: nowrap;
+      background-color: #FFFFFF;
+    }
+    .table-schedule th, .table-schedule td {
+      border: 1px solid #CCCCCC;
+      padding: 4px 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .table-schedule thead th {
+      background-color: #EBF2F8;
+      color: #111;
+      font-weight: bold;
+      height: 28px;
+    }
+    .table-schedule tbody tr:hover { background-color: #F5F9FD; }
+
+    .colstt { width: 45px; font-weight: bold; text-align: center !important; }
+    .coldau { width: 170px; text-align: left !important; padding-left: 10px !important; }
+    .colflight {
+      text-align: center;
+      width: 50px;
+      min-width: 0px;
+      max-width: 50px;
+      white-space: nowrap;
+      padding: 4px 2px !important;
+      font-size: 11px;
+    }
+    
+    .colthayca {
+      background-color: #FFFF99 !important;
+      font-weight: bold;
+      color: #000;
+      text-align: center;
+      width: 50px;
+      min-width: 0px;
+      max-width: 50px;
+      white-space: normal;
+      word-break: break-word;
+      padding: 4px 1px !important;
+      font-size: 10px !important;
+      line-height: 1.15 !important;
     }
 
-    /* BOTTOM NAV (Mobile) */
-    .bottom-nav { display: none; }
-    @media (max-width: 900px) {
-      .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .coldiemdanh { font-style: italic; font-weight: bold; color: #000; background-color: #FFFFFF; width: 52px; min-width: 52px; }
+    .coltotal { width: 50px; font-weight: bold; text-align: center !important; }
+
+    .cold1a { display: block; color: #0F86DB; font-weight: bold; line-height: 1.3; }
+    .cold1b { display: block; text-decoration: underline; color: #333; line-height: 1.3; }
+    .cold2a { display: block; text-decoration: underline; color: #333; line-height: 1.3; }
+    .cold2b { display: block; color: #FF0000; font-weight: bold; line-height: 1.3; }
+    .colsa { display: block; color: #555555; font-weight: bold; line-height: 1.3; text-align: left; }
+    .colsb { display: block; color: #777777; font-style: italic; line-height: 1.3; text-align: left; }
+
+    .bus-card-custom {
+      background: #FFFFFF;
+      border: 1px solid #D0D7DE;
+      border-radius: 6px;
+      margin-top: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      animation: iosFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes iosFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 58px;
+      background: #FFFFFF;
+      border-top: 1px solid #D0D7DE;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 9999;
+      box-shadow: 0 -2px 6px rgba(0,0,0,0.06);
+    }
+    .nav-btn {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      color: #7F8C8D;
+      font-size: 11px;
+      font-weight: bold;
+      gap: 3px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .nav-btn i { font-size: 18px; }
+    .nav-btn.active { color: #3B86C4; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .select2-container { width: 100% !important; max-width: 100% !important; }
+    .select2-container .select2-selection--single {
+      height: 34px !important;
+      border: 1px solid #ccc !important;
+      border-radius: 6px !important;
+      display: flex;
+      align-items: center;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+      line-height: 32px !important;
+      font-size: 12px !important;
+      color: #333 !important;
+      padding-left: 8px !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+      height: 34px !important;
+    }
+
+    @media (max-width: 768px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+        row-gap: 6px;
+      }
+    }
+    /* PUBLIC_FLEET_LIST_STYLES */
+    .fleet-filter-box {
+      background: #F8FAFC;
+      border: 1px solid #D0D7DE;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .fleet-filter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .fleet-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #D0D7DE;
+    }
+    .fleet-pill-group {
+      display: inline-flex;
+      border: 1px solid #C4D5E5;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #FFF;
+    }
+    .fleet-pill-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: bold;
+      color: #555;
+      cursor: pointer;
+    }
+    .fleet-pill-btn.active {
+      background: #3B86C4;
+      color: #FFF;
+    }
+    .fleet-summary-bar {
+      background: #EBF2F8;
+      border: 1px solid #C4D5E5;
+      border-radius: 6px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: #1A5276;
+    }
+    .table-public-fleet {
+      width: 100%;
+      min-width: 620px;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #FFF;
+    }
+    .table-public-fleet th, .table-public-fleet td {
+      border: 1px solid #D0D7DE;
+      padding: 7px 9px;
+      vertical-align: middle;
+      text-align: left;
+    }
+    .table-public-fleet th {
+      background: #EBF2F8;
+      color: #2C3E50;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .table-public-fleet tr:hover {
+      background: #F5F9FD;
+    }
+    .badge-route-pill {
+      display: inline-block;
+      background: #EBF2F8;
+      color: #1A5276;
+      border: 1px solid #B6D0E6;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .badge-fleet-active {
+      display: inline-block;
+      background: #E6F4EA;
+      color: #137333;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .badge-fleet-dp {
+      display: inline-block;
+      background: #FEF3C7;
+      color: #92400E;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .schedule-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
     }
     @media (max-width: 768px) {
-      body { padding-bottom: 68px; }
-      .top-nav { display: none; }
-      .topbar-inner { padding: 10px 14px; }
-      .main-container { padding: 12px; }
-      .filter-grid { grid-template-columns: 1fr; gap: 10px; }
-      .controls-row { flex-direction: column; align-items: stretch; }
-      .chart-action-bar {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 8px !important;
-        width: 100% !important;
-      }
-      .chart-action-bar button { width: 100% !important; }
-      .bottom-nav {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 58px;
-        background: var(--surface);
-        border-top: 1px solid var(--border);
-        display: flex;
-        align-items: center;
-        justify-content: space-around;
-        z-index: 50;
-      }
-      .bottom-nav .nav-btn, .bottom-nav a.nav-btn {
-        flex: 1;
-        height: 100%;
-        border: none;
-        background: transparent;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 3px;
-        text-decoration: none;
-        color: var(--muted);
-        font-family: inherit;
-        font-size: 11.5px;
-        font-weight: 500;
-        position: relative;
-        cursor: pointer;
-      }
-      .bottom-nav .nav-btn i { font-size: 16px; }
-      .bottom-nav .nav-btn.active {
-        color: var(--brand);
-        font-weight: 600;
-      }
-      .bottom-nav .nav-btn.active::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        width: 36px;
-        height: 2.5px;
-        background: var(--gold);
+      .fleet-filter-grid {
+        grid-template-columns: 1fr;
       }
     }
-  </style>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23006885'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='white'%3E%F0%9F%9A%8C%3C/text%3E%3C/svg%3E" />
 
-  <style id="businfo-table-fix">
-    /* Khôi phục viền, padding và khoảng cách cho bảng biểu đồ ngang/dọc */
-    #mainScheduleTable,
-    .table-schedule,
-    #totalTripsBox table {
+    /* TUNED_SCHEDULE_CELL_SPACING */
+    #mainScheduleTable.table-schedule {
       width: 100% !important;
-      border-collapse: collapse !important;
-      font-variant-numeric: tabular-nums !important;
+      table-layout: auto !important;
+      white-space: normal !important;
     }
-    #mainScheduleTable th,
-    #mainScheduleTable td,
-    .table-schedule th,
-    .table-schedule td,
-    #totalTripsBox th,
-    #totalTripsBox td {
-      border: 1px solid #d5e2e7 !important;
-      padding: 6px 9px !important;
-      text-align: center !important;
+    #mainScheduleTable.table-schedule th,
+    #mainScheduleTable.table-schedule td {
+      width: auto !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      padding: 4px 4px !important;
       vertical-align: middle !important;
+      word-break: normal !important;
+      overflow-wrap: break-word !important;
+    }
+    #mainScheduleTable .colstt {
+      text-align: center !important;
+      padding: 4px 5px !important;
+    }
+    #mainScheduleTable .coldau {
+      text-align: left !important;
+      padding: 4px 8px !important;
+      white-space: normal !important;
+    }
+    #mainScheduleTable .coldau > span {
+      display: block !important;
+      min-height: 15px !important;
+      line-height: 1.25 !important;
+      white-space: normal !important;
+    }
+    #mainScheduleTable .coldau > span + span {
+      margin-top: 3px !important;
+    }
+    #mainScheduleTable .colflight,
+    #mainScheduleTable .coldiemdanh {
+      padding: 4px 3px !important;
       white-space: nowrap !important;
-      line-height: 1.4 !important;
     }
-    #mainScheduleTable thead th,
-    .table-schedule thead th,
-    #totalTripsBox thead th {
-      background-color: #eef5f7 !important;
-      color: #0f3a47 !important;
-      font-weight: 600 !important;
-    }
-    /* Tách rõ giờ xuất bến / về bến nếu nằm trong span/div/br */
-    #mainScheduleTable td span,
-    #mainScheduleTable td div {
-      display: inline-block;
-      margin: 0 3px;
-    }
-  </style>
-
-
-  <style id="businfo-marquee-fix">
-    .marquee-container {
-      overflow: hidden !important;
+    #mainScheduleTable .colflight > span {
+      display: block !important;
+      height: 15px !important;
+      line-height: 15px !important;
       white-space: nowrap !important;
-      position: relative !important;
-      width: 100% !important;
     }
-    .marquee-content {
-      display: inline-block !important;
-      padding-left: 100% !important;
-      animation: businfoMarquee 28s linear infinite !important;
-      will-change: transform;
+    #mainScheduleTable .colflight > span + span {
+      margin-top: 3px !important;
     }
-    .marquee-container:hover .marquee-content {
-      animation-play-state: paused !important;
+    #mainScheduleTable 
+    #mainScheduleTable .coltotal {
+      text-align: center !important;
+      padding: 4px 5px !important;
+      white-space: normal !important;
+      line-height: 1.2 !important;
     }
-    @keyframes businfoMarquee {
-      0%   { transform: translateX(0); }
-      100% { transform: translateX(-100%); }
-    }
-  </style>
 
+
+  
+    /* THREE_CHART_MODES_STYLES */
+    .chart-action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-chart-blue {
+      background: #0066CC;
+      color: #FFFFFF;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .btn-chart-blue:hover {
+      background: #0052A3;
+    }
+    .btn-chart-blue:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .btn-chart-cancel {
+      background: #FFFFFF;
+      color: #333333;
+      border: 1px solid #CCCCCC;
+      padding: 8px 14px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-chart-cancel:hover {
+      background: #F5F5F5;
+    }
+    .btn-chart-green {
+      background: #4CAF50;
+      color: #FFFFFF;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .btn-chart-green:hover {
+      background: #43A047;
+    }
+    .btn-chart-green:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* Biểu đồ dọc 3 bảng song song */
+    .vchart-3col-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+      align-items: start;
+    }
+    .table-vchart-sub {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #FFFFFF;
+    }
+    .table-vchart-sub th,
+    .table-vchart-sub td {
+      border: 1px solid #CCCCCC;
+      padding: 5px 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .table-vchart-sub th {
+      background: #E4E7EB;
+      color: #222222;
+      font-weight: bold;
+      font-size: 12px;
+    }
+    .table-vchart-sub tr:nth-child(even) td {
+      background: #FAFBFD;
+    }
+    .vchart-time-a {
+      font-weight: 600;
+      color: #111111;
+    }
+    .vchart-time-b {
+      font-weight: 600;
+      color: #111111;
+    }
+
+    /* Bảng Xem tổng lượt */
+    .table-total-trips {
+      width: 100%;
+      min-width: 820px;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      background: #FFFFFF;
+    }
+    .table-total-trips th,
+    .table-total-trips td {
+      border: 1px solid #CCCCCC;
+      padding: 7px 8px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .table-total-trips th {
+      background: #E4E7EB;
+      color: #222222;
+      font-weight: bold;
+    }
+    .table-total-trips tr:nth-child(even) td {
+      background: #FAFBFD;
+    }
+    .table-total-trips tr.total-summary-row td {
+      background: #F4F6F8;
+      font-weight: bold;
+      color: #111111;
+    }
+    @media (max-width: 768px) {
+      .vchart-3col-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1A5276">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BusInfo">
+  <link rel="apple-touch-icon" href="/favicon.png">
+
+
+
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+function getIdxTodayVN() {
+  var d = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  return d.toISOString().slice(0, 10);
+}
+function isIdxRouteHidden(r) {
+  if (!r || !r.hiddenUntil) return false;
+  var h = String(r.hiddenUntil).trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(h)) return false;
+  return h > getIdxTodayVN();
+}
+</script>
+  <link rel="stylesheet" href="common.css?v=20270112">
+  <script src="common.js?v=20270112"></script>
 </head>
 <body>
 
-  <header class="topbar">
-    <div class="topbar-accent"></div>
-    <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-icon"><i class="fa fa-bus"></i></span>
-        <div>
-          <div class="brand-title">BusInfo</div>
-          <div class="brand-sub">Tra cứu thông tin xe buýt</div>
-        </div>
-      </div>
+<!-- BUSINFO SPLASH SCREEN -->
+<style id="businfo-splash-style">
+  #businfo-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: linear-gradient(145deg, #154360 0%, #1A5276 48%, #2471A3 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    transition: opacity 0.32s ease, visibility 0.32s ease;
+  }
+  #businfo-splash.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .bi-splash-logo {
+    width: 84px;
+    height: 84px;
+    border-radius: 22px;
+    background: #FFFFFF;
+    padding: 8px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+    object-fit: contain;
+    margin-bottom: 16px;
+    animation: biPulse 1.8s ease-in-out infinite;
+  }
+  .bi-splash-title {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin: 0 0 6px 0;
+  }
+  .bi-splash-sub {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+    margin: 0 0 22px 0;
+  }
+  .bi-splash-bar {
+    width: 160px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bi-splash-bar-inner {
+    width: 45%;
+    height: 100%;
+    background: #FFFFFF;
+    border-radius: 99px;
+    animation: biSlide 1.1s ease-in-out infinite;
+  }
+  @keyframes biSlide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(260%); }
+  }
+  @keyframes biPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+</style>
+<div id="businfo-splash" aria-hidden="true">
+  <img src="/favicon.png" alt="BusInfo" class="bi-splash-logo" onerror="this.style.display='none'">
+  <div class="bi-splash-title">BusInfo</div>
+  <div class="bi-splash-sub" id="biSplashText">Đang tải dữ liệu tuyến &amp; phương tiện...</div>
+  <div class="bi-splash-bar"><div class="bi-splash-bar-inner"></div></div>
+</div>
+<script>
+  (function() {
+    let closed = false;
+    window.hideBusInfoSplash = function() {
+      if (closed) return;
+      closed = true;
+      const el = document.getElementById('businfo-splash');
+      if (!el) return;
+      el.classList.add('hide');
+      setTimeout(() => { if (el && el.parentNode) el.parentNode.removeChild(el); }, 360);
+    };
+    // Tu dong tat ngay sau khi API du lieu dau tien phan hoi xong
+    const origFetch = window.fetch;
+    if (origFetch) {
+      window.fetch = function() {
+        const p = origFetch.apply(this, arguments);
+        const url = String(arguments[0] || '');
+        if (url.includes('/api/')) {
+          p.finally(() => setTimeout(window.hideBusInfoSplash, 120));
+        }
+        return p;
+      };
+    }
+    window.addEventListener('load', () => setTimeout(window.hideBusInfoSplash, 900));
+    // Chot an toan toi da 3.2s
+    setTimeout(window.hideBusInfoSplash, 3200);
+  })();
+</script>
 
-      <nav class="top-nav">
-        <button type="button" class="active" onclick="chuyenTab('tab-bieudo')"><i class="fa fa-calendar"></i> Biểu đồ</button>
-        <button type="button" onclick="chuyenTab('tab-xe')"><i class="fa fa-bus"></i> Tra cứu xe</button>
-        <a href="admin.html"><i class="fa fa-cog"></i> Quản trị</a>
-      </nav>
-    </div>
-  </header>
 
   <div class="marquee-container" id="marqueeWrapper">
-    <div class="marquee-content" id="marqueeText"></div>
+    <i class="fa fa-bullhorn"></i>
+    <div class="marquee-text-wrap">
+      <div class="marquee-content" id="marqueeText"></div>
+    </div>
   </div>
 
-  <main class="main-container">
-    <!-- TAB 1: BIỂU ĐỒ -->
-    <div id="tab-bieudo" class="tab-content active">
-      <section class="bus-card">
-        <div class="bus-card-header">
-          <div class="bus-card-title"><i class="fa fa-search"></i> Tra cứu biểu đồ & phương tiện</div>
-        </div>
-        <div class="bus-card-body">
-          <div class="filter-grid">
-            <div class="field">
-              <label for="selXn">Đơn vị chủ quản</label>
-              <select id="selXn" class="form-control select2-search" style="width:100%;"></select>
-            </div>
-            <div class="field">
-              <label for="selTuyen">Tuyến xe buýt</label>
-              <select id="selTuyen" class="form-control select2-search" style="width:100%;"></select>
-            </div>
-            <div class="field">
-              <label for="selNgayApDung">Ngày áp dụng</label>
-              <select id="selNgayApDung" class="form-control select2-search" style="width:100%;"></select>
-            </div>
+  <div class="panel-custom">
+    <div class="panel-heading">
+      <div>
+        <i class="fa fa-bus"></i>
+        <span>HỆ THỐNG TRA CỨU BIỂU ĐỒ & PHƯƠNG TIỆN</span>
+      </div>
+    </div>
+
+    <div class="panel-body">
+      <!-- TAB 1: BIỂU ĐỒ CHẠY XE -->
+      <div id="tab-bieudo" class="tab-content active">
+        <div class="form-grid">
+          <label class="form-label">Đơn vị chủ quản:</label>
+          <div>
+            <select id="selXn" class="form-control select2-search" style="width: 100%;">
+              <option value="">Chọn đơn vị chủ quản</option>
+            </select>
           </div>
 
-          <div class="controls-row">
-            <div class="day-group">
-              <label><input type="radio" name="dayOfWeek" value="T2" checked> Thứ 2</label>
-              <label><input type="radio" name="dayOfWeek" value="T3"> Thứ 3</label>
-              <label><input type="radio" name="dayOfWeek" value="T4"> Thứ 4</label>
-              <label><input type="radio" name="dayOfWeek" value="T5"> Thứ 5</label>
-              <label><input type="radio" name="dayOfWeek" value="T6"> Thứ 6</label>
-              <label><input type="radio" name="dayOfWeek" value="T7"> Thứ 7</label>
-              <label><input type="radio" name="dayOfWeek" value="CN"> Chủ nhật</label>
-            </div>
+          <label class="form-label">Tuyến xe buýt:</label>
+          <div>
+            <select id="selTuyen" class="form-control select2-search" style="width: 100%;">
+              <option value="">Chọn đơn vị chủ quản trước</option>
+            </select>
+          </div>
 
+          <label class="form-label">Ngày áp dụng:</label>
+          <div>
+            <select id="selNgayApDung" class="form-control select2-search" style="width: 100%;">
+              <option value="">Chọn tuyến trước</option>
+            </select>
+          </div>
+
+          <label class="form-label">Ngày trong tuần:</label>
+          <div class="days-row">
+            <label class="day-item"><input type="radio" name="rdDay" value="T2" checked onchange="onDayChange()"> Thứ 2</label>
+            <label class="day-item"><input type="radio" name="rdDay" value="T3" onchange="onDayChange()"> Thứ 3</label>
+            <label class="day-item"><input type="radio" name="rdDay" value="T4" onchange="onDayChange()"> Thứ 4</label>
+            <label class="day-item"><input type="radio" name="rdDay" value="T5" onchange="onDayChange()"> Thứ 5</label>
+            <label class="day-item"><input type="radio" name="rdDay" value="T6" onchange="onDayChange()"> Thứ 6</label>
+            <label class="day-item"><input type="radio" name="rdDay" value="T7" onchange="onDayChange()"> Thứ 7</label>
+            <label class="day-item"><input type="radio" name="rdDay" value="CN" onchange="onDayChange()"> Chủ nhật</label>
+          </div>
+
+          <div></div>
+          <div>
             <div class="chart-action-bar">
-              <button type="button" id="btnViewHorizontal" class="btn-chart-blue" onclick="xemBieuDoNgang()"><i class="fa fa-bars"></i> Biểu đồ ngang</button>
-              <button type="button" id="btnViewVertical" class="btn-chart-blue" onclick="xemBieuDoDoc()"><i class="fa fa-columns"></i> Biểu đồ dọc</button>
-              <button type="button" id="btnViewTotalTrips" class="btn-chart-green" onclick="xemTongLuot()"><i class="fa fa-list-ol"></i> Tổng lượt</button>
+              <button type="button" id="btnViewHorizontal" class="btn-chart-blue" onclick="xemBieuDoNgang()"><i class="fa fa-eye"></i> Xem biểu đồ ngang</button>
+              <button type="button" id="btnViewVertical" class="btn-chart-blue" onclick="xemBieuDoDoc()"><i class="fa fa-eye"></i> Xem biểu đồ dọc</button>
               <button type="button" id="btnResetChart" class="btn-chart-cancel" onclick="huyBoLocBieuDo()"><i class="fa fa-ban"></i> Hủy</button>
+              <button type="button" id="btnViewTotalTrips" class="btn-chart-green" onclick="xemTongLuot()"><i class="fa fa-eye"></i> Xem tổng lượt</button>
             </div>
           </div>
         </div>
-      </section>
 
-      <section class="bus-card">
-        <div class="bus-card-header">
-          <span id="scheduleHeaderLabel" class="bus-card-title"><i class="fa fa-table"></i> Biểu đồ vận hành chi tiết</span>
-          <button type="button" id="btnViewRouteFleet" onclick="moDanhSachXeTuBieuDo()" style="background:#eef7fa;color:#006885;border:1px solid #c5d4da;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-            <i class="fa fa-bus"></i> Danh sách xe tuyến
-          </button>
+        <!-- 1. KHUNG SƠ ĐỒ TUYẾN SVG -->
+        <div id="routeSchemaWrapper" style="display: none; background: #FFF; border: 1px solid #C4D5E5; border-radius: 8px; padding: 16px; margin-top: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+          <div style="font-weight: bold; color: #1A5276; margin-bottom: 10px; font-size: 13px; display: flex; align-items: center; gap: 8px;">
+            <i class="fa fa-map-o" style="color: #3B86C4;"></i> Sơ đồ định hướng tuyến: <span id="schemaTitle" style="color: #E74C3C;"></span>
+          </div>
+          <div id="schemaSvgContainer" style="width: 100%; overflow-x: auto;">
+            <!-- Sơ đồ sẽ được vẽ tự động ở đây -->
+          </div>
         </div>
-        <div class="bus-card-body">
+
+        <!-- 2. KHUNG BẢNG GIỜ BIỂU ĐỒ -->
+        <div id="scheduleInlineNotice" style="display:none;margin:12px 0;padding:10px 14px;border-radius:6px;font-size:13px;align-items:center;gap:8px;"></div>
+        <div id="viewerWrapper" class="viewer-wrapper">
+          <div class="schedule-top-bar">
+            <span id="scheduleHeaderLabel" style="font-size:12px; color:#555; font-weight:bold;"><i class="fa fa-table" style="color:#3B86C4;"></i> Biểu đồ vận hành chi tiết</span>
+            <button type="button" id="btnViewRouteFleet" onclick="moDanhSachXeTuBieuDo()" style="background:#EBF2F8; color:#1A5276; border:1px solid #B6D0E6; padding:5px 11px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+              <i class="fa fa-bus"></i> <span>Danh sách xe tuyến này</span>
+            </button>
+          </div>
           <div id="horizontalScheduleBox" class="table-scroll">
             <table id="mainScheduleTable" class="table-schedule"></table>
           </div>
+          <div id="verticalScheduleBox" style="display:none;"></div>
+        </div>
+
+        <!-- 3. KHUNG BẢNG XEM TỔNG LƯỢT -->
+        <div id="totalTripsWrapper" class="viewer-wrapper" style="display:none;">
           <div id="totalTripsBox" class="table-scroll"></div>
         </div>
-      </section>
-    </div>
+      </div>
 
-    <!-- TAB 2: TRA CỨU XE -->
-    <div id="tab-xe" class="tab-content">
-      <section class="bus-card">
-        <div class="bus-card-header">
-          <div class="bus-card-title"><i class="fa fa-bus"></i> Tra cứu phương tiện hoạt động</div>
-        </div>
-        <div class="bus-card-body">
-          <div class="filter-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
-            <div class="field">
-              <label for="selXePublicXn">Đơn vị chủ quản</label>
-              <select id="selXePublicXn" class="form-control select2-search" style="width:100%;"></select>
+      <!-- TAB 2: TRA CỨU & DANH SÁCH XE -->
+      <div id="tab-xe" class="tab-content">
+        <div class="fleet-filter-box">
+          <div class="form-label" style="margin-bottom: 6px;"><i class="fa fa-search" style="color:#3B86C4;"></i> Tra cứu theo Biển kiểm soát hoặc xem Danh sách xe theo Tuyến:</div>
+          <input type="text" id="txtSearchBks" class="form-control" style="font-size: 13px; font-weight: bold; text-transform: uppercase; height: 34px;" placeholder="Nhập biển số hoặc chọn đơn vị chủ quản/tuyến bên dưới" oninput="timKiemXeLive()">
+
+          <div class="fleet-filter-grid">
+            <div>
+              <div style="font-size:11px; font-weight:bold; color:#555; margin-bottom:4px;">Đơn vị chủ quản</div>
+              <select id="selXePublicXn" class="form-control select2-search" style="width:100%;">
+                <option value="">-- Tất cả Đơn vị chủ quản --</option>
+              </select>
             </div>
-            <div class="field">
-              <label for="selXePublicTuyen">Tuyến xe buýt</label>
-              <select id="selXePublicTuyen" class="form-control select2-search" style="width:100%;"></select>
-            </div>
-          </div>
-          <div class="controls-row">
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="fleet-pill-btn active" data-status="" onclick="chonTrangThaiXePublic('')">Tất cả</button>
-              <button type="button" class="fleet-pill-btn" data-status="active" onclick="chonTrangThaiXePublic('active')">Hoạt động</button>
-              <button type="button" class="fleet-pill-btn" data-status="dp" onclick="chonTrangThaiXePublic('dp')">Dự phòng (DP)</button>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="fleet-pill-btn active" data-mode="auto" onclick="chonCheDoHienThiXe('auto')">Tự động</button>
-              <button type="button" class="fleet-pill-btn" data-mode="table" onclick="chonCheDoHienThiXe('table')"><i class="fa fa-list"></i> Bảng</button>
-              <button type="button" class="fleet-pill-btn" data-mode="card" onclick="chonCheDoHienThiXe('card')"><i class="fa fa-th-large"></i> Thẻ</button>
+            <div>
+              <div style="font-size:11px; font-weight:bold; color:#555; margin-bottom:4px;">Tuyến buýt</div>
+              <select id="selXePublicTuyen" class="form-control select2-search" style="width:100%;">
+                <option value="">-- Tất cả tuyến --</option>
+              </select>
             </div>
           </div>
+
+          <div class="fleet-toolbar">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-size:11px; font-weight:bold; color:#555;">Trạng thái:</span>
+              <div class="fleet-pill-group" id="fleetStatusPills">
+                <button type="button" class="fleet-pill-btn active" data-status="" onclick="chonTrangThaiXePublic('')">Tất cả</button>
+                <button type="button" class="fleet-pill-btn" data-status="active" onclick="chonTrangThaiXePublic('active')">Hoạt động</button>
+                <button type="button" class="fleet-pill-btn" data-status="dp" onclick="chonTrangThaiXePublic('dp')">Dự phòng (DP)</button>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <div class="fleet-pill-group" id="fleetViewModePills">
+                <button type="button" class="fleet-pill-btn active" data-mode="auto" onclick="chonCheDoHienThiXe('auto')">Tự động</button>
+                <button type="button" class="fleet-pill-btn" data-mode="table" onclick="chonCheDoHienThiXe('table')"><i class="fa fa-list"></i> Bảng</button>
+                <button type="button" class="fleet-pill-btn" data-mode="card" onclick="chonCheDoHienThiXe('card')"><i class="fa fa-th-large"></i> Thẻ</button>
+              </div>
+              <button type="button" onclick="datLaiBoLocXePublic()" style="background:#FFF; color:#333; border:1px solid #CCC; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer;">
+                <i class="fa fa-refresh"></i> Đặt lại
+              </button>
+            </div>
+          </div>
         </div>
-      </section>
-      <div id="publicFleetResult"></div>
+        <div id="ketQuaTraCuuXe">
+          <div style="text-align:center; padding:24px 12px; color:#666; background:#FFF; border:1px dashed #C4D5E5; border-radius:6px;">
+            <i class="fa fa-bus" style="font-size:24px; color:#3B86C4; margin-bottom:6px; display:block;"></i>
+            Nhập <strong>Biển kiểm soát</strong> hoặc chọn <strong>Đơn vị chủ quản / Tuyến buýt</strong> để xem danh sách phương tiện công khai.
+          </div>
+        </div>
+      </div>
     </div>
-  </main>
+  </div>
 
   <nav class="bottom-nav">
     <button class="nav-btn active" id="btnNavBieuDo" onclick="chuyenTab('tab-bieudo')">
-      <i class="fa fa-calendar"></i><span>Biểu đồ</span>
+      <i class="fa fa-calendar"></i>
+      <span>Biểu đồ</span>
     </button>
     <button class="nav-btn" id="btnNavXe" onclick="chuyenTab('tab-xe')">
-      <i class="fa fa-bus"></i><span>Tra cứu xe</span>
+      <i class="fa fa-id-card-o"></i>
+      <span>Tra cứu xe</span>
     </button>
-    <a class="nav-btn" href="admin.html">
-      <i class="fa fa-cog"></i><span>Quản trị</span>
+    <a href="admin.html" class="nav-btn">
+      <i class="fa fa-cogs"></i>
+      <span>Quản trị</span>
     </a>
   </nav>
 
@@ -689,14 +1035,7 @@
       `);
     }
 
-    function isIdxRouteHidden(r) {
-  if (!r || !r.hiddenUntil) return false;
-  var h = String(r.hiddenUntil).trim().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(h)) return false;
-  return h > getIdxTodayVN();
-}
-
-function capNhatDropdownTuyenXePublic(xnFilter) {
+    function capNhatDropdownTuyenXePublic(xnFilter) {
       const $selTuyen = $('#selXePublicTuyen');
       const prevVal = $selTuyen.val() || '';
       $selTuyen.empty().append('<option value="">-- Tất cả tuyến --</option>');
@@ -2956,4 +3295,3 @@ function capNhatDropdownTuyenXePublic(xnFilter) {
 </script>
 </body>
 </html>
-
