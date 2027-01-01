@@ -305,3 +305,32 @@ table th,
 .btn-dh {
   border-radius: var(--radius-btn, 8px);
 }
+
+/* =========================================================
+   ÁP BIẾN THEME LÊN HEADER, NÚT BẤM & THANH DƯỚI (INDEX)
+   ========================================================= */
+.card-header,
+.box-header,
+.panel-header,
+.btn-primary,
+.btn-blue,
+[style*="background: #337ab7"],
+[style*="background:#337ab7"],
+[style*="background-color: #337ab7"],
+[style*="background-color:#337ab7"],
+[style*="background: #0d6efd"],
+[style*="background:#0d6efd"],
+[style*="background: #1e6bb8"],
+[style*="background:#1e6bb8"] {
+  background: var(--brand-primary) !important;
+  background-color: var(--brand-primary) !important;
+  border-color: var(--brand-primary) !important;
+}
+
+.bottom-nav .nav-item.active,
+.bottom-nav a.active,
+marquee,
+.marquee-text,
+.ticker-text {
+  color: var(--brand-primary) !important;
+}
