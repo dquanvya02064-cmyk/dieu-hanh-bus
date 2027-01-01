@@ -220,3 +220,10 @@ button[style*="c89b3c"] {
   border-radius: 12px !important;
   box-shadow: 0 10px 26px rgba(0, 62, 82, 0.12) !important;
 }
+
+/* Combobox nội bộ admin.html */
+.gsel-list {
+  background-color: #eef7fa !important;
+  color: #006885 !important;
+  border-radius: 8px !important;
+}
