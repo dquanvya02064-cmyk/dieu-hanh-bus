@@ -315,3 +315,67 @@ table th,
 .filter-row {
   margin-bottom: 10px !important;
 }
+
+/* =========================================================
+   RESPONSIVE LINH HOẠT THEO TỪNG MÀN HÌNH (v=20270109)
+   ========================================================= */
+
+/* Đảm bảo không bao giờ tràn ngang cả trang */
+html, body {
+  overflow-x: hidden;
+}
+
+/* Mọi bảng dài trên màn hình nhỏ tự cuộn ngang gọn trong khung */
+.table-responsive,
+.timetable-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Desktop lớn (> 1024px): thanh nút nằm gọn 1 hàng */
+@media (min-width: 1025px) {
+  .chart-action-bar {
+    flex-wrap: nowrap !important;
+  }
+}
+
+/* Tablet / Laptop nhỏ (769px - 1024px) */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .content-section {
+    padding: 14px 16px;
+  }
+  .btn-chart-blue,
+  .btn-chart-green,
+  .btn-chart-cancel {
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+  }
+}
+
+/* Điện thoại (<= 768px): nút tự chia lưới 2 cột đều, dễ bấm bằng tay */
+@media (max-width: 768px) {
+  .chart-action-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100%;
+  }
+  .chart-action-bar .btn-chart-blue,
+  .chart-action-bar .btn-chart-green,
+  .chart-action-bar .btn-chart-cancel {
+    width: 100% !important;
+    height: 38px !important;
+    padding: 0 8px !important;
+    font-size: 12.5px !important;
+  }
+  .select2-container {
+    width: 100% !important;
+  }
+  .content-section {
+    padding: 12px 10px;
+  }
+  .dh-action-group {
+    flex-wrap: wrap !important;
+  }
+}
