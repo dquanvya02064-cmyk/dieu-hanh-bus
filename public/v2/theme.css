@@ -1,0 +1,28 @@
+:root {
+  --bi-brand: #006885;
+  --bi-brand-hover: #00526a;
+  --bi-brand-soft: #eef7fa;
+  --bi-gold: #c89b3c;
+  --bi-bg: #f6f9fa;
+  --bi-border: #e2eaee;
+  --bi-text: #162a33;
+}
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  background-color: var(--bi-bg) !important;
+  color: var(--bi-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+.btn-primary, .btn-success, .btn-chart-blue, .btn-chart-green, .btn-dh-primary {
+  background-color: var(--bi-brand) !important;
+  border-color: var(--bi-brand) !important;
+  border-radius: 8px !important;
+}
+.btn-primary:hover, .btn-success:hover, .btn-chart-blue:hover, .btn-chart-green:hover {
+  background-color: var(--bi-brand-hover) !important;
+}
+.content-section, .bus-card, .panel, .card {
+  border: 1px solid var(--bi-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 10px rgba(0, 62, 82, 0.04) !important;
+}
