@@ -542,7 +542,39 @@
         document.getElementById('riXn').textContent = route.xn || '-';
         document.getElementById('riEnds').textContent = `${route.dauA || '?'} ⇄ ${route.dauB || '?'}`;
         document.getElementById('riVehicles').textContent = `${route.soXeVd || 0} / ${route.soXeKh || 0} xe`;
-        document.getElementById('riType').textContent = `${route.loaiXe || '-'} ${route.sucChua ? '(' + route.sucChua + ')' : ''}`;
+        const _riTypeEl = document.getElementById('riType');
+        const _directType = window.BusCore && window.BusCore.chuanHoaTenXe ? window.BusCore.chuanHoaTenXe(route) : '-';
+        if (_directType && _directType !== '-') {
+          const _sc = String(route.sucChua || '').replace(/chỗ/gi, '').trim();
+          _riTypeEl.textContent = _sc ? `${_directType} (${_sc} chỗ)` : _directType;
+        } else {
+          _riTypeEl.textContent = 'Đang tải...';
+          window._routeVehicleTypeCache = window._routeVehicleTypeCache || {};
+          const _maXe = window.BusCore && window.BusCore.extractMaTuyenIdx ? window.BusCore.extractMaTuyenIdx(route.tenTuyen) : route.tenTuyen;
+          if (window._routeVehicleTypeCache[_maXe]) {
+            _riTypeEl.textContent = window._routeVehicleTypeCache[_maXe];
+          } else {
+            fetch('/api/tim-kiem-xe?tuyen=' + encodeURIComponent(route.tenTuyen))
+              .then(r => r.json())
+              .then(res => {
+                const list = res && res.success && Array.isArray(res.data) ? res.data : [];
+                const uniq = [];
+                list.forEach(xe => {
+                  const ten = window.BusCore && window.BusCore.chuanHoaTenXe ? window.BusCore.chuanHoaTenXe(xe) : '-';
+                  if (!ten || ten === '-') return;
+                  const sc = String(xe.sucChua || '').replace(/chỗ/gi, '').trim();
+                  const label = sc ? `${ten} (${sc} chỗ)` : ten;
+                  if (!uniq.includes(label)) uniq.push(label);
+                });
+                const finalTxt = uniq.length ? uniq.join(' · ') : '-';
+                window._routeVehicleTypeCache[_maXe] = finalTxt;
+                if (document.getElementById('selTuyen').value === route.tenTuyen) {
+                  _riTypeEl.textContent = finalTxt;
+                }
+              })
+              .catch(() => { _riTypeEl.textContent = '-'; });
+          }
+        }
       }
       const code = normCode(tuyen);
       const matching = state.charts.filter(c => normCode(c.tuyen) === code || normCode(c.tenTab) === code);
