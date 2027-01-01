@@ -247,3 +247,71 @@ table th,
     gap: 4px;
   }
 }
+
+/* =========================================================
+   CHỐT ĐỒNG BỘ THANH CHỨC NĂNG, NÚT BẤM & KHOẢNG TRỐNG (v=20270108)
+   ========================================================= */
+
+/* 1. Xử lý khoảng trống thừa trên màn hình rộng */
+.content-section {
+  max-width: 100%;
+  margin-bottom: 16px;
+}
+
+/* 2. Thanh nút chức năng luôn thẳng hàng gọn gàng */
+.chart-action-bar,
+.dh-action-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 10px;
+}
+
+/* 3. Đồng bộ 1 màu xanh dịu (#2563eb) cho toàn bộ nút hành động chính */
+.btn-chart-blue,
+.btn-chart-green,
+.btn-dh-primary,
+.btn-dh-success {
+  background-color: var(--brand-primary) !important;
+  border: 1px solid var(--brand-primary) !important;
+  color: #ffffff !important;
+  height: 36px !important;
+  padding: 0 16px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  border-radius: var(--radius-sm) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.btn-chart-blue:hover:not(:disabled),
+.btn-chart-green:hover:not(:disabled),
+.btn-dh-primary:hover:not(:disabled),
+.btn-dh-success:hover:not(:disabled) {
+  background-color: var(--brand-primary-hover) !important;
+  border-color: var(--brand-primary-hover) !important;
+}
+
+/* Nút Hủy cùng chiều cao với các nút xanh cho đều tăm tắp */
+.btn-chart-cancel {
+  height: 36px !important;
+  padding: 0 16px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  border-radius: var(--radius-sm) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+/* Giảm bớt khoảng trống dọc thừa trong form tra cứu */
+.form-group,
+.filter-row {
+  margin-bottom: 10px !important;
+}
