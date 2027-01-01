@@ -201,13 +201,22 @@
 
     async function loadOverview() {
       try {
-        const res = await fetch('/api/danh-muc');
-        const data = await res.json();
-        const xns = data.xnList || data.donVi || [];
-        const tuyens = data.tuyenList || data.tuyen || [];
-        document.getElementById('kpiUnits').textContent = xns.length || '—';
-        document.getElementById('kpiRoutes').textContent = tuyens.length || '—';
-      } catch (e) {}
+        const res = await fetch('/api/danh-muc').then(r => r.json());
+        const dm = res.data || [];
+        const routes = res.allRoutes || [];
+        const xns = [...new Set([
+          ...dm.map(r => r.xn || r.donVi || ''),
+          ...routes.map(r => r.xn || r.donVi || '')
+        ].filter(Boolean))];
+        const routeSet = new Set([
+          ...routes.map(r => r.tenTuyen || r.tuyen || r.maTuyen || ''),
+          ...dm.map(r => r.tenTuyen || r.tuyen || r.maTuyen || '')
+        ].filter(Boolean));
+        document.getElementById('kpiUnits').textContent = xns.length || '0';
+        document.getElementById('kpiRoutes').textContent = routeSet.size || '0';
+      } catch (e) {
+        console.error('KPI error:', e);
+      }
     }
 
     async function loadNotice() {
