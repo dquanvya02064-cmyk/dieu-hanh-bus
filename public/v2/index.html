@@ -239,6 +239,54 @@
       main { padding-left: 20px !important; padding-right: 20px !important; }
     }
   </style>
+  <style id="v2MotionCss">
+    html { scroll-behavior: smooth; }
+
+    /* Hiệu ứng xuất hiện nhẹ cho các khối nội dung (card, bảng, sơ đồ, phân nốt) */
+    @keyframes v2FadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .v2-module-card,
+    .v2-xepnot-bar[style*="block"],
+    #routeInfoCard:not(.hidden),
+    #viewerWrapper {
+      animation: v2FadeUp .22s cubic-bezier(.22, 1, .36, 1) both;
+    }
+
+    /* Nút bấm & pill ngày có phản hồi nhấn/hover mượt */
+    button, .day-pill, .v2-btn-outline, .v2-chip {
+      transition: transform .12s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease, color .16s ease;
+    }
+    button:active:not(:disabled),
+    .day-pill:active,
+    .v2-btn-outline:active:not(:disabled),
+    .v2-chip:active:not(.rest) {
+      transform: scale(0.97);
+    }
+    .v2-chip:not(.rest):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(0, 104, 133, .14);
+      border-color: #006885;
+    }
+
+    /* Dòng bảng biểu đồ hover dịu mắt & chuyển viền highlight mượt */
+    table tbody tr {
+      transition: background-color .14s ease, outline-color .2s ease;
+    }
+
+    /* Marquee tự tạm dừng khi rê chuột vào đọc */
+    marquee:hover { cursor: default; }
+
+    /* Tôn trọng cài đặt giảm chuyển động trên thiết bị yếu/iOS */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col pb-16 md:pb-6">
 
@@ -1295,5 +1343,11 @@
     });
   </script>
 
+  <script id="v2-marquee-pause">
+    document.querySelectorAll('marquee').forEach(m => {
+      m.addEventListener('mouseenter', () => m.stop && m.stop());
+      m.addEventListener('mouseleave', () => m.start && m.start());
+    });
+  </script>
 </body>
 </html>
