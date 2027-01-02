@@ -55,6 +55,45 @@ window.BusCommon = {
   }
 };
 
+(function () {
+  var themeStorageKey = 'admin-theme';
+  var root = document.documentElement;
+
+  if (localStorage.getItem(themeStorageKey) === 'dark') {
+    root.classList.add('dark-mode');
+  }
+
+  function updateThemeButton(button) {
+    var isDark = root.classList.contains('dark-mode');
+    button.setAttribute('aria-pressed', String(isDark));
+    button.setAttribute('aria-label', isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối');
+    button.innerHTML = '<span aria-hidden="true">' + (isDark ? '☀' : '☾') + '</span> ' + (isDark ? 'Giao diện sáng' : 'Giao diện tối');
+  }
+
+  window.toggleBusTheme = function () {
+    var isDark = root.classList.toggle('dark-mode');
+    localStorage.setItem(themeStorageKey, isDark ? 'dark' : 'light');
+    var button = document.getElementById('busThemeToggle');
+    if (button) updateThemeButton(button);
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var button = document.getElementById('busThemeToggle');
+    if (!button) {
+      var nav = document.querySelector('body > header nav');
+      if (!nav || !nav.parentElement) return;
+      button = document.createElement('button');
+      button.type = 'button';
+      button.id = 'busThemeToggle';
+      button.className = 'bus-theme-toggle';
+      nav.parentElement.insertBefore(button, nav);
+    }
+
+    button.addEventListener('click', window.toggleBusTheme);
+    updateThemeButton(button);
+  });
+})();
+
 // Tự động đồng bộ hiệu ứng tô sáng dòng đang sửa trên mọi bảng trong admin
 document.addEventListener('click', function (e) {
   var btn = e.target.closest('button');

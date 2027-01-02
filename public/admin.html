@@ -326,9 +326,10 @@
 </style>
 <style id="xn-perm-style">#xnAdmPreviewBox.xn-no-swap table th:nth-child(5),#xnAdmPreviewBox.xn-no-swap table td:nth-child(5){display:none !important;}</style>
   <link rel="stylesheet" href="/common.css?v=20270112">
-  <script src="/common.js?v=20270112"></script>
+  <script src="/common.js?v=20270102_theme"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin-theme.css?v=20270102_v1" />
+  <link rel="stylesheet" href="/dark-theme.css?v=20270102_v1" />
+  <link rel="stylesheet" href="/admin-theme.css?v=20270102_v3" />
 </head>
 <body class="locked">
 
@@ -478,7 +479,10 @@
           <i class="fa fa-bars" style="font-size: 16px; cursor: pointer;" onclick="toggleSidebar()"></i>
           <span style="font-weight: bold; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="navTitle">HỆ THỐNG QUẢN TRỊ ĐIỀU HÀNH</span>
         </div>
-        <div style="font-size: 11px; white-space: nowrap;" id="currentUserLabel">Quản trị viên</div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button type="button" class="btn btn-default" id="busThemeToggle" aria-pressed="false" aria-label="Chuyển sang giao diện tối"></button>
+          <div style="font-size: 11px; white-space: nowrap;" id="currentUserLabel">Quản trị viên</div>
+        </div>
       </header>
 
       <div class="content-body">

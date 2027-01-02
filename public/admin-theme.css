@@ -366,3 +366,199 @@ form button[type="submit"],
 button[onclick*="login"]:hover {
   background: #00526a !important;
 }
+
+/* Giao diện tối cho trang quản trị */
+html.dark-mode body {
+  --bi-bg: #0b1220;
+  --bi-border: #29364a;
+  --bi-text: #e2e8f0;
+  --bi-muted: #94a3b8;
+  background: #0b1220 !important;
+  color: #e2e8f0 !important;
+  color-scheme: dark;
+}
+
+html.dark-mode .main-content,
+html.dark-mode .content-body {
+  background: #0b1220 !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark-mode .sidebar,
+html.dark-mode .sidebar-header,
+html.dark-mode .brand-link,
+html.dark-mode .sidebar .logo,
+html.dark-mode .top-navbar,
+html.dark-mode .navbar,
+html.dark-mode header,
+html.dark-mode .admin-header,
+html.dark-mode .page-header,
+html.dark-mode .topbar {
+  background: #111c2f !important;
+  color: #e2e8f0 !important;
+  border-color: #29364a !important;
+  box-shadow: none !important;
+}
+
+html.dark-mode .top-navbar *,
+html.dark-mode .navbar *,
+html.dark-mode header *,
+html.dark-mode .admin-header *,
+html.dark-mode .topbar * {
+  color: #e2e8f0 !important;
+}
+
+html.dark-mode .sidebar a,
+html.dark-mode aside a,
+html.dark-mode #sidebar a,
+html.dark-mode .sidebar .nav-link,
+html.dark-mode .sidebar-menu a,
+html.dark-mode .menu-item {
+  color: #cbd5e1 !important;
+}
+
+html.dark-mode .sidebar a:hover,
+html.dark-mode aside a:hover,
+html.dark-mode #sidebar a:hover,
+html.dark-mode .menu-item:hover,
+html.dark-mode .sidebar a.active,
+html.dark-mode aside a.active,
+html.dark-mode #sidebar a.active,
+html.dark-mode .menu-item.active,
+html.dark-mode .nav-link.active {
+  background: #1b3344 !important;
+  color: #8dd7e8 !important;
+}
+
+html.dark-mode .panel,
+html.dark-mode .card,
+html.dark-mode .box,
+html.dark-mode .stat-card,
+html.dark-mode .kpi-card,
+html.dark-mode .panel-custom,
+html.dark-mode .content-section,
+html.dark-mode .table-responsive-wrapper,
+html.dark-mode .timetable-wrapper,
+html.dark-mode .panel-heading {
+  background: #111c2f !important;
+  color: #e2e8f0 !important;
+  border-color: #29364a !important;
+  box-shadow: none !important;
+}
+
+html.dark-mode table,
+html.dark-mode .content-section table {
+  background: #111c2f !important;
+  color: #e2e8f0 !important;
+  border-color: #29364a !important;
+}
+
+html.dark-mode table thead th,
+html.dark-mode .table-custom th,
+html.dark-mode table tbody td,
+html.dark-mode .table-custom td {
+  background: #111c2f !important;
+  color: #dbe4ef !important;
+  border-color: #29364a !important;
+}
+
+html.dark-mode table tbody tr:hover td,
+html.dark-mode .table-custom tr:hover td {
+  background: #1a2940 !important;
+}
+
+html.dark-mode select,
+html.dark-mode input:not([type="checkbox"]):not([type="radio"]),
+html.dark-mode textarea,
+html.dark-mode .form-control,
+html.dark-mode .select2-container--default .select2-selection--single,
+html.dark-mode .select2-dropdown,
+html.dark-mode .select2-search__field {
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+  border-color: #3a4a61 !important;
+}
+
+html.dark-mode input::placeholder,
+html.dark-mode textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+html.dark-mode option,
+html.dark-mode .select2-results__option,
+html.dark-mode .gsel-popover,
+html.dark-mode .gsel-list,
+html.dark-mode .gsel-item {
+  background: #111c2f !important;
+  color: #dbe4ef !important;
+}
+
+html.dark-mode .select2-results__option--highlighted,
+html.dark-mode .select2-results__option--selected,
+html.dark-mode .custom-select-option.selected,
+html.dark-mode .custom-select-option.active,
+html.dark-mode .custom-select-option:hover,
+html.dark-mode .gsel-list > *:hover,
+html.dark-mode .gsel-list > *.active,
+html.dark-mode .gsel-list > *.selected,
+html.dark-mode .gsel-list > *[aria-selected="true"] {
+  background: #1b3344 !important;
+  color: #8dd7e8 !important;
+}
+
+html.dark-mode .gsel-search-wrap,
+html.dark-mode .gsel-count,
+html.dark-mode .gsel-group {
+  background: #172337 !important;
+  color: #a9b8cb !important;
+  border-color: #29364a !important;
+}
+
+html.dark-mode .btn-default,
+html.dark-mode .btn-dh-secondary,
+html.dark-mode .btn-chart-cancel,
+html.dark-mode #busThemeToggle {
+  background: #172337 !important;
+  border-color: #3a4a61 !important;
+  color: #dbe4ef !important;
+}
+
+html.dark-mode .btn-default:hover:not(:disabled),
+html.dark-mode .btn-dh-secondary:hover:not(:disabled),
+html.dark-mode .btn-chart-cancel:hover:not(:disabled),
+html.dark-mode #busThemeToggle:hover {
+  background: #29364a !important;
+  border-color: #64748b !important;
+  color: #ffffff !important;
+}
+
+html.dark-mode #customConfirmModal > div,
+html.dark-mode #customPromptModal > div,
+html.dark-mode #modalSuaXeHangLoat > div,
+html.dark-mode #modalThemXeMoi > div,
+html.dark-mode .account-permission-editor {
+  background: #111c2f !important;
+  color: #e2e8f0 !important;
+  border-color: #29364a !important;
+}
+
+html.dark-mode .content-body div[style*="background:#F8FAFC"],
+html.dark-mode .content-body div[style*="background: #F8FAFC"],
+html.dark-mode .content-body div[style*="background:#F8FBFF"],
+html.dark-mode .content-body div[style*="background: #F8FBFF"],
+html.dark-mode .content-body div[style*="background:#FAFCFF"],
+html.dark-mode .content-body div[style*="background:#F4F8FB"],
+html.dark-mode .content-body fieldset[style*="background:#FAFCFF"] {
+  background: #172337 !important;
+  border-color: #34445a !important;
+}
+
+html.dark-mode .form-control[readonly] {
+  background: #172337 !important;
+  color: #a9b8cb !important;
+}
+
+html.dark-mode .custom-toast {
+  background: #172337 !important;
+  color: #e2e8f0 !important;
+}
