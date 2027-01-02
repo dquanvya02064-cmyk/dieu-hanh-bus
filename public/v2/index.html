@@ -1057,8 +1057,7 @@
         bar.id = 'v2ExtraActions';
         bar.className = 'v2-extra-actions';
         bar.innerHTML = [
-          '<button type="button" id="v2BtnSchema" class="v2-btn-outline">Sơ đồ tuyến (SVG)</button>',
-          '<button type="button" id="v2BtnTotalTrips" class="v2-btn-outline">Tổng lượt 7 ngày</button>'
+          '<button type="button" id="v2BtnSchema" class="v2-btn-outline">Sơ đồ tuyến (SVG)</button>'
         ].join('');
         anchor.insertAdjacentElement('afterend', bar);
 
@@ -1191,51 +1190,55 @@
           }
         };
 
-        // Nút Tổng lượt 7 ngày
-        document.getElementById('v2BtnTotalTrips').onclick = async () => {
-          const btn = document.getElementById('v2BtnTotalTrips');
-          const oldTxt = btn.textContent;
-          btn.disabled = true;
-          btn.textContent = 'Đang tổng hợp...';
-          outBox.style.display = 'block';
-          outBox.innerHTML = '<div style="color:#64748b; font-size:13px;">Đang tổng hợp tổng lượt 7 ngày từ BusCore...</div>';
-          try {
-            const xn = (document.getElementById('selXn') || {}).value || '';
-            const tuyen = (document.getElementById('selTuyen') || {}).value || '';
-            const ngayApDung = (document.getElementById('selNgay') || {}).value || '';
-            const st = typeof state !== 'undefined' ? state : {};
-            const { rows, sumDays } = await window.BusCore.tongHopTongLuot({
-              danhMucData: st.charts || [],
-              allRoutes: st.allRoutes || [],
-              xn, tuyen, ngayApDung
-            });
-            if (!rows.length) {
-              outBox.innerHTML = '<div style="color:#64748b; font-size:13px;">Không tìm thấy dữ liệu tuyến phù hợp.</div>';
-              return;
+        // Gắn thẳng logic Tổng lượt 7 ngày (BusCore.tongHopTongLuot) vào nút vàng "Xem tổng lượt" sẵn có
+        const yellowBtn = Array.from(document.querySelectorAll('button'))
+          .find(b => b.id === 'btnViewTotalTrips' || b.textContent.trim().includes('Xem tổng lượt'));
+        if (yellowBtn) {
+          yellowBtn.onclick = async () => {
+            const oldTxt = yellowBtn.textContent;
+            yellowBtn.disabled = true;
+            yellowBtn.textContent = 'Đang tổng hợp...';
+            outBox.style.display = 'block';
+            outBox.innerHTML = '<div style="color:#64748b; font-size:13px;">Đang tổng hợp tổng lượt 7 ngày từ BusCore...</div>';
+            try {
+              const xn = (document.getElementById('selXn') || {}).value || '';
+              const tuyen = (document.getElementById('selTuyen') || {}).value || '';
+              const ngayApDung = (document.getElementById('selNgay') || {}).value || '';
+              const st = typeof state !== 'undefined' ? state : {};
+              const { rows, sumDays } = await window.BusCore.tongHopTongLuot({
+                danhMucData: st.charts || [],
+                allRoutes: st.allRoutes || [],
+                xn, tuyen, ngayApDung
+              });
+              if (!rows.length) {
+                outBox.innerHTML = '<div style="color:#64748b; font-size:13px;">Không tìm thấy dữ liệu tuyến phù hợp.</div>';
+                return;
+              }
+              const bodyRows = rows.map(r =>
+                '<tr><td>' + r.stt + '</td><td style="font-weight:700;color:#00556e;">' + r.maTuyen + '</td>' +
+                '<td>' + r.thoiGianHoatDong + '</td><td>' + r.tanSuat + '</td>' +
+                '<td>' + r.counts.T2 + '</td><td>' + r.counts.T3 + '</td><td>' + r.counts.T4 + '</td>' +
+                '<td>' + r.counts.T5 + '</td><td>' + r.counts.T6 + '</td><td>' + r.counts.T7 + '</td><td>' + r.counts.CN + '</td></tr>'
+              ).join('');
+              outBox.innerHTML =
+                '<div style="font-weight:700; color:#00556e; margin-bottom:10px;">Thống kê tổng lượt 7 ngày (' + rows.length + ' tuyến)</div>' +
+                '<div style="overflow-x:auto;"><table class="v2-total-table"><thead><tr>' +
+                '<th>STT</th><th>Tuyến</th><th>Thời gian hoạt động</th><th>Tần suất</th>' +
+                '<th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>CN</th>' +
+                '</tr></thead><tbody>' + bodyRows +
+                '<tr class="v2-total-sum"><td></td><td>Tổng</td><td></td><td></td>' +
+                '<td>' + sumDays.T2 + '</td><td>' + sumDays.T3 + '</td><td>' + sumDays.T4 + '</td>' +
+                '<td>' + sumDays.T5 + '</td><td>' + sumDays.T6 + '</td><td>' + sumDays.T7 + '</td><td>' + sumDays.CN + '</td></tr>' +
+                '</tbody></table></div>';
+              outBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (e) {
+              outBox.innerHTML = '<div style="color:#dc2626; font-size:13px;">Lỗi tổng hợp: ' + e.message + '</div>';
+            } finally {
+              yellowBtn.disabled = false;
+              yellowBtn.textContent = oldTxt;
             }
-            const bodyRows = rows.map(r =>
-              '<tr><td>' + r.stt + '</td><td style="font-weight:700;color:#00556e;">' + r.maTuyen + '</td>' +
-              '<td>' + r.thoiGianHoatDong + '</td><td>' + r.tanSuat + '</td>' +
-              '<td>' + r.counts.T2 + '</td><td>' + r.counts.T3 + '</td><td>' + r.counts.T4 + '</td>' +
-              '<td>' + r.counts.T5 + '</td><td>' + r.counts.T6 + '</td><td>' + r.counts.T7 + '</td><td>' + r.counts.CN + '</td></tr>'
-            ).join('');
-            outBox.innerHTML =
-              '<div style="font-weight:700; color:#00556e; margin-bottom:10px;">Thống kê tổng lượt 7 ngày (' + rows.length + ' tuyến)</div>' +
-              '<div style="overflow-x:auto;"><table class="v2-total-table"><thead><tr>' +
-              '<th>STT</th><th>Tuyến</th><th>Thời gian hoạt động</th><th>Tần suất</th>' +
-              '<th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>CN</th>' +
-              '</tr></thead><tbody>' + bodyRows +
-              '<tr class="v2-total-sum"><td></td><td>Tổng</td><td></td><td></td>' +
-              '<td>' + sumDays.T2 + '</td><td>' + sumDays.T3 + '</td><td>' + sumDays.T4 + '</td>' +
-              '<td>' + sumDays.T5 + '</td><td>' + sumDays.T6 + '</td><td>' + sumDays.T7 + '</td><td>' + sumDays.CN + '</td></tr>' +
-              '</tbody></table></div>';
-          } catch (e) {
-            outBox.innerHTML = '<div style="color:#dc2626; font-size:13px;">Lỗi tổng hợp: ' + e.message + '</div>';
-          } finally {
-            btn.disabled = false;
-            btn.textContent = oldTxt;
-          }
-        };
+          };
+        }
       }
 
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureContainers);
