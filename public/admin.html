@@ -1051,6 +1051,13 @@
                   <label style="font-size: 11px; font-weight: bold; color: #555;">Nội dung thông báo trong khoảng thời gian này:</label>
                   <textarea id="txtNoiDungLich" class="form-control" style="height: 60px;" placeholder="Nhập nội dung chạy chữ..."></textarea>
                 </div>
+                <div style="margin-bottom: 10px;">
+                  <label for="selTuyenThongBao" style="font-size: 11px; font-weight: bold; color: #555;">Phạm vi thông báo:</label>
+                  <select id="selTuyenThongBao" class="form-control compact-s2" style="width: 100%;">
+                    <option value="">Tất cả tuyến</option>
+                  </select>
+                  <small style="display:block;color:#64748b;margin-top:4px;">Chọn một tuyến để chỉ hiển thị cảnh báo tại trang tra cứu tuyến đó.</small>
+                </div>
                 <button id="btnLuuLichTB" class="btn btn-primary" data-action-permission="notifications.edit" onclick="themvaoLichThongBao()"><i class="fa fa-plus"></i> Thêm lịch thông báo</button> <button type="button" id="btnHuySuaLichTB" class="btn-dh btn-dh-secondary" onclick="huySuaLichThongBaoAdmin()" style="display:none;padding:8px 14px;font-size:13px;margin-left:6px;"><i class="fa fa-times"></i> Hủy sửa</button>
               </div>
 
@@ -1061,6 +1068,7 @@
                       <th style="width: 46px; min-width: 46px; text-align: center; white-space: nowrap;">STT</th>
                       <th style="width: 135px; min-width: 135px; white-space: nowrap;">Thời gian bắt đầu</th>
                       <th style="width: 135px; min-width: 135px; white-space: nowrap;">Thời gian kết thúc</th>
+                      <th style="width: 210px; min-width: 210px;">Phạm vi</th>
                       <th style="min-width: 230px;">Nội dung thông báo</th>
                       <th style="width: 72px; min-width: 72px; text-align: center; white-space: nowrap;">Thao tác</th>
                     </tr>
@@ -1375,7 +1383,7 @@
       });
       $('#sec-xemau input[type="text"], #sec-xemau textarea').prop('disabled', !can('vehicleModels.edit'));
       $('#sec-bieudo input, #sec-bieudo textarea').prop('disabled', !can('charts.edit'));
-      $('#sec-thongbao input, #sec-thongbao textarea').prop('disabled', !can('notifications.edit'));
+      $('#sec-thongbao input, #sec-thongbao textarea, #sec-thongbao select').prop('disabled', !can('notifications.edit'));
       $('#newAccRole option[value="master"]').toggle(role === 'master');
       if (role !== 'master' && $('#newAccRole').val() === 'master') $('#newAccRole').val('staff');
       $('#accountCreatePanel').toggle(can('users.create'));
@@ -1631,7 +1639,7 @@
     function khoiTaoSelect2ToanTrang() {
       const ids = [
         '#selChonTuyenDeSua', '#selXn', '#selDauA', '#selDauB', '#selChonTuyen',
-        '#filterXeXn', '#filterXeTuyen', '#selTuyenChuyenHangLoat', '#selTuyenDanNhanhXe',
+        '#filterXeXn', '#filterXeTuyen', '#selTuyenChuyenHangLoat', '#selTuyenDanNhanhXe', '#selTuyenThongBao',
         '#bulkEditTuyen', '#bulkEditDonVi', '#bulkEditChungLoai',
         '#addXeTuyen', '#addXeDonVi', '#addXeChungLoai',
         '#filterTongQuanXn', '#filterBieuDoXn'
@@ -3097,7 +3105,34 @@
       showToast('Không tìm thấy hình ảnh trong bộ nhớ tạm!', 'warn');
     }
 
-    async function luuBieuDo(button) {
+    function kiemTraDuLieuBieuDo(rawData) {
+      const fold = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase().replace(/Đ/g, 'D').trim();
+      const headerIndex = rawData.findIndex(row =>
+        ['NOT', 'XE', 'STT', 'TT'].includes(fold(row[0])) && fold(row[1]).includes('DAU')
+      );
+      if (headerIndex < 0) return ['Không nhận diện được hàng tiêu đề (Nốt/Xe và Đầu A-B).'];
+
+      const errors = [];
+      let validTimes = 0;
+      rawData.slice(headerIndex + 1).forEach(row => row.slice(2).forEach(cell => {
+        const value = String(cell ?? '').trim();
+        if (!/\d{1,2}:\d{1,2}/.test(value)) return;
+        const match = value.match(/^(\d{1,2}):(\d{2})$/);
+        if (!match) {
+          errors.push('Có giờ chạy không đúng định dạng.');
+          return;
+        }
+        if (Number(match[1]) > 23 || Number(match[2]) > 59) {
+          errors.push('Có giờ chạy nằm ngoài phạm vi hợp lệ.');
+          return;
+        }
+        validTimes++;
+      }));
+      if (!validTimes && !errors.length) errors.push('Không tìm thấy giờ chạy hợp lệ sau hàng tiêu đề.');
+      return [...new Set(errors)];
+    }
+
+    async function luuBieuDo(button, confirmedMissingVehicles = false) {
       const tuyen = $('#selChonTuyen').val();
       const xn = $('#txtBieuDoXn').val();
       const ngayApDung = $('#txtNgayBatDau').val().trim();
@@ -3110,6 +3145,11 @@
       const lines = rawText.split("\n"); const rawData = []; let maxCols = 0;
       lines.forEach(l => { if (l.trim()) { const cols = l.split("\t"); if (cols.length > maxCols) maxCols = cols.length; rawData.push(cols); } });
       rawData.forEach(row => { while (row.length < maxCols) row.push(""); });
+      const validationErrors = kiemTraDuLieuBieuDo(rawData);
+      if (validationErrors.length) {
+        showToast(validationErrors.join(' '), 'error');
+        return;
+      }
       const $button = $(button);
       const originalHtml = $button.html();
       $button.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Đang lưu...');
@@ -3118,8 +3158,17 @@
         const res = await fetch(`${API_BASE}/api/luu-bieu-do`, {
           method: 'POST', 
           headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') },
-          body: JSON.stringify({ ...getAdminInfo(), xn, tuyen, bieuDo: ngayApDung, tenTab, rawData, ngayApDung })
+          body: JSON.stringify({ ...getAdminInfo(), xn, tuyen, bieuDo: ngayApDung, tenTab, rawData, ngayApDung, confirmMissingVehicles: confirmedMissingVehicles })
         }).then(r => r.json());
+        if (res?.needsConfirmation) {
+          const proceed = await new Promise(resolve => hienXacNhanCustom(
+            res.message || 'Tuyến hiện chưa có xe được gán. Bạn vẫn muốn lưu biểu đồ?',
+            'Kiểm tra gán xe',
+            resolve
+          ));
+          if (proceed) return await luuBieuDo(button, true);
+          return;
+        }
         if (!res?.success) {
           showToast(res?.message || 'Không lưu được biểu đồ.', 'error');
           return;
@@ -3287,11 +3336,37 @@
       try {
         const res = await fetch(`${API_BASE}/api/thong-bao-chi-tiet?admin=true`).then(r => r.json());
         if (res.success) {
+          napTuyenChonThongBao();
           $('#txtNoiDungThongBao').val(res.defaultText || '');
           window._thongBaoCacheList = (window.BusCommon ? window.BusCommon.sortByScheduleTime(res.scheduleList || []) : (res.scheduleList || []));
           veBangLichThongBao(window._thongBaoCacheList);
         }
       } catch (err) {}
+    }
+
+    function napTuyenChonThongBao(selectedRoute = '') {
+      const select = document.getElementById('selTuyenThongBao');
+      if (!select) return;
+      const routes = Array.from(mapTuyenChiTiet.entries())
+        .map(([code, route]) => ({
+          code: String(route.maTuyen || code).trim().toUpperCase(),
+          label: `${route.maTuyen || code} · ${route.tenTuyen || ''}`
+        }))
+        .filter(route => route.code)
+        .sort((a, b) => sapXepThongMinh(a.code, b.code));
+      select.replaceChildren(new Option('Tất cả tuyến', ''));
+      routes.forEach(route => select.add(new Option(route.label, route.code)));
+      select.value = String(selectedRoute || '').trim().toUpperCase();
+      $(select).trigger('change.select2');
+    }
+
+    function tenPhamViThongBao(maTuyen) {
+      const code = String(maTuyen || '').trim().toUpperCase();
+      if (!code) return 'Tất cả tuyến';
+      const route = Array.from(mapTuyenChiTiet.values()).find(item =>
+        String(item.maTuyen || '').trim().toUpperCase() === code
+      );
+      return route ? `${route.maTuyen} · ${route.tenTuyen}` : `Tuyến ${code}`;
     }
 
     async function luuThongBaoMacDinh() {
@@ -3333,6 +3408,7 @@
       $('#txtTuGio').val(item.tuGio || '00:00');
       $('#txtDenNgay').val(item.denNgay || '');
       $('#txtDenGio').val(item.denGio || '23:59');
+      napTuyenChonThongBao(item.maTuyen || '');
       $('#txtNoiDungLich').val(item.noiDung || '').focus();
       var formEl = document.getElementById('txtTuNgay');
       if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3355,6 +3431,7 @@
       $('#txtTuGio').val(item.tuGio || '00:00');
       $('#txtDenNgay').val(item.denNgay || '');
       $('#txtDenGio').val(item.denGio || '23:59');
+      napTuyenChonThongBao(item.maTuyen || '');
       $('#txtNoiDungLich').val(item.noiDung || '').focus();
       $('#btnLuuLichTB').html('<i class="fa fa-save"></i> Lưu cập nhật').css('background', '#f39c12');
       $('#btnHuySuaLichTB').show();
@@ -3370,6 +3447,7 @@
       $('#txtDenNgay').val('');
       $('#txtDenGio').val('23:59');
       $('#txtNoiDungLich').val('');
+      napTuyenChonThongBao('');
       $('#btnLuuLichTB').html('<i class="fa fa-plus"></i> Thêm lịch thông báo').css('background', '');
       $('#btnHuySuaLichTB').hide();
       danhDauDongDangSuaTB();
@@ -3381,6 +3459,7 @@
       const denNgay = $('#txtDenNgay').val();
       const denGio = $('#txtDenGio').val() || '23:59';
       const noiDung = $('#txtNoiDungLich').val().trim();
+      const maTuyen = $('#selTuyenThongBao').val() || '';
 
       if (!tuNgay || !denNgay || !noiDung) {
         showToast("Vui lòng chọn đầy đủ ngày và nội dung!", "error");
@@ -3393,7 +3472,7 @@
         const res = await fetch(`${API_BASE}${apiUrlTB}`, {
           method: 'POST', 
           headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') },
-          body: JSON.stringify(isEditTB ? { ...getAdminInfo(), id: window._editThongBaoId, tuNgay, tuGio, denNgay, denGio, noiDung } : { ...getAdminInfo(), tuNgay, tuGio, denNgay, denGio, noiDung })
+          body: JSON.stringify(isEditTB ? { ...getAdminInfo(), id: window._editThongBaoId, tuNgay, tuGio, denNgay, denGio, noiDung, maTuyen } : { ...getAdminInfo(), tuNgay, tuGio, denNgay, denGio, noiDung, maTuyen })
         }).then(r => r.json());
         showToast(res.message, res.success ? 'success' : 'error');
         if (res.success) {
@@ -3406,17 +3485,20 @@
     function veBangLichThongBao(list) {
       let html = '';
       if (!list || list.length === 0) {
-        html = '<tr><td colspan="5" style="text-align:center; color:#999; padding:12px;">Chưa có lịch thông báo nào!</td></tr>';
+        html = '<tr><td colspan="6" style="text-align:center; color:#999; padding:12px;">Chưa có lịch thông báo nào!</td></tr>';
       } else {
         list.forEach((item, idx) => {
+          const safeId = encodeURIComponent(String(item.id || idx)).replace(/'/g, '%27');
+          const scope = escapeHtmlTB(tenPhamViThongBao(item.maTuyen));
           html += `
             <tr>
               <td style="text-align:center; font-weight:bold;">${idx + 1}</td>
-              <td>${item.tuNgay} ${item.tuGio || '00:00'}</td>
-              <td>${item.denNgay} ${item.denGio || '23:59'}</td>
-              <td>${item.noiDung}</td>
+              <td>${escapeHtmlTB(item.tuNgay)} ${escapeHtmlTB(item.tuGio || '00:00')}</td>
+              <td>${escapeHtmlTB(item.denNgay)} ${escapeHtmlTB(item.denGio || '23:59')}</td>
+              <td>${scope}</td>
+              <td>${escapeHtmlTB(item.noiDung)}</td>
               <td style="text-align:center;">
-                <div class="dh-action-group"><button type="button" class="btn-dh btn-dh-warning" onclick="suaLichThongBaoAdmin('${item.id || idx}')">Sửa</button><button type="button" class="btn-dh btn-dh-info" onclick="nhanBanLichThongBaoAdmin('${item.id || idx}')" title="Nhân bản">Copy</button><button type="button" class="btn-dh btn-dh-danger" onclick="xoaLichThongBao('${item.id || idx}')"><i class="fa fa-trash"></i> Xóa</button></div>
+                <div class="dh-action-group"><button type="button" class="btn-dh btn-dh-warning" onclick="suaLichThongBaoAdmin(decodeURIComponent('${safeId}'))">Sửa</button><button type="button" class="btn-dh btn-dh-info" onclick="nhanBanLichThongBaoAdmin(decodeURIComponent('${safeId}'))" title="Nhân bản">Copy</button><button type="button" class="btn-dh btn-dh-danger" onclick="xoaLichThongBao(decodeURIComponent('${safeId}'))"><i class="fa fa-trash"></i> Xóa</button></div>
               </td>
             </tr>
           `;

@@ -83,6 +83,10 @@ test('admin view and edit permissions are enforced independently', () => {
   assert.equal(canAccessAdminRequest('/api/admin/luu-doi-xe-tuyen', {}, fleetTransfer), false);
   assert.equal(canAccessAdminRequest('/api/admin/thong-bao-chi-tiet', { admin: 'true' }, notificationViewer), true);
   assert.equal(canAccessAdminRequest('/api/admin/luu-thong-bao', {}, notificationViewer), false);
+  const notificationEditor = { role: 'staff', permissions: ['notifications.view', 'notifications.edit'] };
+  assert.equal(canAccessAdminRequest('/api/danh-muc', { admin: 'true' }, notificationViewer), true);
+  assert.equal(canAccessAdminRequest('/api/admin/sua-lich-thong-bao', {}, notificationEditor), true);
+  assert.equal(canAccessAdminRequest('/api/admin/sua-lich-thong-bao', {}, notificationViewer), false);
   assert.equal(canAccessAdminRequest('/api/admin/lay-danh-sach-lich', {}, appointmentViewer), true);
   assert.equal(canAccessAdminRequest('/api/admin/chay-ngay-lich-hen', {}, appointmentViewer), false);
   assert.equal(canAccessAdminRequest('/api/admin/danh-sach-tai-khoan', {}, userManager), true);

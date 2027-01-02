@@ -8,8 +8,11 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const mongoose = require('mongoose');
+const QRCode = require('qrcode');
 const { ADMIN_PERMISSIONS, canAccessAdminRequest, canAccessXn, canGrantAdminPermissions, canManageAccountScope, canUpdateAdminPermissions, createAdminToken, expandAdminPermissions, getAllowedXns, hasAdminPermission, hashPassword, normalizeAllowedXns, verifyAdminToken, verifyPassword, verifyRootPin } = require('./security');
 const { deleteRouteData } = require('./route-data');
+const { getScheduleRouteReadiness, validateScheduleRawData } = require('./schedule-validation');
+const { collectActiveNotices, validateNoticeRoute, validateNoticeWindow } = require('./service-alerts');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -35,6 +38,48 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.get('/index-legacy.html', (req, res) => res.redirect(301, '/'));
 app.get('/admin-legacy.html', (req, res) => res.redirect(301, '/admin.html'));
 app.use(express.static(publicDir));
+
+app.get('/api/share-qr', async (req, res) => {
+  const sharedUrl = String(req.query.url || '');
+  if (!sharedUrl || sharedUrl.length > 2048) {
+    return res.status(400).send('URL chia sẻ không hợp lệ.');
+  }
+  let target;
+  try {
+    target = new URL(sharedUrl);
+  } catch {
+    return res.status(400).send('URL chia sẻ không hợp lệ.');
+  }
+  const protocol = String(req.get('x-forwarded-proto') || req.protocol).split(',')[0].trim();
+  const requestOrigin = `${protocol}://${req.get('host')}`;
+  if (target.origin !== requestOrigin || target.pathname !== '/' || target.hash) {
+    return res.status(400).send('QR chỉ hỗ trợ liên kết lịch tuyến trên trang tra cứu này.');
+  }
+  const shareRoute = target.searchParams.get('shareRoute') || '';
+  const shareDate = target.searchParams.get('shareDate') || '';
+  const shareDay = target.searchParams.get('shareDay') || '';
+  if (
+    target.searchParams.get('shared') !== '1' ||
+    !shareRoute || shareRoute.length > 200 ||
+    !shareDate || shareDate.length > 100 ||
+    !['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].includes(shareDay)
+  ) {
+    return res.status(400).send('Thiếu thông tin tuyến, ngày áp dụng hoặc thứ.');
+  }
+  try {
+    const svg = await QRCode.toString(target.href, {
+      type: 'svg',
+      errorCorrectionLevel: 'Q',
+      margin: 2,
+      width: 240
+    });
+    res.set('Cache-Control', 'private, max-age=60');
+    res.type('image/svg+xml').send(svg);
+  } catch (err) {
+    console.error('[share QR error]', err);
+    res.status(500).send('Không thể tạo mã QR cho liên kết này.');
+  }
+});
 
 // --- BỘ NHỚ TẠM TRONG RAM & KHÓA CHỐNG XUNG ĐỘT HÀNG CỜ (SINGLE-FLIGHT PROMISE) ---
 let cachedData = null;
@@ -704,36 +749,8 @@ app.post('/api/admin/huy-lich-hen', verifyAdmin, async (req, res) => {
 app.get('/api/thong-bao', async (req, res) => {
   try {
     const raw = await getRawData();
-    const defaultText = raw.thongBaoChay || "";
-    const scheduleList = raw.thongBaoScheduleList || [];
-    
-    const now = new Date();
-    const todayDate = getVietnamTodayISO();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const currentTime = `${hours}:${minutes}`;
-    
-    let textHienThi = defaultText;
-
-    if (Array.isArray(scheduleList)) {
-      for (let item of scheduleList) {
-        const tuNgay = item.tuNgay;
-        const denNgay = item.denNgay;
-        const tuGio = item.tuGio || "00:00";
-        const denGio = item.denGio || "23:59";
-
-        const startStr = `${tuNgay} ${tuGio}`;
-        const endStr = `${denNgay} ${denGio}`;
-        const currentStr = `${todayDate} ${currentTime}`;
-
-        if (currentStr >= startStr && currentStr <= endStr) {
-          textHienThi = item.noiDung;
-          break;
-        }
-      }
-    }
-
-    res.json({ success: true, text: textHienThi });
+    const { activeTexts } = collectActiveNotices(raw.thongBaoScheduleList, new Date(), '');
+    res.json({ success: true, text: activeTexts[0] || raw.thongBaoChay || '' });
   } catch (err) {
     res.status(500).json({ success: false, text: "" });
   }
@@ -747,21 +764,8 @@ app.get('/api/thong-bao-chi-tiet', (req, res, next) => {
     const raw = await getRawData();
     const now = new Date();
     
-    let activeTexts = [];
     const scheduleList = raw.thongBaoScheduleList || [];
-
-    if (scheduleList.length > 0) {
-      for (let item of scheduleList) {
-        const start = new Date(`${item.tuNgay}T${(item.tuGio || '00:00').slice(0,5)}:00+07:00`);
-        const end = new Date(`${item.denNgay}T${item.denGio ? item.denGio.slice(0,5) + ':00' : '23:59:59'}+07:00`);
-        
-        if (now >= start && now <= end) {
-          if (item.noiDung && !activeTexts.includes(item.noiDung)) {
-            activeTexts.push(item.noiDung.trim());
-          }
-        }
-      }
-    }
+    const { activeTexts, routeAlerts } = collectActiveNotices(scheduleList, now, req.query.tuyen);
 
     let finalActiveText = "";
     if (activeTexts.length > 0) {
@@ -778,7 +782,7 @@ app.get('/api/thong-bao-chi-tiet', (req, res, next) => {
         scheduleList
       });
     }
-    res.json({ success: true, currentActiveText: finalActiveText });
+    res.json({ success: true, currentActiveText: finalActiveText, routeAlerts });
   } catch (err) {
     res.status(500).json({ success: false, defaultText: "", scheduleList: [] });
   }
@@ -811,21 +815,31 @@ function sortThongBaoSchedule(list) {
 
 app.post('/api/admin/them-lich-thong-bao', verifyAdmin, async (req, res) => {
   try {
-    const { tuNgay, tuGio, denNgay, denGio, noiDung } = req.body;
+    const { tuNgay, tuGio, denNgay, denGio } = req.body;
+    const noiDung = String(req.body.noiDung || '').trim();
+    const startTime = tuGio || '00:00';
+    const endTime = denGio || '23:59';
     if (!tuNgay || !denNgay || !noiDung) {
-      return res.json({ success: false, message: "Thiếu thông tin ngày hoặc nội dung!" });
+      return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ ngày và nội dung.' });
     }
+    const windowError = validateNoticeWindow(tuNgay, startTime, denNgay, endTime);
+    if (windowError) return res.status(400).json({ success: false, message: windowError });
 
     const raw = await getRawData(false);
+    const { routeCode, error: routeError } = validateNoticeRoute(raw, req.body.maTuyen);
+    if (routeError) return res.status(400).json({ success: false, message: routeError });
+    const scopeCheck = isRequestWithinUserXns({ method: 'POST', body: { maTuyen: routeCode } }, req.adminUser, raw);
+    if (!scopeCheck.ok) return res.status(403).json({ success: false, message: 'Tuyến áp dụng nằm ngoài phạm vi đơn vị bạn được quản lý.' });
     if (!raw.thongBaoScheduleList) raw.thongBaoScheduleList = [];
 
     raw.thongBaoScheduleList.push({
       id: Date.now().toString(),
       tuNgay,
-      tuGio: tuGio || "00:00",
+      tuGio: startTime,
       denNgay,
-      denGio: denGio || "23:59",
-      noiDung
+      denGio: endTime,
+      noiDung,
+      maTuyen: routeCode
     });
 
     raw.thongBaoScheduleList = sortThongBaoSchedule(raw.thongBaoScheduleList);
@@ -839,34 +853,36 @@ app.post('/api/admin/them-lich-thong-bao', verifyAdmin, async (req, res) => {
 app.post('/api/admin/sua-lich-thong-bao', verifyAdmin, async (req, res) => {
   try {
     const { id, tuNgay, tuGio, denNgay, denGio, noiDung } = req.body;
-    if (!id || !tuNgay || !denNgay || !noiDung) {
-      return res.json({ success: false, message: "Thiếu thông tin cần cập nhật!" });
-    }
-    const startDT = new Date(tuNgay + 'T' + (tuGio || '00:00') + ':00+07:00');
-    const endDT = new Date(denNgay + 'T' + (denGio || '23:59') + ':00+07:00');
-    if (isNaN(startDT.getTime()) || isNaN(endDT.getTime())) {
-      return res.json({ success: false, message: "Ngày hoặc giờ không hợp lệ!" });
-    }
-    if (endDT <= startDT) {
-      return res.json({ success: false, message: "Thời gian kết thúc phải lớn hơn thời gian bắt đầu!" });
-    }
     const cleanNoiDung = String(noiDung || '').trim();
-    if (!cleanNoiDung) {
-      return res.json({ success: false, message: "Nội dung thông báo không được để trống!" });
+    const startTime = tuGio || '00:00';
+    const endTime = denGio || '23:59';
+    if (!id || !tuNgay || !denNgay || !cleanNoiDung) {
+      return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ thông tin cần cập nhật.' });
     }
+    const windowError = validateNoticeWindow(tuNgay, startTime, denNgay, endTime);
+    if (windowError) return res.status(400).json({ success: false, message: windowError });
+
     const raw = await getRawData(false);
     if (!raw.thongBaoScheduleList) raw.thongBaoScheduleList = [];
     const idx = raw.thongBaoScheduleList.findIndex(item => String(item.id) === String(id));
     if (idx === -1) {
-      return res.json({ success: false, message: "Không tìm thấy mốc lịch để sửa!" });
+      return res.status(404).json({ success: false, message: 'Không tìm thấy mốc lịch để sửa.' });
     }
+    const routeValue = req.body.maTuyen === undefined
+      ? raw.thongBaoScheduleList[idx].maTuyen
+      : req.body.maTuyen;
+    const { routeCode, error: routeError } = validateNoticeRoute(raw, routeValue);
+    if (routeError) return res.status(400).json({ success: false, message: routeError });
+    const scopeCheck = isRequestWithinUserXns({ method: 'POST', body: { maTuyen: routeCode } }, req.adminUser, raw);
+    if (!scopeCheck.ok) return res.status(403).json({ success: false, message: 'Tuyến áp dụng nằm ngoài phạm vi đơn vị bạn được quản lý.' });
     raw.thongBaoScheduleList[idx] = {
       ...raw.thongBaoScheduleList[idx],
       tuNgay,
-      tuGio: tuGio || "00:00",
+      tuGio: startTime,
       denNgay,
-      denGio: denGio || "23:59",
-      noiDung: cleanNoiDung
+      denGio: endTime,
+      noiDung: cleanNoiDung,
+      maTuyen: routeCode
     };
     raw.thongBaoScheduleList = sortThongBaoSchedule(raw.thongBaoScheduleList);
     await saveRawDataFast(raw);
@@ -880,11 +896,15 @@ app.post('/api/admin/xoa-lich-thong-bao', verifyAdmin, async (req, res) => {
   try {
     const { id } = req.body;
     const raw = await getRawData(false);
-    
-    if (raw.thongBaoScheduleList) {
-      raw.thongBaoScheduleList = raw.thongBaoScheduleList.filter(item => item.id !== id);
-      await saveRawDataFast(raw);
+    if (!Array.isArray(raw.thongBaoScheduleList) || !id) {
+      return res.status(400).json({ success: false, message: 'Thiếu mã lịch thông báo.' });
     }
+    const target = raw.thongBaoScheduleList.find(item => String(item.id) === String(id));
+    if (!target) return res.status(404).json({ success: false, message: 'Không tìm thấy mốc lịch cần xóa.' });
+    const scopeCheck = isRequestWithinUserXns({ method: 'POST', body: { maTuyen: target.maTuyen || '' } }, req.adminUser, raw);
+    if (!scopeCheck.ok) return res.status(403).json({ success: false, message: 'Tuyến áp dụng nằm ngoài phạm vi đơn vị bạn được quản lý.' });
+    raw.thongBaoScheduleList = raw.thongBaoScheduleList.filter(item => String(item.id) !== String(id));
+    await saveRawDataFast(raw);
     res.json({ success: true, message: "Đã xóa mốc lịch thành công!" });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -1388,7 +1408,11 @@ app.get('/api/danh-muc', (req, res, next) => {
     const isAdmin = req.query.admin === 'true';
     const raw = await getRawData();
     const canViewRouteDetails = !isAdmin || hasAdminPermission(req.adminUser, 'routes.view') || hasAdminPermission(req.adminUser, 'fleet.view');
-    const canViewAdminRoutes = canViewRouteDetails || (isAdmin && (hasAdminPermission(req.adminUser, 'charts.view') || hasAdminPermission(req.adminUser, 'roster.view')));
+    const canViewAdminRoutes = canViewRouteDetails || (isAdmin && (
+      hasAdminPermission(req.adminUser, 'charts.view') ||
+      hasAdminPermission(req.adminUser, 'roster.view') ||
+      hasAdminPermission(req.adminUser, 'notifications.view')
+    ));
     const canViewAdminCharts = !isAdmin || hasAdminPermission(req.adminUser, 'charts.view') || hasAdminPermission(req.adminUser, 'roster.view');
     const scopedXns = isAdmin ? getUserScopedXns(req.adminUser) : [];
     let danhMucList = [];
@@ -1794,8 +1818,28 @@ app.post('/api/admin/quet-bieu-do-ai', verifyAdmin, async (req, res) => {
 app.post('/api/luu-bieu-do', verifyAdmin, async (req, res) => {
   try {
     const { xn, tuyen, bieuDo, tenTab, rawData } = req.body;
-    if (!tenTab || !rawData) return res.status(400).json({ success: false, message: 'Thiếu dữ liệu!' });
+    if (!tuyen || !tenTab || !Array.isArray(rawData)) return res.status(400).json({ success: false, message: 'Thiếu dữ liệu biểu đồ hợp lệ.' });
+    const validation = validateScheduleRawData(rawData);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.errors.join(' '),
+        errors: validation.errors
+      });
+    }
     const raw = await getRawData(false);
+    const routeReadiness = getScheduleRouteReadiness(raw, tuyen);
+    if (!routeReadiness) return res.status(400).json({ success: false, message: 'Không tìm thấy tuyến cần lưu biểu đồ.' });
+    const { routeCode, assignedVehicles } = routeReadiness;
+    const scopeCheck = isRequestWithinUserXns({ method: 'POST', body: { maTuyen: routeCode } }, req.adminUser, raw);
+    if (!scopeCheck.ok) return res.status(403).json({ success: false, message: 'Tuyến này nằm ngoài phạm vi đơn vị bạn được quản lý.' });
+    if (assignedVehicles === 0 && req.body.confirmMissingVehicles !== true) {
+      return res.status(409).json({
+        success: false,
+        needsConfirmation: true,
+        message: 'Tuyến này hiện chưa có xe được gán trong danh sách xe. Bạn vẫn muốn lưu biểu đồ?'
+      });
+    }
     if (!Array.isArray(raw.bieuDoList)) raw.bieuDoList = [];
     const newTabObj = { xn: xn || "", tuyen: tuyen || "", bieuDo: bieuDo || "", tenTab, rawData };
     const idx = raw.bieuDoList.findIndex(b => String(b.tenTab || '').trim() === String(tenTab).trim());

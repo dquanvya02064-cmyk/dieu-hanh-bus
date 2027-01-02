@@ -153,7 +153,7 @@ function canAccessAdminRequest(path, query, user, body = {}) {
     return hasPermission(user, 'vehicleModels.edit');
   }
   if (path === '/api/admin/thong-bao-chi-tiet') return hasPermission(user, 'notifications.view');
-  if (['/api/admin/luu-thong-bao', '/api/admin/them-lich-thong-bao', '/api/admin/xoa-lich-thong-bao'].includes(path)) {
+  if (['/api/admin/luu-thong-bao', '/api/admin/them-lich-thong-bao', '/api/admin/sua-lich-thong-bao', '/api/admin/xoa-lich-thong-bao'].includes(path)) {
     return hasPermission(user, 'notifications.edit');
   }
   if (path === '/api/admin/lay-danh-sach-lich') return hasPermission(user, 'appointments.view');
@@ -176,7 +176,7 @@ function canAccessAdminRequest(path, query, user, body = {}) {
   if (path === '/api/dieu-chuyen-xe' || path === '/api/dieu-chuyen-xe-hang-loat') return hasPermission(user, 'fleet.transfer');
   if (path === '/api/xoa-xe' || path === '/api/import-xe-excel' || path === '/api/import-danh-sach-xe') return hasPermission(user, 'fleet.edit');
   if (path === '/api/danh-muc' && query.admin === 'true') {
-    return hasAnyPermission(user, ['dashboard.view', 'routes.view', 'fleet.view', 'charts.view', 'roster.view']);
+    return hasAnyPermission(user, ['dashboard.view', 'routes.view', 'fleet.view', 'charts.view', 'roster.view', 'notifications.view']);
   }
   if (path === '/api/tim-kiem-xe' && query.all === 'true') return hasAnyPermission(user, ['fleet.view', 'roster.view']);
 
