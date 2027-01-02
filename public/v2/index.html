@@ -338,17 +338,21 @@
     }
     .v2-hchart-table .v2-ab-cell {
       text-align: left !important;
-      white-space: nowrap !important;
-      padding: 4px 10px !important;
+      white-space: normal !important;
+      min-width: 140px;
+      max-width: 260px;
+      width: auto !important;
+      padding: 4px 8px !important;
+      word-break: break-word;
     }
     @media (max-width: 1100px) {
       .v2-hchart-table .v2-ab-cell {
-        white-space: normal !important;
-        min-width: 95px;
-        max-width: 145px;
+        min-width: 105px;
+        max-width: 165px;
         padding: 4px 6px !important;
       }
     }
+
     .v2-hchart-table .v2-ab-a {
       color: #999999 !important;
       font-weight: 700 !important;
