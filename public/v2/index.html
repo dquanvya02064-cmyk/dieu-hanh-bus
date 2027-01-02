@@ -853,8 +853,19 @@
       };
     }
 
-    function renderChartView(mode, rawData, wrap) {
-      const fakeRes = { success: true, rawData: Array.isArray(rawData) ? rawData : [] };
+    function renderChartView(mode, rawData, wrap, metaRes) {
+      const _selRoute = (document.getElementById('selTuyen') || {}).value || '';
+      const _rObj = (typeof state !== 'undefined' && Array.isArray(state.allRoutes))
+        ? state.allRoutes.find(r => r.tenTuyen === _selRoute)
+        : null;
+      const _dauA = (metaRes && metaRes.dauA) || (_rObj && _rObj.dauA) || '';
+      const _dauB = (metaRes && metaRes.dauB) || (_rObj && _rObj.dauB) || '';
+      const fakeRes = {
+        success: true,
+        rawData: Array.isArray(rawData) ? rawData : [],
+        dauA: _dauA,
+        dauB: _dauB
+      };
       if (!fakeRes.rawData.length) {
         wrap.innerHTML = '<div class="py-8 text-center text-slate-400 text-sm">Biểu đồ này hiện chưa có dữ liệu chi tiết.</div>';
         return;
@@ -1002,7 +1013,7 @@
           }
           const rows = res.rawData || res.data || res.rows || res.table || [];
           if (typeof renderChartView === 'function') {
-            renderChartView(mode, rows, wrap);
+            renderChartView(mode, rows, wrap, typeof json !== "undefined" ? json : {});
           } else if (typeof res.html === 'string' && res.html.trim()) {
             wrap.innerHTML = res.html;
           } else {
