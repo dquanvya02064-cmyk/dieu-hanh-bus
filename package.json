@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test security.test.js"
+    "test": "node --test security.test.js route-data.test.js"
   },
   "keywords": [],
   "author": "",

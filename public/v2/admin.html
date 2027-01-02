@@ -584,7 +584,10 @@
                   <label class="radio-item" style="cursor:pointer;"><input type="radio" name="rdStatus" value="locked" data-edit-permission="routes.status"> <strong style="color:#c5221f;">Tạm dừng / Khóa tuyến</strong></label>
                 </div>
                 <div></div>
-                <div><button class="btn btn-success" data-action-permission="routes.edit" style="padding:10px 24px;height:38px;" onclick="xacLapTuyenVaDoiXe(this, 'route')"><i class="fa fa-save"></i> Lưu thông tin tuyến</button></div>
+                <div>
+                  <button class="btn btn-success" data-action-permission="routes.edit" style="padding:10px 24px;height:38px;" onclick="xacLapTuyenVaDoiXe(this, 'route')"><i class="fa fa-save"></i> Lưu thông tin tuyến</button>
+                  <button type="button" id="btnXoaTuyen" class="btn btn-danger" style="padding:10px 18px;height:38px;display:none;" onclick="xoaTuyen($('#selChonTuyenDeSua').val())"><i class="fa fa-trash"></i> Xóa tuyến</button>
+                </div>
               </div>
             </div>
           </div>
@@ -1359,6 +1362,7 @@
       });
       $('#selChonTuyenDeSua').prop('disabled', !can('routes.view') && !can('fleet.view'));
       $('#txtMaTuyen').prop('disabled', !can('routes.edit'));
+      $('#btnXoaTuyen').toggle(Boolean($('#selChonTuyenDeSua').val()) && can('routes.edit'));
       $('#txtTenTuyen, #selXn, #selDauA, #selDauB, #adminTramDi, #adminTramVe').prop('disabled', !can('routes.edit'));
       $('input[name="rdStatus"]').prop('disabled', !can('routes.status'));
       $('#txtNgayApDungDoiXe').prop('disabled', !can('routes.schedule') && !can('fleet.schedule'));
@@ -1751,6 +1755,7 @@
         });
 
         $('#selChonTuyenDeSua').html(suaOpts);
+        $('#btnXoaTuyen').toggle(Boolean($('#selChonTuyenDeSua').val()) && coQuyenAdmin('routes.edit'));
         const $selTuyen = $('#selChonTuyen').html(tuyenOpts);
         if (selectedVal) $selTuyen.val(selectedVal);
 
@@ -1767,6 +1772,7 @@
     function resetFormTuyen() {
       dangLamMoi = true;
       $('#selChonTuyenDeSua').val("").trigger('change.select2');
+      $('#btnXoaTuyen').hide();
       $('#txtMaTuyen').val("").prop('readonly', false);
       $('#selXn').val("").trigger('change.select2');
       $('#selDauA').val("").trigger('change.select2');
@@ -1796,6 +1802,7 @@
     function onChonTuyenDeSuaChange() {
       if (dangLamMoi) return;
       const ma = $('#selChonTuyenDeSua').val();
+      $('#btnXoaTuyen').toggle(Boolean(ma) && coQuyenAdmin('routes.edit'));
       if (!ma) { resetFormTuyen(); return; }
       
       const t = mapTuyenChiTiet.get(ma);
@@ -3600,6 +3607,7 @@
           const btnToggle = isLocked
             ? `<button class="btn btn-success" data-action-permission="routes.status" onclick="doiTrangThai('${t.maTuyen}', 'active')">Mở</button>`
             : `<button class="btn btn-warning" data-action-permission="routes.status" onclick="doiTrangThai('${t.maTuyen}', 'locked')">Khóa</button>`;
+          const maTuyenArg = encodeURIComponent(String(t.maTuyen || '')).replace(/'/g, '%27');
 
           html += `<tr>
             <td style="text-align:center; font-weight:bold; color:#3B86C4;">${t.maTuyen}</td>
@@ -3609,6 +3617,7 @@
             <td style="text-align:center;">${badge}</td>
             <td style="text-align:center;"><div style="display:flex; gap:5px; justify-content:center;">
               <button class="btn btn-default" data-action-permission="routes.edit" onclick="napTuyenLenSua('${t.maTuyen}')">Sửa</button>${btnToggle}
+              <button class="btn btn-danger" data-action-permission="routes.edit" onclick="xoaTuyen(decodeURIComponent('${maTuyenArg}'))"><i class="fa fa-trash"></i> Xóa</button>
             </div></td>
           </tr>`;
         });
@@ -3625,6 +3634,46 @@
 
     function napTuyenLenSua(maTuyen) {
       chuyenTabAdmin('sec-tuyen', $('#menuTuyen a')[0]); $('#selChonTuyenDeSua').val(maTuyen).trigger('change');
+    }
+
+    async function xoaTuyen(maTuyen) {
+      const ma = String(maTuyen || '').trim();
+      if (!ma || ma.toUpperCase() === 'DP') {
+        showToast('Vui lòng chọn một tuyến hợp lệ để xóa.', 'error');
+        return;
+      }
+      if (!coQuyenAdmin('routes.edit')) {
+        showToast('Tài khoản không có quyền xóa tuyến.', 'error');
+        return;
+      }
+
+      const xeGanTuyen = (tatCaXeHeThong || []).filter(x =>
+        chuanHoaMaTuyen(x.maTuyen) === chuanHoaMaTuyen(ma)
+      ).length;
+      const canhBao = `Bạn có chắc muốn xóa tuyến ${ma}?\n\nCẢNH BÁO TÁC ĐỘNG\n• Tuyến sẽ bị gỡ khỏi danh sách quản lý.\n• ${xeGanTuyen} xe đang thuộc tuyến sẽ được chuyển về Bến DP.\n• Các lịch thay đổi chưa chạy của tuyến sẽ bị hủy.\n• Biểu đồ và lịch sử xếp nốt liên quan được giữ lại.`;
+
+      hienXacNhanCustom(canhBao, 'Xóa tuyến', async function(isConfirmed) {
+        if (!isConfirmed) return;
+        try {
+          const res = await fetch(`${API_BASE}/api/xoa-tuyen`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-admin-user': sessionStorage.getItem('admin_user') },
+            body: JSON.stringify({ ...getAdminInfo(), maTuyen: ma })
+          }).then(r => r.json());
+          showToast(res.message || 'Không thể xóa tuyến.', res.success ? 'success' : 'error');
+          if (res.success) {
+            const selectedRoute = $('#selChonTuyenDeSua').val();
+            await napDuLieuTong();
+            if (selectedRoute && chuanHoaMaTuyen(selectedRoute) !== chuanHoaMaTuyen(ma) && mapTuyenChiTiet.has(selectedRoute)) {
+              $('#selChonTuyenDeSua').val(selectedRoute).trigger('change');
+            } else {
+              resetFormTuyen();
+            }
+          }
+        } catch (err) {
+          showToast(`Lỗi kết nối khi xóa tuyến: ${err}`, 'error');
+        }
+      });
     }
 
     async function doiTrangThai(maTuyen, statusMoi) {

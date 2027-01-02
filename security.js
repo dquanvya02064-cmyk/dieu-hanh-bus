@@ -166,6 +166,7 @@ function canAccessAdminRequest(path, query, user, body = {}) {
   if (path === '/api/admin/doi-not-nong' || path === '/api/admin/huy-doi-not-nong') return hasPermission(user, 'roster.swap');
   if (path === '/api/admin/xoa-xep-not') return hasPermission(user, 'roster.delete');
   if (path === '/api/toggle-status-tuyen') return hasPermission(user, 'routes.status');
+  if (path === '/api/xoa-tuyen') return hasPermission(user, 'routes.edit');
   if (path === '/api/save-tuyen' || path === '/api/tuyen-moi') {
     return hasPermission(user, 'routes.edit') && (!needsSchedulePermission(body) || hasPermission(user, 'routes.schedule'));
   }

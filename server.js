@@ -9,6 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const mongoose = require('mongoose');
 const { ADMIN_PERMISSIONS, canAccessAdminRequest, canAccessXn, canGrantAdminPermissions, canManageAccountScope, canUpdateAdminPermissions, createAdminToken, expandAdminPermissions, getAllowedXns, hasAdminPermission, hashPassword, normalizeAllowedXns, verifyAdminToken, verifyPassword, verifyRootPin } = require('./security');
+const { deleteRouteData } = require('./route-data');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -1632,6 +1633,27 @@ app.post('/api/toggle-status-tuyen', verifyAdmin, async (req, res) => {
     await saveRawDataFast(raw);
     res.json({ success: true, message: 'Cập nhật trạng thái thành công!' });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+app.post('/api/xoa-tuyen', verifyAdmin, async (req, res) => {
+  try {
+    const maTuyen = String(req.body?.maTuyen || '').trim().toUpperCase();
+    if (!maTuyen) return res.status(400).json({ success: false, message: 'Thiếu mã tuyến!' });
+    if (maTuyen === 'DP') return res.status(400).json({ success: false, message: 'Không thể xóa bến dự phòng DP!' });
+
+    const raw = await getRawData(false);
+    const deletion = deleteRouteData(raw, maTuyen);
+    if (!deletion) return res.status(404).json({ success: false, message: 'Không tìm thấy mã tuyến!' });
+
+    await saveRawDataFast(raw);
+    res.json({
+      success: true,
+      message: `Đã xóa tuyến ${maTuyen}; chuyển ${deletion.vehicleCount} xe về bến DP và hủy ${deletion.cancelledSchedules} lịch đang chờ. Biểu đồ và lịch sử xếp nốt được giữ lại.`
+    });
+  } catch (err) {
+    console.error('Lỗi xóa tuyến:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.post('/api/admin/quet-bieu-do-ai', verifyAdmin, async (req, res) => {

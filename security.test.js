@@ -70,6 +70,8 @@ test('admin view and edit permissions are enforced independently', () => {
   assert.equal(canAccessAdminRequest('/api/luu-bieu-do', {}, chartViewer), false);
   assert.equal(canAccessAdminRequest('/api/luu-bieu-do', {}, chartEditor), true);
   assert.equal(canAccessAdminRequest('/api/toggle-status-tuyen', {}, routeEditor), false);
+  assert.equal(canAccessAdminRequest('/api/xoa-tuyen', {}, routeEditor), true);
+  assert.equal(canAccessAdminRequest('/api/xoa-tuyen', {}, chartEditor), false);
   assert.equal(canAccessAdminRequest('/api/tuyen-moi', {}, routeEditor), true);
   assert.equal(canAccessAdminRequest('/api/tuyen-moi', {}, routeEditor, { ngayApDung: '2999-01-01' }), false);
   assert.equal(canAccessAdminRequest('/api/tuyen-moi', {}, routeEditor, { ngayApDung: '01/01/2999' }), false);
