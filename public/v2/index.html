@@ -67,7 +67,9 @@
     }
     .v2-hchart-table .v2-ab-cell {
       text-align: left;
-      width: 150px;
+      min-width: 150px;
+      width: auto;
+      padding: 4px 8px;
     }
     .v2-hchart-table .v2-ab-a {
       display: block;
@@ -113,6 +115,7 @@
     .v2-hchart-table .v2-luot-cell {
       text-align: center;
       width: 70px;
+      font-weight: 700;
     }
 
   </style>
@@ -1000,7 +1003,7 @@
       if (bannerLines.length) {
         html += `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>`;
       }
-      html += `<div class="v2-hchart-wrap"><table class="v2-hchart-table"><thead><tr><th scope="col" style="width:30px;">NỐT</th><th scope="col" style="width:150px;">ĐẦU A – B</th><th colspan="${maxCols}">GIỜ XE XUẤT BẾN / VỀ BẾN</th><th scope="col" style="width:70px;">LƯỢT</th></tr></thead><tbody>`;
+      html += `<div class="v2-hchart-wrap"><table class="v2-hchart-table"><thead><tr><th scope="col" style="width:30px;">NỐT</th><th scope="col">ĐẦU A – B</th><th colspan="${maxCols}">GIỜ XE XUẤT BẾN / VỀ BẾN</th><th scope="col" style="width:70px;">LƯỢT</th></tr></thead><tbody>`;
       notList.forEach(item => {
         html += `<tr><td class="v2-not-cell">${item.not}</td><td class="v2-ab-cell"><div class="v2-ab-a">${item.dauA}</div><div class="v2-ab-b">${item.dauB}</div></td>`;
         for (let i = 0; i < maxCols; i++) {
