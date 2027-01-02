@@ -1009,9 +1009,13 @@
           } else if (cell.type === 'thayca') {
             html += '<td class="v2-thayca-cell">Thay ca</td>';
           } else {
-            const topCls = cell.dir === 1 ? 'v2-c1a' : 'v2-c2a';
-            const btmCls = cell.dir === 1 ? 'v2-c1b' : 'v2-c2b';
-            html += `<td><div class="v2-time-pair"><span class="${topCls}">${cell.top || '&nbsp;'}</span><span class="${btmCls}">${cell.btm || '&nbsp;'}</span></div></td>`;
+            const _topRaw = String(cell.top || '').trim();
+            const _btmRaw = String(cell.btm || '').trim();
+            const _hasTop = _topRaw !== '' && _topRaw !== '-';
+            const _hasBtm = _btmRaw !== '' && _btmRaw !== '-';
+            const topCls = _hasTop ? (cell.dir === 1 ? 'v2-c1a' : 'v2-c2a') : '';
+            const btmCls = _hasBtm ? (cell.dir === 1 ? 'v2-c1b' : 'v2-c2b') : '';
+            html += `<td><div class="v2-time-pair"><span class="${topCls}">${_hasTop ? _topRaw : '&nbsp;'}</span><span class="${btmCls}">${_hasBtm ? _btmRaw : '&nbsp;'}</span></div></td>`;
           }
         }
         html += `<td class="v2-luot-cell">${item.totalTrips}</td></tr>`;
