@@ -764,9 +764,17 @@
     }
 
     function fillRoutes(xnId, tuyenId, updateTabs) {
-      // Đã gắn BusCore.sapXepThongMinh bên dưới nếu có
       const xn = document.getElementById(xnId).value;
-      const list = xn ? state.allRoutes.filter(r => r.xn === xn) : state.allRoutes;
+      const list = (xn ? state.allRoutes.filter(r => r.xn === xn) : state.allRoutes)
+        .slice()
+        .sort((a, b) => {
+          const routeA = String(a.maTuyen || '');
+          const routeB = String(b.maTuyen || '');
+          if (window.BusCore && window.BusCore.sapXepThongMinh) {
+            return window.BusCore.sapXepThongMinh(routeA, routeB);
+          }
+          return routeA.localeCompare(routeB, 'vi', { numeric: true, sensitivity: 'base' });
+        });
       document.getElementById(tuyenId).innerHTML = '<option value="">-- Chọn tuyến xe buýt --</option>' +
         list.map(r => `<option value="${r.tenTuyen}">${r.tenTuyen}</option>`).join('');
       if (updateTabs) fillTabs();
