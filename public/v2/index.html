@@ -508,24 +508,51 @@
       const qEl = panel.querySelector('.js-q');
       const listEl = panel.querySelector('.js-list');
 
+      let activeIdx = -1;
       const sync = () => {
         const opt = sel.options[sel.selectedIndex];
         lbl.textContent = opt ? opt.textContent : placeholder;
       };
-      const render = (txt = '') => {
+      const updateActive = (shouldScroll = true) => {
+        const btns = [...listEl.querySelectorAll('button')];
+        btns.forEach((b, i) => {
+          const isSel = b.dataset.val === sel.value;
+          const isAct = i === activeIdx;
+          b.className = 'w-full text-left px-3 py-2 text-xs transition ' + (
+            isAct
+              ? 'bg-brand-soft text-brand font-semibold'
+              : (isSel ? 'bg-slate-200/80 text-slate-900 font-semibold' : 'text-slate-700 hover:bg-slate-50')
+          );
+        });
+        if (shouldScroll && activeIdx >= 0 && btns[activeIdx]) {
+          btns[activeIdx].scrollIntoView({ block: 'nearest' });
+        }
+      };
+      const selectBtn = (b) => {
+        if (!b) return;
+        sel.value = b.dataset.val;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        panel.classList.add('hidden');
+        sync();
+      };
+      const render = (txt = '', scrollToSelected = false) => {
         const q = txt.trim().toLowerCase();
         const opts = [...sel.options].filter(o => !q || o.textContent.toLowerCase().includes(q));
         listEl.innerHTML = opts.length
-          ? opts.map(o => `<button type="button" data-val="${o.value.replace(/"/g, '&quot;')}" class="w-full text-left px-3 py-2 text-xs transition ${o.value === sel.value ? 'bg-brand-soft text-brand font-semibold' : 'text-slate-700 hover:bg-slate-50'}">${o.textContent}</button>`).join('')
+          ? opts.map(o => `<button type="button" data-val="${o.value.replace(/"/g, '&quot;')}" class="w-full text-left px-3 py-2 text-xs transition">${o.textContent}</button>`).join('')
           : '<div class="px-3 py-3 text-xs text-slate-400 text-center">Không tìm thấy</div>';
-        listEl.querySelectorAll('button').forEach(b => {
-          b.onclick = () => {
-            sel.value = b.dataset.val;
-            sel.dispatchEvent(new Event('change', { bubbles: true }));
-            panel.classList.add('hidden');
-            sync();
-          };
+        const btns = [...listEl.querySelectorAll('button')];
+        if (!btns.length) {
+          activeIdx = -1;
+          return;
+        }
+        const selIdx = btns.findIndex(b => b.dataset.val === sel.value);
+        activeIdx = q ? 0 : (selIdx >= 0 ? selIdx : 0);
+        btns.forEach((b, i) => {
+          b.onclick = () => selectBtn(b);
+          b.onmouseenter = () => { activeIdx = i; updateActive(false); };
         });
+        updateActive(scrollToSelected);
       };
 
       trigger.onclick = (e) => {
@@ -534,9 +561,30 @@
         panel.classList.add('js-combo-panel');
         const open = panel.classList.contains('hidden');
         panel.classList.toggle('hidden');
-        if (open) { qEl.value = ''; render(''); setTimeout(() => qEl.focus(), 10); }
+        if (open) { qEl.value = ''; render('', true); setTimeout(() => qEl.focus(), 10); }
       };
-      qEl.oninput = () => render(qEl.value);
+      qEl.oninput = () => render(qEl.value, true);
+      qEl.onkeydown = (e) => {
+        const btns = [...listEl.querySelectorAll('button')];
+        if (e.key === 'Escape') {
+          panel.classList.add('hidden');
+          trigger.focus();
+          return;
+        }
+        if (!btns.length) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeIdx = (activeIdx + 1) % btns.length;
+          updateActive(true);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeIdx = (activeIdx - 1 + btns.length) % btns.length;
+          updateActive(true);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          selectBtn(btns[activeIdx >= 0 ? activeIdx : 0]);
+        }
+      };
       qEl.onclick = e => e.stopPropagation();
       document.addEventListener('click', () => panel.classList.add('hidden'));
       new MutationObserver(() => { sync(); if (!panel.classList.contains('hidden')) render(qEl.value); }).observe(sel, { childList: true });
