@@ -32,8 +32,9 @@
     .tab-pane.active { display: block; }
     .bi-table th, .bi-table td { border: 1px solid #e2eaee; padding: 6px 8px; white-space: nowrap; }
     .bi-table thead th { background: #eef7fa; color: #0e3d4c; font-weight: 600; }
+
   
-    /* === NGUYEN BAN CSS TRANSERCO #tbView === */
+    /* === NGUYEN BAN CSS TRANSERCO #tbView (DUY NHAT 1 KHOI) === */
     .v2-hchart-wrap {
       width: 100%;
       overflow-x: auto;
@@ -56,6 +57,9 @@
       padding: 4px 5px;
       border: 1px solid #ddd;
       vertical-align: middle;
+    }
+    .v2-hchart-table tbody tr:hover td {
+      background-color: #f5f5f5;
     }
     .v2-hchart-table .v2-not-cell {
       text-align: center;
@@ -80,16 +84,6 @@
       width: 50px;
       margin: 0 auto;
     }
-    .v2-hchart-table .v2-thayca-cell {
-      text-align: center;
-      width: 50px;
-      background-color: #ffff99 !important;
-      font-weight: bold;
-    }
-    .v2-hchart-table .v2-luot-cell {
-      text-align: center;
-      width: 70px;
-    }
     .v2-hchart-table .v2-c1a {
       display: block;
       color: #0f86db;
@@ -99,7 +93,7 @@
     .v2-hchart-table .v2-c1b,
     .v2-hchart-table .v2-c2a {
       display: block;
-      color: inherit;
+      color: #12283d;
       font-weight: normal;
       text-decoration: underline;
     }
@@ -108,6 +102,17 @@
       color: #ff0000;
       font-weight: bold;
       text-decoration: none;
+    }
+    .v2-hchart-table .v2-thayca-cell {
+      text-align: center;
+      width: 50px;
+      background-color: #ffff99 !important;
+      color: #12283d;
+      font-weight: bold;
+    }
+    .v2-hchart-table .v2-luot-cell {
+      text-align: center;
+      width: 70px;
     }
 
   </style>
@@ -124,76 +129,6 @@
       font-size: 12px;
       font-weight: 700;
       line-height: 1.5;
-    }
-    .v2-hchart-wrap {
-      overflow-x: auto;
-      border: 1px solid #d5e3e8;
-      border-radius: 12px;
-      background: #fff;
-    }
-    .v2-hchart-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      white-space: nowrap;
-    }
-    .v2-hchart-table th {
-      background: #f1f7f9;
-      color: #0f3b4a;
-      font-weight: 700;
-      padding: 8px 10px;
-      border: 1px solid #d8e5ea;
-      text-align: center;
-    }
-    .v2-hchart-table td {
-      padding: 5px 8px;
-      border: 1px solid #e4edf1;
-      text-align: center;
-      vertical-align: middle;
-    }
-    .v2-hchart-table tbody tr:hover td {
-      background: #f7fbfc;
-    }
-    .v2-not-cell {
-      font-weight: 700;
-      color: #0f172a;
-      min-width: 46px;
-    }
-    .v2-ab-cell {
-      text-align: left !important;
-      padding: 6px 10px !important;
-      min-width: 150px;
-      line-height: 1.35;
-    }
-    .v2-ab-a { font-weight: 600; color: #1e293b; font-size: 11.5px; }
-    .v2-ab-b { color: #64748b; font-style: italic; font-size: 11px; }
-    .v2-time-pair {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      line-height: 1.2;
-      font-variant-numeric: tabular-nums;
-    }
-    .v2-c1a { color: #006885; font-weight: 700; }
-    .v2-c1b { color: #006885; font-weight: 500; opacity: 0.9; }
-    .v2-c2a { color: #b91c1c; font-weight: 500; opacity: 0.9; }
-    .v2-c2b { color: #b91c1c; font-weight: 700; }
-    .v2-dd-cell {
-      color: #334155;
-      font-weight: 600;
-      background: #f8fafc;
-    }
-    .v2-thayca-cell {
-      background: #fef9c3 !important;
-      color: #854d0e;
-      font-weight: 700;
-      font-size: 11px;
-      padding: 4px 8px !important;
-    }
-    .v2-luot-cell {
-      font-weight: 700;
-      color: #0f172a;
-      background: #f8fbfc;
     }
     .v2-vchart-grid {
       display: grid;
@@ -366,17 +301,6 @@
     }
   </style>
     <style id="v2HChartExactCss">
-    .v2-hchart-table td { vertical-align: middle; }
-    .v2-hchart-table .v2-c1a { color: #0055cc !important; font-weight: 700 !important; display: block; }
-    .v2-hchart-table .v2-c1b { color: #0055cc !important; text-decoration: underline !important; text-underline-offset: 2px; display: block; }
-    .v2-hchart-table .v2-c2a { color: #cc0000 !important; text-decoration: underline !important; text-underline-offset: 2px; display: block; }
-    .v2-hchart-table .v2-c2b { color: #cc0000 !important; font-weight: 700 !important; display: block; }
-    .v2-hchart-table .v2-thayca-cell {
-      background: #fff59d !important;
-      color: #111827 !important;
-      font-weight: 700 !important;
-      text-align: center !important;
-    }
     .v2-hchart-table .v2-dd-cell {
       background: #e0f2fe !important;
       color: #0369a1 !important;
@@ -1076,7 +1000,7 @@
       if (bannerLines.length) {
         html += `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>`;
       }
-      html += `<div class="v2-hchart-wrap"><table class="v2-hchart-table"><thead><tr><th scope="col" style="width:30px;">NỐT</th><th scope="col" style="width:150px;">ĐẦU A – B</th><th colspan="${maxCols}">GIỜ XE XUẤT BẾN / VỀ BẾN</th><th style="width:48px;">LƯỢT</th></tr></thead><tbody>`;
+      html += `<div class="v2-hchart-wrap"><table class="v2-hchart-table"><thead><tr><th scope="col" style="width:30px;">NỐT</th><th scope="col" style="width:150px;">ĐẦU A – B</th><th colspan="${maxCols}">GIỜ XE XUẤT BẾN / VỀ BẾN</th><th scope="col" style="width:70px;">LƯỢT</th></tr></thead><tbody>`;
       notList.forEach(item => {
         html += `<tr><td class="v2-not-cell">${item.not}</td><td class="v2-ab-cell"><div class="v2-ab-a">${item.dauA}</div><div class="v2-ab-b">${item.dauB}</div></td>`;
         for (let i = 0; i < maxCols; i++) {
