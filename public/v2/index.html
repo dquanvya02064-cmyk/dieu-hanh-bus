@@ -956,14 +956,25 @@
         const mode = btn.dataset.mode;
         const tuyen = document.getElementById('selTuyen').value;
         const _selNgayEl = document.getElementById('selNgay');
-      const _selNgayOpt = _selNgayEl && _selNgayEl.selectedOptions ? _selNgayEl.selectedOptions[0] : null;
-      let tab = (_selNgayOpt && _selNgayOpt.dataset && _selNgayOpt.dataset.raw) ? _selNgayOpt.dataset.raw : _selNgayEl.value;
-      if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(tab || '').trim()) && window.BusCore && window.BusCore.timKetQuaTabPhuHop && typeof state !== 'undefined') {
-        const _xnVal = (document.getElementById('selXn') || {}).value || '';
-        const _tuyenVal = (document.getElementById('selTuyen') || {}).value || '';
-        const _dayVal = state.selectedDay || 'T2';
-        const _found = window.BusCore.timKetQuaTabPhuHop(state.charts || [], _xnVal, _tuyenVal, tab, _dayVal);
-        if (_found && _found.tabName) tab = _found.tabName;
+      const _ngayVal = _selNgayEl ? _selNgayEl.value : '';
+      const _xnVal = (document.getElementById('selXn') || {}).value || '';
+      const _tuyenVal = (document.getElementById('selTuyen') || {}).value || '';
+      const _dayVal = (typeof state !== 'undefined' && state.selectedDay) ? state.selectedDay : 'T2';
+      let tab = '';
+      if (window.BusCore && window.BusCore.timKetQuaTabPhuHop && typeof state !== 'undefined') {
+        const _lookup = window.BusCore.timKetQuaTabPhuHop(state.charts || [], _xnVal, _tuyenVal, _ngayVal, _dayVal);
+        if (_ngayVal && _lookup.isMissingDay) {
+          if (window.v2ShowNotice) window.v2ShowNotice(_lookup.notice, 'warn');
+          const vw = document.getElementById('viewerWrapper');
+          if (vw) vw.style.display = 'none';
+          return;
+        }
+        if (window.v2ShowNotice) window.v2ShowNotice(_lookup.notice || '', _lookup.notice ? 'info' : 'info');
+        tab = _lookup.tabName || '';
+      }
+      if (!tab) {
+        const _opt = _selNgayEl && _selNgayEl.selectedOptions ? _selNgayEl.selectedOptions[0] : null;
+        tab = (_opt && _opt.dataset && _opt.dataset.raw) ? _opt.dataset.raw : _ngayVal;
       }
         const card = document.getElementById('chartResultCard');
         const wrap = document.getElementById('chartTableWrap');
@@ -1380,5 +1391,35 @@
       m.addEventListener('mouseleave', () => m.start && m.start());
     });
   </script>
+
+  <script id="v2V1ParityLogic">
+    window.v2ShowNotice = function (msg, type) {
+      const el = document.getElementById('v2ChartNotice');
+      if (!el) return;
+      if (!msg) { el.style.display = 'none'; el.innerHTML = ''; return; }
+      const styles = {
+        info:  'background:#e0f2fe; border:1px solid #7dd3fc; color:#0c4a6e;',
+        warn:  'background:#fef3c7; border:1px solid #fcd34d; color:#78350f;',
+        error: 'background:#fee2e2; border:1px solid #fca5a5; color:#7f1d1d;'
+      };
+      el.style.cssText = 'display:block; margin-bottom:12px; padding:10px 14px; border-radius:10px; font-size:13px; line-height:1.45; ' + (styles[type] || styles.info);
+      el.innerHTML = msg;
+    };
+
+    // Tự động reload biểu đồ khi bấm pill ngày (giống onDayChange của v1)
+    document.addEventListener('click', function (e) {
+      const pill = e.target.closest('.day-pill, [data-day]');
+      if (!pill) return;
+      setTimeout(() => {
+        const tuyen = (document.getElementById('selTuyen') || {}).value || '';
+        const ngay = (document.getElementById('selNgay') || {}).value || '';
+        if (!tuyen || !ngay) return;
+        const btnH = Array.from(document.querySelectorAll('button'))
+          .find(b => b.textContent.trim().includes('Xem biểu đồ ngang'));
+        if (btnH) btnH.click();
+      }, 60);
+    });
+  </script>
+
 </body>
 </html>
