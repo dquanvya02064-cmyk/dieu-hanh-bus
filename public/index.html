@@ -53,9 +53,9 @@
       padding: 4px 5px;
       font-size: 12px;
       font-weight: 700;
-      color: #00427a;
-      background-color: #e9f3fc;
-      border: 1px solid #bcd6ec;
+      color: #006885;
+      background-color: #eef7fa;
+      border: 1px solid #cce3ea;
       text-align: center;
     }
     .ui-hchart-table td {
@@ -121,6 +121,11 @@
     .ui-hchart-table .ui-luot-cell {
       text-align: center;
       width: 70px;
+      font-weight: 700;
+    }
+    .ui-hchart-table .ui-grand-total {
+      background-color: #eef7fa;
+      color: #006885;
       font-weight: 700;
     }
 
@@ -1072,7 +1077,7 @@
         }
         html += `<td class="ui-luot-cell">${item.totalTrips}</td></tr>`;
       });
-      html += `<tr><td colspan="${maxCols + 2}" style="text-align:left; font-weight:700; padding-left:12px; background:#f8fbfc;">Tổng lượt</td><td class="ui-luot-cell">${grandTotal}</td></tr></tbody></table></div>`;
+      html += `<tr><td colspan="${maxCols + 2}" style="text-align:left; font-weight:700; padding-left:12px; background:#f8fbfc;">Tổng lượt</td><td class="ui-luot-cell ui-grand-total">${grandTotal}</td></tr></tbody></table></div>`;
       wrap.innerHTML = html;
     }
 
