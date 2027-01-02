@@ -306,33 +306,6 @@
       text-align: center !important;
     }
   </style>
-  <style id="v2MarqueeCss">
-    .marquee-container {
-      display: none;
-      align-items: center;
-      gap: 8px;
-      background: #fff8e1;
-      border: 1px solid #fde68a;
-      color: #92400e;
-      border-radius: 10px;
-      padding: 6px 12px;
-      margin: 0 auto 12px auto;
-      font-size: 12.5px;
-      font-weight: 600;
-      overflow: hidden;
-    }
-    .marquee-text-wrap { overflow: hidden; width: 100%; white-space: nowrap; }
-    .marquee-content {
-      display: inline-block;
-      padding-left: 100%;
-      animation: v2-marquee 22s linear infinite;
-    }
-    .marquee-container:hover .marquee-content { animation-play-state: paused; }
-    @keyframes v2-marquee {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-100%); }
-    }
-  </style>
 </head>
 <body class="min-h-screen flex flex-col pb-16 md:pb-6">
 
@@ -366,12 +339,6 @@
 
   <!-- MAIN -->
   <main class="max-w-[1480px] w-full w-full mx-auto px-4 py-5 flex-1 space-y-4">
-    <div class="marquee-container" id="marqueeWrapper">
-      <span aria-hidden="true">📢</span>
-      <div class="marquee-text-wrap">
-        <div class="marquee-content" id="marqueeText"></div>
-      </div>
-    </div>
 
     <!-- TAB 1: BIỂU ĐỒ -->
     <section id="tab-bieudo" class="tab-pane active space-y-4">
@@ -1525,39 +1492,6 @@
         if (btnH) btnH.click();
       }, 60);
     });
-  </script>
-
-  <script id="v2MarqueeJs">
-    (function() {
-      let _lastMarquee = null;
-      const wrap = document.getElementById('marqueeWrapper');
-      const textEl = document.getElementById('marqueeText');
-      if (!wrap || !textEl) return;
-      const apiBase = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
-
-      function capNhatMarqueeRealtime() {
-        fetch(apiBase + '/api/thong-bao-chi-tiet')
-          .then(r => r.json())
-          .then(res => {
-            const txt = (res && res.success ? (res.currentActiveText || res.defaultText || '') : '').trim();
-            if (txt === _lastMarquee) return;
-            _lastMarquee = txt;
-            if (txt !== '') {
-              textEl.innerHTML = '<span>' + txt + '</span>';
-              wrap.style.display = 'flex';
-            } else {
-              wrap.style.display = 'none';
-            }
-          })
-          .catch(() => {
-            if (_lastMarquee === null) wrap.style.display = 'none';
-          });
-      }
-
-      capNhatMarqueeRealtime();
-      setInterval(() => { if (!document.hidden) capNhatMarqueeRealtime(); }, 30000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) capNhatMarqueeRealtime(); });
-    })();
   </script>
 </body>
 </html>
