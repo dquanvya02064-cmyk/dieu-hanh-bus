@@ -1388,30 +1388,39 @@
           </div>`;
         }).join('') + '</div>';
       } else {
-        box.innerHTML = `<div class="overflow-x-auto bg-white border border-slate-200 rounded-xl">
-          <table class="w-full text-xs border-collapse">
-            <thead>
-              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+        box.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-sm">
+          <table class="w-full text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
                 <th class="px-3 py-2.5 text-center">STT</th>
                 <th class="px-3 py-2.5 text-left">Biển kiểm soát</th>
                 <th class="px-3 py-2.5 text-center">Tuyến</th>
+                <th class="px-3 py-2.5 text-center">Trạng thái</th>
                 <th class="px-3 py-2.5 text-center">Nốt</th>
                 <th class="px-3 py-2.5 text-left">Chủng loại xe</th>
-                <th class="px-3 py-2.5 text-center">Sức chứa</th>
+                <th class="px-3 py-2.5 text-center">Sức chứa / SX</th>
                 <th class="px-3 py-2.5 text-left">Đơn vị chủ quản</th>
+                <th class="px-3 py-2.5 text-center">Cập nhật</th>
               </tr>
             </thead>
-            <tbody>${rows.map((x, i) => `
+            <tbody>${rows.map((x, i) => {
+              const isDp = Boolean(x.isDp) || String(x.maTuyen || x.tuyen || '').toUpperCase() === 'DP';
+              const updatedStr = x.updatedAt ? new Date(x.updatedAt).toLocaleDateString('vi-VN') : '—';
+              const capYear = [x.sucChua, x.namSx ? 'SX ' + x.namSx : ''].filter(Boolean).join(' · ') || '—';
+              const modelTxt = [x.chungLoai || x.macXe, x.nhanHieu].filter(Boolean).join(' · ') || '—';
+              return `
               <tr class="border-b border-slate-100 hover:bg-brand-soft/40">
                 <td class="px-3 py-2 text-center text-slate-500">${i + 1}</td>
-                <td class="px-3 py-2 font-bold text-slate-800">${uiEscapeHtml(x.bienSo || x.bks || 'N/A')}</td>
-                <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded bg-brand-soft text-brand font-semibold">${uiEscapeHtml(x.maTuyen || x.tuyen || '-')}</span></td>
-                <td class="px-3 py-2 text-center text-slate-500">${uiEscapeHtml(x.not || x.slot || '—')}</td>
-                <td class="px-3 py-2 text-slate-700">${uiEscapeHtml(x.chungLoai || x.macXe || '')}</td>
-                <td class="px-3 py-2 text-center text-slate-600">${uiEscapeHtml(x.sucChua || '-')}</td>
-                <td class="px-3 py-2 text-slate-600">${uiEscapeHtml(x.xn || '')}</td>
-              </tr>
-            `).join('')}</tbody>
+                <td class="px-3 py-2 font-bold text-slate-800 whitespace-nowrap">${uiEscapeHtml(x.bienSo || x.bks || 'N/A')}</td>
+                <td class="px-3 py-2 text-center" title="${uiEscapeHtml(x.tenTuyen || '')}"><span class="px-2 py-0.5 rounded bg-brand-soft text-brand font-semibold">${uiEscapeHtml(x.maTuyen || x.tuyen || '-')}</span></td>
+                <td class="px-3 py-2 text-center whitespace-nowrap"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isDp ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${isDp ? 'Dự phòng' : 'Hoạt động'}</span></td>
+                <td class="px-3 py-2 text-center font-semibold text-brand whitespace-nowrap">${uiEscapeHtml(x.not || x.slot || '—')}</td>
+                <td class="px-3 py-2 text-slate-700">${uiEscapeHtml(modelTxt)}</td>
+                <td class="px-3 py-2 text-center text-slate-600 whitespace-nowrap">${uiEscapeHtml(capYear)}</td>
+                <td class="px-3 py-2 text-slate-600">${uiEscapeHtml(x.donVi || x.xn || '—')}</td>
+                <td class="px-3 py-2 text-center text-slate-400 whitespace-nowrap">${updatedStr}</td>
+              </tr>`;
+            }).join('')}</tbody>
           </table>
         </div>`;
       }
