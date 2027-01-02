@@ -32,6 +32,84 @@
     .tab-pane.active { display: block; }
     .bi-table th, .bi-table td { border: 1px solid #e2eaee; padding: 6px 8px; white-space: nowrap; }
     .bi-table thead th { background: #eef7fa; color: #0e3d4c; font-weight: 600; }
+  
+    /* === NGUYEN BAN CSS TRANSERCO #tbView === */
+    .v2-hchart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .v2-hchart-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .v2-hchart-table th {
+      padding: 4px 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #00427a;
+      background-color: #e9f3fc;
+      border: 1px solid #bcd6ec;
+      text-align: center;
+    }
+    .v2-hchart-table td {
+      font-size: 11px;
+      padding: 4px 5px;
+      border: 1px solid #ddd;
+      vertical-align: middle;
+    }
+    .v2-hchart-table .v2-not-cell {
+      text-align: center;
+      width: 30px;
+    }
+    .v2-hchart-table .v2-ab-cell {
+      text-align: left;
+      width: 150px;
+    }
+    .v2-hchart-table .v2-ab-a {
+      display: block;
+      color: #999999;
+      font-weight: bold;
+    }
+    .v2-hchart-table .v2-ab-b {
+      display: block;
+      color: #999999;
+      font-style: italic;
+    }
+    .v2-hchart-table .v2-time-pair {
+      text-align: center;
+      width: 50px;
+      margin: 0 auto;
+    }
+    .v2-hchart-table .v2-thayca-cell {
+      text-align: center;
+      width: 50px;
+      background-color: #ffff99 !important;
+      font-weight: bold;
+    }
+    .v2-hchart-table .v2-luot-cell {
+      text-align: center;
+      width: 70px;
+    }
+    .v2-hchart-table .v2-c1a {
+      display: block;
+      color: #0f86db;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    .v2-hchart-table .v2-c1b,
+    .v2-hchart-table .v2-c2a {
+      display: block;
+      color: inherit;
+      font-weight: normal;
+      text-decoration: underline;
+    }
+    .v2-hchart-table .v2-c2b {
+      display: block;
+      color: #ff0000;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
   </style>
 
   <style id="v2ChartExactStyles">
@@ -305,130 +383,6 @@
       font-weight: 700 !important;
       text-align: center !important;
     }
-
-    /* Exact Transerco #tbView colors, underlines & auto-scaling */
-    .v2-hchart-table {
-      width: 100%;
-      max-width: 100%;
-      table-layout: auto;
-      border-collapse: collapse;
-      font-size: 11px;
-      line-height: 18px;
-      color: #12283d;
-    }
-    .v2-hchart-table th {
-      padding: 4px 5px !important;
-      font-size: 12px !important;
-      font-weight: 700 !important;
-      color: #00427a !important;
-      background-color: #e9f3fc !important;
-      border: 1px solid #bcd6ec !important;
-      text-align: center !important;
-      white-space: normal;
-    }
-    .v2-hchart-table td {
-      padding: 4px 5px !important;
-      font-size: 11px !important;
-      line-height: 18px !important;
-      color: #12283d !important;
-      border: 1px solid #dddddd !important;
-      text-align: center !important;
-      vertical-align: middle;
-      white-space: normal !important;
-    }
-    
-
-    
-    .v2-hchart-table .v2-ab-cell {
-      text-align: left !important;
-      white-space: nowrap !important;
-      width: auto !important;
-      padding: 4px 10px !important;
-    }
-    @media (max-width: 900px) {
-      .v2-hchart-table .v2-ab-cell {
-        white-space: normal !important;
-        min-width: 120px;
-      }
-    }
-
-    .v2-hchart-table .v2-ab-a {
-      color: #999999 !important;
-      font-weight: 700 !important;
-      font-style: normal !important;
-    }
-    .v2-hchart-table .v2-ab-b {
-      color: #999999 !important;
-      font-weight: 400 !important;
-      font-style: italic !important;
-    }
-    .v2-hchart-table .v2-time-pair {
-      display: block;
-      text-align: center;
-      line-height: 18px;
-    }
-    /* Chiều đi: xuất bến A (xanh đậm, không gạch) -> về bến B (tối thường, gạch chân) */
-    .v2-hchart-table .v2-c1a {
-      color: #0f86db !important;
-      font-weight: 700 !important;
-      text-decoration: none !important;
-      display: block;
-    }
-    .v2-hchart-table .v2-c1b {
-      color: #12283d !important;
-      font-weight: 400 !important;
-      text-decoration: underline !important;
-      display: block;
-    }
-    /* Chiều về: về bến A (tối thường, gạch chân) -> xuất bến B (đỏ đậm, không gạch) */
-    .v2-hchart-table .v2-c2a {
-      color: #12283d !important;
-      font-weight: 400 !important;
-      text-decoration: underline !important;
-      display: block;
-    }
-    .v2-hchart-table .v2-c2b {
-      color: #ff0000 !important;
-      font-weight: 700 !important;
-      text-decoration: none !important;
-      display: block;
-    }
-    .v2-hchart-table .v2-thayca-cell {
-      background-color: #ffff99 !important;
-      color: #12283d !important;
-      font-weight: 700 !important;
-      white-space: normal !important;
-      padding: 4px 5px !important;
-      text-align: center !important;
-    }
-
-
-    /* Tight Transerco-style spacing for horizontal chart */
-    .v2-hchart-table { width: 100%; border-collapse: collapse; }
-    .v2-hchart-table th, .v2-hchart-table td { padding: 4px 3px !important; }
-    .v2-not-cell { width: 44px !important; text-align: center !important; }
-    .v2-ab-cell {
-      width: 118px !important;
-      max-width: 128px !important;
-      min-width: 105px !important;
-      white-space: normal !important;
-      word-break: break-word;
-      line-height: 1.25;
-      padding: 4px 6px !important;
-    }
-    .v2-time-pair {
-      min-width: 42px;
-      line-height: 1.25;
-      white-space: nowrap;
-      text-align: center;
-    }
-    .v2-hchart-table .v2-thayca-cell {
-      min-width: 46px;
-      white-space: nowrap;
-      text-align: center !important;
-      padding: 4px 4px !important;
-    }
-    .v2-luot-cell { width: 48px !important; text-align: center !important; }
 
   </style>
 </head>
@@ -1122,7 +1076,7 @@
       if (bannerLines.length) {
         html += `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>`;
       }
-      html += `<div class="v2-hchart-wrap"><table class="v2-hchart-table"><thead><tr><th style="width:44px;">NỐT</th><th>ĐẦU A – B</th><th colspan="${maxCols}">GIỜ XE XUẤT BẾN / VỀ BẾN</th><th style="width:48px;">LƯỢT</th></tr></thead><tbody>`;
+      html += `<div class="v2-hchart-wrap"><table class="v2-hchart-table"><thead><tr><th scope="col" style="width:30px;">NỐT</th><th scope="col" style="width:150px;">ĐẦU A – B</th><th colspan="${maxCols}">GIỜ XE XUẤT BẾN / VỀ BẾN</th><th style="width:48px;">LƯỢT</th></tr></thead><tbody>`;
       notList.forEach(item => {
         html += `<tr><td class="v2-not-cell">${item.not}</td><td class="v2-ab-cell"><div class="v2-ab-a">${item.dauA}</div><div class="v2-ab-b">${item.dauB}</div></td>`;
         for (let i = 0; i < maxCols; i++) {
