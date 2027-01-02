@@ -955,7 +955,16 @@
       btn.onclick = async () => {
         const mode = btn.dataset.mode;
         const tuyen = document.getElementById('selTuyen').value;
-        const tab = document.getElementById('selNgay').value;
+        const _selNgayEl = document.getElementById('selNgay');
+      const _selNgayOpt = _selNgayEl && _selNgayEl.selectedOptions ? _selNgayEl.selectedOptions[0] : null;
+      let tab = (_selNgayOpt && _selNgayOpt.dataset && _selNgayOpt.dataset.raw) ? _selNgayOpt.dataset.raw : _selNgayEl.value;
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(tab || '').trim()) && window.BusCore && window.BusCore.timKetQuaTabPhuHop && typeof state !== 'undefined') {
+        const _xnVal = (document.getElementById('selXn') || {}).value || '';
+        const _tuyenVal = (document.getElementById('selTuyen') || {}).value || '';
+        const _dayVal = state.selectedDay || 'T2';
+        const _found = window.BusCore.timKetQuaTabPhuHop(state.charts || [], _xnVal, _tuyenVal, tab, _dayVal);
+        if (_found && _found.tabName) tab = _found.tabName;
+      }
         const card = document.getElementById('chartResultCard');
         const wrap = document.getElementById('chartTableWrap');
         card.classList.remove('hidden');
