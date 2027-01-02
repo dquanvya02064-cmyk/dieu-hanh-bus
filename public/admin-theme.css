@@ -1,4 +1,4 @@
-/* === BUSINFO ADMIN v2 — LIGHT MODERN THEME (Đồng bộ 100% với /v2/index.html) === */
+/* === BUSINFO ADMIN — LIGHT MODERN THEME === */
 :root {
   --bi-brand: #006885;
   --bi-brand-hover: #00526a;
@@ -79,7 +79,7 @@ aside a.active,
   font-weight: 700 !important;
 }
 
-/* 2. TOPBAR / HEADER -> Nền TRẮNG đồng bộ BusInfo v2 */
+/* 2. TOPBAR / HEADER -> Nền TRẮNG đồng bộ BusInfo */
 .top-navbar,
 .navbar,
 header,
@@ -220,7 +220,7 @@ button[style*="c89b3c"] {
   box-shadow: 0 10px 26px rgba(0, 62, 82, 0.12) !important;
 }
 
-/* === GSEL + SELECT2 ĐỒNG BỘ 100% TRÊN /v2/admin.html === */
+/* === GSEL + SELECT2 ĐỒNG BỘ TRÊN ADMIN === */
 .gsel-popover {
   background: #ffffff !important;
   border: 1px solid #cbd8de !important;
@@ -255,7 +255,7 @@ button[style*="c89b3c"] {
   font-weight: 600 !important;
 }
 
-/* Đồng bộ trang đăng nhập /v2/admin.html sang màu BusInfo #006885 */
+/* Đồng bộ trang đăng nhập sang màu BusInfo #006885 */
 #loginSection button,
 button[onclick*="login"],
 form button[type="submit"],

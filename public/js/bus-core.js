@@ -600,7 +600,7 @@
     return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
-  // Tạo chuỗi SVG sơ đồ tuyến đúng thuật toán gốc, phối màu BusInfo v2
+  // Tạo chuỗi SVG sơ đồ tuyến đúng thuật toán gốc, phối màu BusInfo
   function taoSoDoTuyenSVG(dauA, dauB, tramDiStr, tramVeStr) {
     const listDi = tramDiStr ? tramDiStr.split(",").map(s => s.trim()).filter(Boolean) : [];
     const listVe = tramVeStr ? tramVeStr.split(",").map(s => s.trim()).filter(Boolean) : [];

@@ -32,18 +32,8 @@ app.use(cors({
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-app.get(['/', '/index.html'], (req, res) => {
-  res.sendFile(path.join(publicDir, 'v2', 'index.html'));
-});
-app.get('/admin.html', (req, res) => {
-  res.sendFile(path.join(publicDir, 'v2', 'admin.html'));
-});
-app.get('/index-legacy.html', (req, res) => {
-  res.sendFile(path.join(publicDir, 'index.html'));
-});
-app.get('/admin-legacy.html', (req, res) => {
-  res.sendFile(path.join(publicDir, 'admin.html'));
-});
+app.get('/index-legacy.html', (req, res) => res.redirect(301, '/'));
+app.get('/admin-legacy.html', (req, res) => res.redirect(301, '/admin.html'));
 app.use(express.static(publicDir));
 
 // --- BỘ NHỚ TẠM TRONG RAM & KHÓA CHỐNG XUNG ĐỘT HÀNG CỜ (SINGLE-FLIGHT PROMISE) ---
