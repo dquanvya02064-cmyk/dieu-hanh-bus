@@ -325,8 +325,6 @@
   }
 </style>
 <style id="xn-perm-style">#xnAdmPreviewBox.xn-no-swap table th:nth-child(5),#xnAdmPreviewBox.xn-no-swap table td:nth-child(5){display:none !important;}</style>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="stylesheet" href="common.css?v=20270112">
   <script src="common.js?v=20270112"></script>
 </head>
@@ -464,7 +462,6 @@
         <li id="menuXeMau"><a data-section="sec-xemau" onclick="chuyenTabAdmin('sec-xemau', this)"><i class="fa fa-car"></i> Quản trị Danh mục Xe mẫu</a></li>
         <li id="menuBieudo"><a data-section="sec-bieudo" onclick="chuyenTabAdmin('sec-bieudo', this)"><i class="fa fa-calendar-plus-o"></i> Quản trị Biểu đồ chạy xe</a></li>
         <li id="menuXepNot"><a data-section="sec-xepnot" onclick="chuyenTabAdmin('sec-xepnot', this); if (window.xnOnOpenAdminTab) window.xnOnOpenAdminTab();"><i class="fa fa-random"></i> Xếp nốt chạy xe</a></li>
-        <li id="menuBanDo"><a data-section="sec-bando" onclick="chuyenTabAdmin('sec-bando', this); if (window.rmOnOpenTab) window.rmOnOpenTab();"><i class="fa fa-map-o"></i> Bản đồ / Lộ trình</a></li>
         <li id="menuThongBao"><a data-section="sec-thongbao" onclick="chuyenTabAdmin('sec-thongbao', this)"><i class="fa fa-bullhorn"></i> Quản lý Thông báo chạy</a></li>
         <li id="menuLichHen"><a data-section="sec-lichhen" onclick="chuyenTabAdmin('sec-lichhen', this)"><i class="fa fa-clock-o"></i> Quản lý Lịch hẹn</a></li>
         <li id="menuQuanTriUser" style="display:none;"><a data-section="sec-users" onclick="chuyenTabAdmin('sec-users', this)"><i class="fa fa-users"></i> Quản trị người dùng</a></li>
@@ -540,34 +537,7 @@
         </div>
 
         <!-- SECTION 2: QUẢN LÝ TUYẾN -->
-        
-        <div id="sec-bando" class="content-section">
-          <div style="background:#fff;border:1px solid #d0d7de;border-radius:8px;padding:16px;margin-bottom:16px;">
-            <h3 style="margin:0 0 12px 0;">Bản đồ &amp; Lộ trình tuyến (Leaflet + OSRM)</h3>
-            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;">
-              <input id="rmTuyen" type="text" placeholder="Mã tuyến (vd: 43, 16)" style="padding:7px 10px;border:1px solid #ccc;border-radius:6px;width:160px;">
-              <select id="rmDir" style="padding:7px 10px;border:1px solid #ccc;border-radius:6px;">
-                <option value="di">Chiều đi</option>
-                <option value="ve">Chiều về</option>
-              </select>
-              <button type="button" class="btn" onclick="rmLoad()" style="padding:7px 12px;border-radius:6px;cursor:pointer;">Tải lộ trình</button>
-              <button type="button" class="btn" onclick="rmUndo()" style="padding:7px 12px;border-radius:6px;cursor:pointer;">Hoàn tác điểm</button>
-              <button type="button" class="btn" onclick="rmClear()" style="padding:7px 12px;border-radius:6px;cursor:pointer;color:#c0392b;">Xóa hết</button>
-              <button type="button" class="btn" onclick="rmSave()" style="padding:7px 14px;border-radius:6px;cursor:pointer;background:#27ae60;color:#fff;border:none;font-weight:bold;">Lưu lộ trình</button>
-              <span id="rmStatus" style="font-size:13px;color:#555;"></span>
-            </div>
-            <div style="margin-bottom:10px;">
-              <label style="font-weight:bold;display:block;margin-bottom:4px;">Lộ trình dạng chữ (tự sinh từ OSRM, có thể sửa tay):</label>
-              <textarea id="rmRouteText" rows="2" placeholder="Kim Mã - Giảng Võ - Hào Nam - Ô Chợ Dừa - ..." style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-family:inherit;"></textarea>
-            </div>
-            <div style="font-size:12px;color:#666;margin-bottom:8px;">
-              Click lên bản đồ để thêm điểm dừng / điểm ép đường. Kéo thả điểm neo để bẻ đường theo đúng phố bạn muốn.
-            </div>
-            <div id="rmMap" style="height:520px;width:100%;border:1px solid #ccc;border-radius:8px;z-index:1;"></div>
-          </div>
-        </div>
-
-        <div id="sec-tuyen" class="content-section">
+<div id="sec-tuyen" class="content-section">
           <div class="panel-custom">
             <div class="panel-heading"><span><i class="fa fa-map-signs"></i> Quản lý Thông tin Tuyến</span></div>
             <div class="panel-body">
