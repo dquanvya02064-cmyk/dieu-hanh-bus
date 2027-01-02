@@ -11,6 +11,7 @@ const mongoose = require('mongoose');
 const QRCode = require('qrcode');
 const { ADMIN_PERMISSIONS, canAccessAdminRequest, canAccessXn, canGrantAdminPermissions, canManageAccountScope, canUpdateAdminPermissions, createAdminToken, expandAdminPermissions, getAllowedXns, hasAdminPermission, hashPassword, normalizeAllowedXns, verifyAdminToken, verifyPassword, verifyRootPin } = require('./security');
 const { deleteRouteData } = require('./route-data');
+const { attachRosterSlotsToVehicles } = require('./fleet-roster');
 const { getScheduleRouteReadiness, validateScheduleRawData } = require('./schedule-validation');
 const { collectActiveNotices, validateNoticeRoute, validateNoticeWindow } = require('./service-alerts');
 
@@ -1861,6 +1862,33 @@ app.post('/api/xoa-bieu-do', verifyAdmin, async (req, res) => {
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
+function getFleetRosterAssignments(raw, vehicles, dateISO) {
+  const rosterList = raw.xepNotList && typeof raw.xepNotList === 'object' ? raw.xepNotList : {};
+  const routes = new Set(vehicles.map(vehicle => String(vehicle.maTuyen || '').trim().toUpperCase()).filter(Boolean));
+  const assignments = [];
+
+  for (const routeCode of routes) {
+    const rosterKey = resolveRosterKey(rosterList, routeCode);
+    const config = rosterKey && rosterList[rosterKey];
+    if (!config) continue;
+
+    const weekdayChart = findChartForRoster(raw.bieuDoList, rosterKey, config.chartTenTab || '');
+    const weekdayParsed = weekdayChart
+      ? parseChartSlotsFromRawData(weekdayChart.rawData)
+      : { slots: [], meta: {} };
+    const sundaySetting = config.sundayChartTenTab == null ? '' : String(config.sundayChartTenTab);
+    const sundayChart = findSundayChartForRoster(raw.bieuDoList, rosterKey, sundaySetting, weekdayChart);
+    const sundayParsed = sundayChart ? parseChartSlotsFromRawData(sundayChart.rawData) : null;
+
+    assignments.push({
+      maTuyen: routeCode,
+      roster: computeXepNotByDate(config, dateISO, weekdayParsed.meta, sundayParsed)
+    });
+  }
+
+  return assignments;
+}
+
 app.get('/api/tim-kiem-xe', (req, res, next) => {
   if (req.query.all === 'true') return verifyAdmin(req, res, next);
   return next();
@@ -1942,6 +1970,11 @@ app.get('/api/tim-kiem-xe', (req, res, next) => {
     } else if (statusQuery === 'dp') {
       ketQua = ketQua.filter(x => x.isDp);
     }
+
+    ketQua = attachRosterSlotsToVehicles(
+      ketQua,
+      getFleetRosterAssignments(raw, ketQua, getVietnamTodayISO())
+    );
 
     res.json({ success: true, data: ketQua });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
