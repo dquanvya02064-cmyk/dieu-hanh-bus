@@ -678,13 +678,18 @@
           if (window._routeVehicleTypeCache[_maXe]) {
             _riTypeEl.textContent = window._routeVehicleTypeCache[_maXe];
           } else {
-            fetch('/api/tim-kiem-xe?tuyen=' + encodeURIComponent(route.tenTuyen))
+            fetch('/api/tim-kiem-xe?tuyen=' + encodeURIComponent(_maXe || route.tenTuyen))
               .then(r => r.json())
               .then(res => {
-                const list = res && res.success && Array.isArray(res.data) ? res.data : [];
+                const list = Array.isArray(res) ? res
+                  : (res && Array.isArray(res.data) ? res.data
+                  : (res && Array.isArray(res.vehicles) ? res.vehicles : []));
                 const uniq = [];
                 list.forEach(xe => {
-                  const ten = window.BusCore && window.BusCore.chuanHoaTenXe ? window.BusCore.chuanHoaTenXe(xe) : '-';
+                  let ten = window.BusCore && window.BusCore.chuanHoaTenXe ? window.BusCore.chuanHoaTenXe(xe) : '';
+                  if (!ten || ten === '-') {
+                    ten = String(xe.chungLoai || xe.macXe || xe.loaiXe || '').trim();
+                  }
                   if (!ten || ten === '-') return;
                   const sc = String(xe.sucChua || '').replace(/chỗ/gi, '').trim();
                   const label = sc ? `${ten} (${sc} chỗ)` : ten;
