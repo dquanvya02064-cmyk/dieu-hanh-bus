@@ -287,27 +287,24 @@
       }
     }
   </style>
-  <style id="v2HChartExactCss">
-    /* Khôi phục màu giờ xanh/đỏ đậm, gạch chân giờ về bến, ô Thay ca vàng đậm đúng 100% bản gốc */
+    <style id="v2HChartExactCss">
     .v2-hchart-table td { vertical-align: middle; }
-    .v2-hchart-table .v2-thayca-cell,
-    .v2-hchart-table .colthayca {
+    .v2-hchart-table .v2-c1a { color: #0055cc !important; font-weight: 700 !important; display: block; }
+    .v2-hchart-table .v2-c1b { color: #0055cc !important; text-decoration: underline !important; text-underline-offset: 2px; display: block; }
+    .v2-hchart-table .v2-c2a { color: #cc0000 !important; text-decoration: underline !important; text-underline-offset: 2px; display: block; }
+    .v2-hchart-table .v2-c2b { color: #cc0000 !important; font-weight: 700 !important; display: block; }
+    .v2-hchart-table .v2-thayca-cell {
       background: #fff59d !important;
       color: #111827 !important;
       font-weight: 700 !important;
       text-align: center !important;
     }
-    .v2-hchart-table .coldiemdanh {
+    .v2-hchart-table .v2-dd-cell {
       background: #e0f2fe !important;
       color: #0369a1 !important;
       font-weight: 700 !important;
       text-align: center !important;
     }
-    .v2-hchart-table .cold1a { color: #0055cc !important; font-weight: 700 !important; display: block; }
-    .v2-hchart-table .cold1b { color: #0055cc !important; text-decoration: underline !important; text-underline-offset: 2px; display: block; }
-    .v2-hchart-table .cold2a { color: #cc0000 !important; text-decoration: underline !important; text-underline-offset: 2px; display: block; }
-    .v2-hchart-table .cold2b { color: #cc0000 !important; font-weight: 700 !important; display: block; }
-    .v2-hchart-table u { text-decoration: underline !important; text-underline-offset: 2px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col pb-16 md:pb-6">
@@ -854,12 +851,20 @@
     }
 
     function renderChartView(mode, rawData, wrap, metaRes) {
-      const _selRoute = (document.getElementById('selTuyen') || {}).value || '';
-      const _rObj = (typeof state !== 'undefined' && Array.isArray(state.allRoutes))
-        ? state.allRoutes.find(r => r.tenTuyen === _selRoute)
-        : null;
-      const _dauA = (metaRes && metaRes.dauA) || (_rObj && _rObj.dauA) || '';
-      const _dauB = (metaRes && metaRes.dauB) || (_rObj && _rObj.dauB) || '';
+      const _selRouteEl = document.getElementById('selTuyen');
+      const _selRoute = (_selRouteEl && _selRouteEl.value) ? _selRouteEl.value.trim() : '';
+      let _dauA = (metaRes && metaRes.dauA) ? String(metaRes.dauA).trim() : '';
+      let _dauB = (metaRes && metaRes.dauB) ? String(metaRes.dauB).trim() : '';
+
+      if ((!_dauA || !_dauB) && _selRoute) {
+        const _noNum = _selRoute.replace(/^\s*[0-9A-Za-z]+[\.\-]\s*/, '').trim();
+        const _parts = _noNum.split(/\s*[-–—⇄]\s*/);
+        if (_parts.length >= 2) {
+          if (!_dauA) _dauA = _parts[0].trim();
+          if (!_dauB) _dauB = _parts.slice(1).join(' - ').trim();
+        }
+      }
+
       const fakeRes = {
         success: true,
         rawData: Array.isArray(rawData) ? rawData : [],
@@ -1013,7 +1018,7 @@
           }
           const rows = res.rawData || res.data || res.rows || res.table || [];
           if (typeof renderChartView === 'function') {
-            renderChartView(mode, rows, wrap, typeof json !== "undefined" ? json : {});
+            renderChartView(mode, rows, wrap, typeof data !== "undefined" ? data : (typeof json !== "undefined" ? json : {}));
           } else if (typeof res.html === 'string' && res.html.trim()) {
             wrap.innerHTML = res.html;
           } else {
