@@ -1361,10 +1361,9 @@
           const notTxt = uiEscapeHtml(x.not || x.slot || '—');
           const chungLoai = uiEscapeHtml(x.chungLoai || x.macXe || '—');
           const sucChua = uiEscapeHtml(x.sucChua || '—');
-          const namSx = uiEscapeHtml(x.namSx || '');
+          const namSx = uiEscapeHtml(x.namSx || '—');
           const donVi = uiEscapeHtml(x.donVi || x.xn || '—');
           const xeRatio = (x.soXeVd != null && x.soXeKh != null) ? `${x.soXeVd}/${x.soXeKh} xe` : '';
-          const updatedStr = x.updatedAt ? new Date(x.updatedAt).toLocaleDateString('vi-VN') : '';
           return `
           <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm hover:border-brand/50 transition">
             <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100">
@@ -1378,11 +1377,11 @@
             <div class="space-y-1 text-xs">
               <div class="flex justify-between gap-2"><span class="text-slate-400">Nốt phân công</span><span class="font-semibold text-brand">${notTxt}</span></div>
               <div class="flex justify-between gap-2"><span class="text-slate-400">Chủng loại</span><span class="font-medium text-slate-700 text-right">${chungLoai}</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">Sức chứa</span><span class="font-medium text-slate-700">${sucChua}${namSx ? ' · SX ' + namSx : ''}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Sức chứa</span><span class="font-medium text-slate-700">${sucChua}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">Năm sản xuất</span><span class="font-medium text-slate-700">${namSx}</span></div>
               ${xeRatio ? `<div class="flex justify-between gap-2"><span class="text-slate-400">Xe vận doanh / KH</span><span class="font-medium text-slate-700">${xeRatio}</span></div>` : ''}
               <div class="flex justify-between gap-2"><span class="text-slate-400">Đơn vị</span><span class="font-medium text-slate-600 text-right">${donVi}</span></div>
             </div>
-            ${updatedStr ? `<div class="pt-2 mt-2 border-t border-slate-100 text-[11px] text-slate-400 text-right">Cập nhật: ${updatedStr}</div>` : ''}
           </div>`;
         }).join('') + '</div>';
       } else {
@@ -1396,16 +1395,13 @@
                 <th class="px-3 py-2.5 text-center">Trạng thái</th>
                 <th class="px-3 py-2.5 text-center">Nốt</th>
                 <th class="px-3 py-2.5 text-left">Chủng loại xe</th>
-                <th class="px-3 py-2.5 text-center">Sức chứa / SX</th>
+                <th class="px-3 py-2.5 text-center">Sức chứa</th>
+                <th class="px-3 py-2.5 text-center">Năm sản xuất</th>
                 <th class="px-3 py-2.5 text-left">Đơn vị chủ quản</th>
-                <th class="px-3 py-2.5 text-center">Cập nhật</th>
               </tr>
             </thead>
             <tbody>${rows.map((x, i) => {
               const isDp = Boolean(x.isDp) || String(x.maTuyen || x.tuyen || '').toUpperCase() === 'DP';
-              const updatedStr = x.updatedAt ? new Date(x.updatedAt).toLocaleDateString('vi-VN') : '—';
-              const capYear = [x.sucChua, x.namSx ? 'SX ' + x.namSx : ''].filter(Boolean).join(' · ') || '—';
-              const modelTxt = [x.chungLoai || x.macXe, x.nhanHieu].filter(Boolean).join(' · ') || '—';
               return `
               <tr class="border-b border-slate-100 hover:bg-brand-soft/40">
                 <td class="px-3 py-2 text-center text-slate-500">${i + 1}</td>
@@ -1413,10 +1409,10 @@
                 <td class="px-3 py-2 text-center" title="${uiEscapeHtml(x.tenTuyen || '')}"><span class="px-2 py-0.5 rounded bg-brand-soft text-brand font-semibold">${uiEscapeHtml(x.maTuyen || x.tuyen || '-')}</span></td>
                 <td class="px-3 py-2 text-center whitespace-nowrap"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isDp ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${isDp ? 'Dự phòng' : 'Hoạt động'}</span></td>
                 <td class="px-3 py-2 text-center font-semibold text-brand whitespace-nowrap">${uiEscapeHtml(x.not || x.slot || '—')}</td>
-                <td class="px-3 py-2 text-slate-700">${uiEscapeHtml(modelTxt)}</td>
-                <td class="px-3 py-2 text-center text-slate-600 whitespace-nowrap">${uiEscapeHtml(capYear)}</td>
+                <td class="px-3 py-2 text-slate-700">${uiEscapeHtml(x.chungLoai || x.macXe || '—')}</td>
+                <td class="px-3 py-2 text-center text-slate-600 whitespace-nowrap">${uiEscapeHtml(x.sucChua || '—')}</td>
+                <td class="px-3 py-2 text-center text-slate-600 whitespace-nowrap">${uiEscapeHtml(x.namSx || '—')}</td>
                 <td class="px-3 py-2 text-slate-600">${uiEscapeHtml(x.donVi || x.xn || '—')}</td>
-                <td class="px-3 py-2 text-center text-slate-400 whitespace-nowrap">${updatedStr}</td>
               </tr>`;
             }).join('')}</tbody>
           </table>
