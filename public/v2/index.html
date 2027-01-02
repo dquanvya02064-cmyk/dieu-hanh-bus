@@ -1246,5 +1246,54 @@
     })();
   </script>
 
+
+  <script id="v2MissingHelpersJs">
+    // 1. Highlight đúng dòng nốt trên bảng biểu đồ ngang khi bấm chip Phân nốt
+    function v2HighlightTableSlot(slotLabel) {
+      if (!window.BusCore || window.BusCore.isRestLabel(slotLabel)) return;
+      const m = String(slotLabel || '').match(/(\d+)/);
+      if (!m) return;
+      const targetNum = String(parseInt(m[1], 10));
+      const rows = document.querySelectorAll('table tr');
+      rows.forEach(r => { r.style.outline = ''; });
+      for (let i = 0; i < rows.length; i++) {
+        const stt = rows[i].querySelector('.colstt, td:first-child');
+        if (!stt) continue;
+        const txt = stt.textContent.trim().replace(/^0+/, '') || '0';
+        if (txt === targetNum) {
+          rows[i].style.outline = '2px solid #006885';
+          rows[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+          break;
+        }
+      }
+    }
+
+    // Gắn sự kiện click vào mọi chip phân nốt không phải xe nghỉ
+    document.addEventListener('click', function (e) {
+      const chip = e.target.closest('.v2-chip');
+      if (!chip || chip.classList.contains('rest')) return;
+      const slotPart = (chip.textContent || '').split(':')[0];
+      v2HighlightTableSlot(slotPart);
+    });
+
+    // 2. Gắn nút "Danh sách xe tuyến này →" chuyển thẳng sang tab Tra cứu xe & lọc đúng tuyến
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('button, a');
+      if (!btn || !btn.textContent.includes('Danh sách xe tuyến này')) return;
+      const selTuyen = document.getElementById('selTuyen');
+      const tuyen = selTuyen ? selTuyen.value : '';
+      const tabBtn = Array.from(document.querySelectorAll('button, a'))
+        .find(b => b.textContent.trim() === 'Tra cứu xe');
+      if (tabBtn) tabBtn.click();
+      setTimeout(() => {
+        const selXeTuyen = document.getElementById('selXeTuyen');
+        if (selXeTuyen && tuyen) {
+          selXeTuyen.value = tuyen;
+          selXeTuyen.dispatchEvent(new Event('change'));
+        }
+      }, 100);
+    });
+  </script>
+
 </body>
 </html>
