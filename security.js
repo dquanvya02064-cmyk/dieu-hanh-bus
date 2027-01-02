@@ -40,6 +40,20 @@ function getAllowedXns(user) {
   return user.allowedXns.map(x => String(x || '').trim()).filter(Boolean);
 }
 
+function normalizeAllowedXns(value) {
+  if (value === undefined || value === null) return undefined;
+  if (!Array.isArray(value)) return null;
+  return [...new Set(value.map(x => String(x || '').trim()).filter(Boolean))];
+}
+
+function canManageAccountScope(actor, targetXns) {
+  if (actor?.username === 'quan' || (actor?.role === 'master' && (!Array.isArray(actor.allowedXns) || actor.allowedXns.length === 0))) return true;
+  const actorXns = getAllowedXns(actor);
+  if (actorXns.length === 0) return true;
+  const target = Array.isArray(targetXns) ? targetXns.map(x => String(x || '').trim()).filter(Boolean) : [];
+  return target.length > 0 && target.every(xn => actorXns.includes(xn));
+}
+
 function canAccessXn(user, xn) {
   const allowed = getAllowedXns(user);
   if (allowed.length === 0) return true;
@@ -129,7 +143,7 @@ function canAccessAdminRequest(path, query, user, body = {}) {
     if (body.role === 'master') return false;
     const required = [];
     if (body.status !== undefined) required.push('users.status');
-    if (body.role !== undefined || body.permissions !== undefined) required.push('users.permissions');
+    if (body.role !== undefined || body.permissions !== undefined || body.allowedXns !== undefined) required.push('users.permissions');
     return required.length > 0 && required.every(permission => hasPermission(user, permission));
   }
   if (path === '/api/admin/doi-mat-khau') return hasPermission(user, 'users.password');
@@ -233,4 +247,4 @@ function verifyAdminToken(token, secret, now = Date.now()) {
   }
 }
 
-module.exports = { ADMIN_PERMISSIONS, canAccessXn, getAllowedXns, verifyRootPin, canAccessXn, getAllowedXns, verifyRootPin, canAccessAdminRequest, canGrantAdminPermissions, canUpdateAdminPermissions, createAdminToken, expandAdminPermissions, hasAdminPermission: hasPermission, hashPassword, verifyAdminToken, verifyPassword };
+module.exports = { ADMIN_PERMISSIONS, canAccessXn, getAllowedXns, normalizeAllowedXns, canManageAccountScope, verifyRootPin, canAccessAdminRequest, canGrantAdminPermissions, canUpdateAdminPermissions, createAdminToken, expandAdminPermissions, hasAdminPermission: hasPermission, hashPassword, verifyAdminToken, verifyPassword };

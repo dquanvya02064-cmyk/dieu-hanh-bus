@@ -8,7 +8,7 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const mongoose = require('mongoose');
-const { ADMIN_PERMISSIONS, canAccessAdminRequest, canAccessXn, canGrantAdminPermissions, canUpdateAdminPermissions, createAdminToken, expandAdminPermissions, getAllowedXns, hasAdminPermission, hashPassword, verifyAdminToken, verifyPassword, verifyRootPin } = require('./security');
+const { ADMIN_PERMISSIONS, canAccessAdminRequest, canAccessXn, canGrantAdminPermissions, canManageAccountScope, canUpdateAdminPermissions, createAdminToken, expandAdminPermissions, getAllowedXns, hasAdminPermission, hashPassword, normalizeAllowedXns, verifyAdminToken, verifyPassword, verifyRootPin } = require('./security');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -117,6 +117,8 @@ function isRequestWithinUserXns(req, user, raw) {
   }
   const bksCheckList = []
     .concat(Array.isArray(body.bksList) ? body.bksList : [])
+    .concat(Array.isArray(body.items) ? body.items.map(item => item && item.bks) : [])
+    .concat(Array.isArray(body.danhSachXe) ? body.danhSachXe.map(x => x && x.bks) : [])
     .concat(body.bks ? [body.bks] : [])
     .concat(Array.isArray(body.cars) ? body.cars.map(c => c.bks) : []);
   if (bksCheckList.length > 0 && Array.isArray(raw?.xeList)) {
@@ -128,7 +130,7 @@ function isRequestWithinUserXns(req, user, raw) {
       xesByBks.get(k).push(x);
     });
     for (const b of bksCheckList) {
-      const ex = xeByBks.get(norm(b));
+      const ex = xesByBks.get(norm(b));
       if (ex) {
         if (ex.donVi && !allowedXns.includes(String(ex.donVi).trim())) {
           return { ok: false, message: 'Xe [' + b + '] thuộc đơn vị [' + ex.donVi + '], ngoài phạm vi của bạn!' };
@@ -162,6 +164,10 @@ async function verifyAdmin(req, res, next) {
     }
     if (!canAccessAdminRequest(req.path, req.query, user, req.body || {})) {
       return res.status(403).json({ success: false, message: 'Tài khoản không có quyền thực hiện thao tác này.' });
+    }
+    const scopeCheck = isRequestWithinUserXns(req, user, raw);
+    if (!scopeCheck.ok) {
+      return res.status(403).json({ success: false, message: scopeCheck.message || 'Thao tác nằm ngoài phạm vi đơn vị của bạn.' });
     }
     req.adminUser = user;
     return next();
@@ -980,6 +986,13 @@ app.post('/api/admin/dang-ky', verifyAdmin, async (req, res) => {
     if (!canGrantAdminPermissions(expandedPermissions, req.adminUser)) {
       return res.status(403).json({ success: false, message: 'Không thể cấp quyền vượt quá quyền hiện có của bạn.' });
     }
+    const normalizedXns = normalizeAllowedXns(allowedXns);
+    if (normalizedXns === null) {
+      return res.status(400).json({ success: false, message: 'Danh sách đơn vị chủ quản không hợp lệ.' });
+    }
+    if (!canManageAccountScope(req.adminUser, normalizedXns || [])) {
+      return res.status(403).json({ success: false, message: 'Không thể tạo tài khoản ngoài phạm vi đơn vị của bạn.' });
+    }
 
     const raw = await getRawData(false);
     if (!raw.taiKhoanList) raw.taiKhoanList = [];
@@ -993,6 +1006,7 @@ app.post('/api/admin/dang-ky', verifyAdmin, async (req, res) => {
       password: await hashPassword(password),
       role: role || 'staff',
       permissions: expandedPermissions,
+      allowedXns: normalizedXns || [],
       status: 'active'
     });
 
@@ -1028,10 +1042,21 @@ app.post('/api/admin/sua-tai-khoan', verifyAdmin, async (req, res) => {
     if (expandedPermissions && !canUpdateAdminPermissions(user.permissions || [], expandedPermissions, req.adminUser)) {
       return res.status(403).json({ success: false, message: 'Chỉ có thể thay đổi các quyền bạn đang sở hữu.' });
     }
+    if (!canManageAccountScope(req.adminUser, user.allowedXns || [])) {
+      return res.status(403).json({ success: false, message: 'Tài khoản nằm ngoài phạm vi đơn vị của bạn.' });
+    }
+    const normalizedXns = normalizeAllowedXns(allowedXns);
+    if (normalizedXns === null) {
+      return res.status(400).json({ success: false, message: 'Danh sách đơn vị chủ quản không hợp lệ.' });
+    }
+    if (normalizedXns !== undefined && !canManageAccountScope(req.adminUser, normalizedXns)) {
+      return res.status(403).json({ success: false, message: 'Không thể giao quyền ngoài phạm vi đơn vị của bạn.' });
+    }
 
     if (status) user.status = status;
     if (role) user.role = role;
     if (expandedPermissions) user.permissions = expandedPermissions;
+    if (normalizedXns !== undefined) user.allowedXns = normalizedXns;
 
     await saveRawDataFast(raw);
     res.json({ success: true, message: 'Cập nhật tài khoản thành công!' });
@@ -1055,6 +1080,9 @@ app.post('/api/admin/doi-mat-khau', verifyAdmin, async (req, res) => {
     if (user.role === 'master' && req.adminUser.role !== 'master') {
       return res.status(403).json({ success: false, message: 'Chỉ quản trị tối cao mới được đổi mật khẩu tài khoản Master.' });
     }
+    if (!canManageAccountScope(req.adminUser, user.allowedXns || [])) {
+      return res.status(403).json({ success: false, message: 'Tài khoản nằm ngoài phạm vi đơn vị của bạn.' });
+    }
 
     user.password = await hashPassword(newPassword);
     user.tokenVersion = (user.tokenVersion || 0) + 1;
@@ -1075,6 +1103,9 @@ app.post('/api/admin/xoa-tai-khoan', verifyAdmin, async (req, res) => {
     if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản!' });
     if (user.role === 'master' && req.adminUser.role !== 'master') {
       return res.status(403).json({ success: false, message: 'Chỉ quản trị tối cao mới được xóa tài khoản Master.' });
+    }
+    if (!canManageAccountScope(req.adminUser, user.allowedXns || [])) {
+      return res.status(403).json({ success: false, message: 'Tài khoản nằm ngoài phạm vi đơn vị của bạn.' });
     }
     raw.taiKhoanList = raw.taiKhoanList.filter(u => u.username !== targetUsername);
     await saveRawDataFast(raw);

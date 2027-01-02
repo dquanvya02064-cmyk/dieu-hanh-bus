@@ -477,6 +477,11 @@
 
   <script>
     const state = { allRoutes: [], charts: [], selectedDay: 'T2', fleetStatus: '' , fleetViewMode: 'table', lastFleetList: [] };
+    function v2EscapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
     const normCode = (v) => {
       const m = String(v || '').trim().match(/^([0-9A-Za-z]+)/);
       return m ? m[1].toUpperCase().replace(/[^0-9A-Z]/g, '') : '';
@@ -968,7 +973,7 @@
         const { bannerLines, dauAName, dauBName, tripsA, tripsB } = parsedDoc;
         let html = kpiHtml;
         if (bannerLines.length) {
-          html += `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>`;
+          html += `<div class="v2-banner-box">${bannerLines.map(l => `<div>${v2EscapeHtml(l)}</div>`).join('')}</div>`;
         }
         const maxRows = Math.max(tripsA.length, tripsB.length);
         if (maxRows === 0) {
@@ -981,9 +986,9 @@
           const start = col * rowsPerCol;
           const end = Math.min(start + rowsPerCol, maxRows);
           if (start >= maxRows) { html += '<div></div>'; continue; }
-          html += `<div class="v2-vchart-card"><table class="v2-vchart-table"><thead><tr><th style="width:44px;">STT</th><th>${dauAName}</th><th>${dauBName}</th></tr></thead><tbody>`;
+          html += `<div class="v2-vchart-card"><table class="v2-vchart-table"><thead><tr><th style="width:44px;">STT</th><th>${v2EscapeHtml(dauAName)}</th><th>${v2EscapeHtml(dauBName)}</th></tr></thead><tbody>`;
           for (let r = start; r < end; r++) {
-            html += `<tr><td class="v2-vchart-stt">${r + 1}</td><td class="v2-vchart-a">${tripsA[r] ? tripsA[r].time : ''}</td><td class="v2-vchart-b">${tripsB[r] ? tripsB[r].time : ''}</td></tr>`;
+            html += `<tr><td class="v2-vchart-stt">${r + 1}</td><td class="v2-vchart-a">${tripsA[r] ? v2EscapeHtml(tripsA[r].time) : ''}</td><td class="v2-vchart-b">${tripsB[r] ? v2EscapeHtml(tripsB[r].time) : ''}</td></tr>`;
           }
           html += '</tbody></table></div>';
         }
@@ -1001,17 +1006,17 @@
       const { bannerLines, notList, maxCols, grandTotal } = parsedNgang;
       let html = kpiHtml;
       if (bannerLines.length) {
-        html += `<div class="v2-banner-box">${bannerLines.map(l => `<div>${l}</div>`).join('')}</div>`;
+        html += `<div class="v2-banner-box">${bannerLines.map(l => `<div>${v2EscapeHtml(l)}</div>`).join('')}</div>`;
       }
       html += `<div class="v2-hchart-wrap"><table class="v2-hchart-table"><thead><tr><th scope="col" style="width:30px;">NỐT</th><th scope="col">ĐẦU A – B</th><th colspan="${maxCols}">GIỜ XE XUẤT BẾN / VỀ BẾN</th><th scope="col" style="width:70px;">LƯỢT</th></tr></thead><tbody>`;
       notList.forEach(item => {
-        html += `<tr><td class="v2-not-cell">${item.not}</td><td class="v2-ab-cell"><div class="v2-ab-a">${item.dauA}</div><div class="v2-ab-b">${item.dauB}</div></td>`;
+        html += `<tr><td class="v2-not-cell">${v2EscapeHtml(item.not)}</td><td class="v2-ab-cell"><div class="v2-ab-a">${v2EscapeHtml(item.dauA)}</div><div class="v2-ab-b">${v2EscapeHtml(item.dauB)}</div></td>`;
         for (let i = 0; i < maxCols; i++) {
           const cell = item.cells[i];
           if (!cell || cell.type === 'empty') {
             html += '<td></td>';
           } else if (cell.type === 'diemdanh') {
-            html += `<td class="v2-dd-cell">${cell.val}</td>`;
+            html += `<td class="v2-dd-cell">${v2EscapeHtml(cell.val)}</td>`;
           } else if (cell.type === 'thayca') {
             html += '<td class="v2-thayca-cell">Thay ca</td>';
           } else {
@@ -1021,7 +1026,7 @@
             const _hasBtm = _btmRaw !== '' && _btmRaw !== '-';
             const topCls = _hasTop ? (cell.dir === 1 ? 'v2-c1a' : 'v2-c2a') : '';
             const btmCls = _hasBtm ? (cell.dir === 1 ? 'v2-c1b' : 'v2-c2b') : '';
-            html += `<td><div class="v2-time-pair"><span class="${topCls}">${_hasTop ? _topRaw : '&nbsp;'}</span><span class="${btmCls}">${_hasBtm ? _btmRaw : '&nbsp;'}</span></div></td>`;
+            html += `<td><div class="v2-time-pair"><span class="${topCls}">${_hasTop ? v2EscapeHtml(_topRaw) : '&nbsp;'}</span><span class="${btmCls}">${_hasBtm ? v2EscapeHtml(_btmRaw) : '&nbsp;'}</span></div></td>`;
           }
         }
         html += `<td class="v2-luot-cell">${item.totalTrips}</td></tr>`;
@@ -1143,11 +1148,11 @@
         box.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">' + rows.map(x => `
           <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="font-bold text-slate-800 text-sm">${x.bienSo || x.bks || 'N/A'}</span>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-soft text-brand">${x.maTuyen || x.tuyen || '-'}</span>
+              <span class="font-bold text-slate-800 text-sm">${v2EscapeHtml(x.bienSo || x.bks || 'N/A')}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-soft text-brand">${v2EscapeHtml(x.maTuyen || x.tuyen || '-')}</span>
             </div>
-            <div class="text-xs text-slate-600">${x.chungLoai || x.macXe || ''} ${x.sucChua ? '· ' + x.sucChua : ''}</div>
-            <div class="text-[11px] text-slate-400 mt-1">${x.xn || ''}</div>
+            <div class="text-xs text-slate-600">${v2EscapeHtml(x.chungLoai || x.macXe || '')} ${x.sucChua ? '· ' + v2EscapeHtml(x.sucChua) : ''}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${v2EscapeHtml(x.xn || '')}</div>
           </div>
         `).join('') + '</div>';
       } else {
@@ -1167,12 +1172,12 @@
             <tbody>${rows.map((x, i) => `
               <tr class="border-b border-slate-100 hover:bg-brand-soft/40">
                 <td class="px-3 py-2 text-center text-slate-500">${i + 1}</td>
-                <td class="px-3 py-2 font-bold text-slate-800">${x.bienSo || x.bks || 'N/A'}</td>
-                <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded bg-brand-soft text-brand font-semibold">${x.maTuyen || x.tuyen || '-'}</span></td>
-                <td class="px-3 py-2 text-center text-slate-500">${x.not || x.slot || '—'}</td>
-                <td class="px-3 py-2 text-slate-700">${x.chungLoai || x.macXe || ''}</td>
-                <td class="px-3 py-2 text-center text-slate-600">${x.sucChua || '-'}</td>
-                <td class="px-3 py-2 text-slate-600">${x.xn || ''}</td>
+                <td class="px-3 py-2 font-bold text-slate-800">${v2EscapeHtml(x.bienSo || x.bks || 'N/A')}</td>
+                <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded bg-brand-soft text-brand font-semibold">${v2EscapeHtml(x.maTuyen || x.tuyen || '-')}</span></td>
+                <td class="px-3 py-2 text-center text-slate-500">${v2EscapeHtml(x.not || x.slot || '—')}</td>
+                <td class="px-3 py-2 text-slate-700">${v2EscapeHtml(x.chungLoai || x.macXe || '')}</td>
+                <td class="px-3 py-2 text-center text-slate-600">${v2EscapeHtml(x.sucChua || '-')}</td>
+                <td class="px-3 py-2 text-slate-600">${v2EscapeHtml(x.xn || '')}</td>
               </tr>
             `).join('')}</tbody>
           </table>

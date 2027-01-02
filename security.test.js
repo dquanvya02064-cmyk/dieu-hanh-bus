@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { canAccessAdminRequest, canGrantAdminPermissions, canUpdateAdminPermissions, createAdminToken, expandAdminPermissions, hashPassword, verifyAdminToken, verifyPassword } = require('./security');
+const { canAccessAdminRequest, canGrantAdminPermissions, canManageAccountScope, canUpdateAdminPermissions, createAdminToken, expandAdminPermissions, hashPassword, normalizeAllowedXns, verifyAdminToken, verifyPassword } = require('./security');
 
 test('password hashes verify without storing plaintext', async () => {
   const password = 'a-long-test-password';
@@ -91,4 +91,20 @@ test('admin view and edit permissions are enforced independently', () => {
   assert.equal(canAccessAdminRequest('/api/admin/xoa-tai-khoan', {}, userManager), false);
   assert.equal(canAccessAdminRequest('/api/bus-data', {}, userManager), false);
   assert.equal(canAccessAdminRequest('/api/admin/dang-ky', {}, master), true);
+});
+
+test('account XN scopes are normalized and restricted to the actor scope', () => {
+  assert.deepEqual(normalizeAllowedXns([' XN-A ', 'XN-A', '', 'XN-B']), ['XN-A', 'XN-B']);
+  assert.equal(normalizeAllowedXns('XN-A'), null);
+  assert.equal(normalizeAllowedXns(undefined), undefined);
+
+  const regionalAdmin = { role: 'staff', allowedXns: ['XN-A'] };
+  assert.equal(canManageAccountScope(regionalAdmin, ['XN-A']), true);
+  assert.equal(canManageAccountScope(regionalAdmin, ['XN-A', 'XN-B']), false);
+  assert.equal(canManageAccountScope(regionalAdmin, []), false);
+  assert.equal(canManageAccountScope({ role: 'master', allowedXns: [] }, ['XN-B']), true);
+
+  assert.equal(canAccessAdminRequest('/api/admin/sua-tai-khoan', {}, regionalAdmin, { allowedXns: ['XN-A'] }), false);
+  const accountManager = { role: 'staff', permissions: ['users.permissions'], allowedXns: ['XN-A'] };
+  assert.equal(canAccessAdminRequest('/api/admin/sua-tai-khoan', {}, accountManager, { allowedXns: ['XN-A'] }), true);
 });
