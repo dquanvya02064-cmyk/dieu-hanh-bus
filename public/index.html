@@ -1362,7 +1362,6 @@
           const chungLoai = uiEscapeHtml(x.chungLoai || x.macXe || '—');
           const sucChua = uiEscapeHtml(x.sucChua || '—');
           const namSx = uiEscapeHtml(x.namSx || '');
-          const nhanHieu = uiEscapeHtml(x.nhanHieu || '');
           const donVi = uiEscapeHtml(x.donVi || x.xn || '—');
           const xeRatio = (x.soXeVd != null && x.soXeKh != null) ? `${x.soXeVd}/${x.soXeKh} xe` : '';
           const updatedStr = x.updatedAt ? new Date(x.updatedAt).toLocaleDateString('vi-VN') : '';
@@ -1380,7 +1379,6 @@
               <div class="flex justify-between gap-2"><span class="text-slate-400">Nốt phân công</span><span class="font-semibold text-brand">${notTxt}</span></div>
               <div class="flex justify-between gap-2"><span class="text-slate-400">Chủng loại</span><span class="font-medium text-slate-700 text-right">${chungLoai}</span></div>
               <div class="flex justify-between gap-2"><span class="text-slate-400">Sức chứa</span><span class="font-medium text-slate-700">${sucChua}${namSx ? ' · SX ' + namSx : ''}</span></div>
-              ${nhanHieu ? `<div class="flex justify-between gap-2"><span class="text-slate-400">Nhãn hiệu</span><span class="font-medium text-slate-700">${nhanHieu}</span></div>` : ''}
               ${xeRatio ? `<div class="flex justify-between gap-2"><span class="text-slate-400">Xe vận doanh / KH</span><span class="font-medium text-slate-700">${xeRatio}</span></div>` : ''}
               <div class="flex justify-between gap-2"><span class="text-slate-400">Đơn vị</span><span class="font-medium text-slate-600 text-right">${donVi}</span></div>
             </div>
