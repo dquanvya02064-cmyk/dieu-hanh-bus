@@ -291,7 +291,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1A5276">
+  <meta name="theme-color" content="#006885">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -328,7 +328,7 @@
   <link rel="stylesheet" href="/common.css?v=20270112">
   <script src="/common.js?v=20270112"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin-theme.css?v=20270101_v3" />
+  <link rel="stylesheet" href="/v2/admin-theme.css?v=20270101_v3" />
 </head>
 <body class="locked">
 
@@ -338,7 +338,7 @@
     position: fixed;
     inset: 0;
     z-index: 999999;
-    background: linear-gradient(145deg, #154360 0%, #1A5276 48%, #2471A3 100%);
+    background: linear-gradient(145deg, #004d62 0%, #006885 48%, #087e9d 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -436,14 +436,14 @@
   <div id="authOverlay">
     <div class="auth-box">
       <div style="font-size: 15px; font-weight: bold; color: #2C3E50; margin-bottom: 20px; text-transform: uppercase;">
-        <i class="fa fa-lock" style="color: #3B86C4; margin-right: 6px;"></i> Đăng nhập quản trị
+        <i class="fa fa-lock" style="color: #006885; margin-right: 6px;"></i> Đăng nhập quản trị
       </div>
       <input type="text" id="txtAdminId" class="form-control" placeholder="Tài khoản quản trị" style="margin-bottom: 12px; height: 38px;">
       <input type="password" id="txtAdminPass" class="form-control" placeholder="Mật khẩu" style="margin-bottom: 16px; height: 38px;" onkeypress="if(event.key === 'Enter') xuLyDangNhapAdmin()">
-      <button onclick="xuLyDangNhapAdmin()" style="width: 100%; background: #3B86C4; color: #FFF; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; margin-bottom: 10px; height: 38px;">
+      <button onclick="xuLyDangNhapAdmin()" style="width: 100%; background: #006885; color: #FFF; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; margin-bottom: 10px; height: 38px;">
         Truy cập hệ thống
       </button>
-      <a href="index.html" style="display: block; font-size: 12px; color: #666; text-decoration: none; margin-bottom: 10px;">
+      <a href="/" style="display: block; font-size: 12px; color: #666; text-decoration: none; margin-bottom: 10px;">
         <i class="fa fa-arrow-left"></i> Quay lại trang tra cứu
       </a>
       <div id="authErrorMsg" style="margin-top: 8px; font-size: 12px; color: #E74C3C; font-weight: bold; min-height: 18px;"></div>
@@ -467,7 +467,7 @@
         <li id="menuThongBao"><a data-section="sec-thongbao" onclick="chuyenTabAdmin('sec-thongbao', this)"><i class="fa fa-bullhorn"></i> Quản lý Thông báo chạy</a></li>
         <li id="menuLichHen"><a data-section="sec-lichhen" onclick="chuyenTabAdmin('sec-lichhen', this)"><i class="fa fa-clock-o"></i> Quản lý Lịch hẹn</a></li>
         <li id="menuQuanTriUser" style="display:none;"><a data-section="sec-users" onclick="chuyenTabAdmin('sec-users', this)"><i class="fa fa-users"></i> Quản trị người dùng</a></li>
-        <li><a href="index.html"><i class="fa fa-arrow-left"></i> Về trang tra cứu</a></li>
+        <li><a href="/"><i class="fa fa-arrow-left"></i> Về trang tra cứu</a></li>
         <li><a onclick="dangXuatAdmin()" style="color: #E74C3C;"><i class="fa fa-sign-out"></i> Đăng xuất hệ thống</a></li>
       </ul>
     </nav>
@@ -4036,45 +4036,6 @@
       $container.append($toast);
       setTimeout(() => { $toast.remove(); }, 3000);
     }
-
-    function chuyenTabAdmin(sectionId, element) {
-      const allowedSections = {
-        'sec-tongquan': ['dashboard.view'],
-        'sec-tuyen': ['routes.view', 'routes.edit', 'routes.status', 'routes.schedule'],
-        'sec-xe': ['fleet.view', 'fleet.edit', 'fleet.transfer', 'fleet.schedule'],
-        'sec-xemau': ['vehicleModels.view', 'vehicleModels.edit'],
-        'sec-bieudo': ['charts.view', 'charts.edit'],
-        'sec-xepnot': ['roster.view', 'roster.edit', 'roster.swap', 'roster.delete'],
-        'sec-thongbao': ['notifications.view', 'notifications.edit'],
-        'sec-lichhen': ['appointments.view', 'appointments.apply', 'appointments.cancel'],
-        'sec-users': ['users.view', 'users.create', 'users.permissions', 'users.status', 'users.password', 'users.delete']
-      };
-      const allowed = sectionId === 'sec-bando' || (allowedSections[sectionId] || []).some(coQuyenAdmin);
-      if (!allowed) return;
-
-      $('.content-section').removeClass('active');
-      $('.sidebar-menu li a').removeClass('active');
-      $('#' + sectionId).addClass('active');
-      $(element).addClass('active');
-
-      const titleText = $(element).text().trim();
-      $('#navTitle').text(titleText);
-
-      if (window.innerWidth <= 768) { $('#sidebarMenu').addClass('collapsed'); }
-
-      requestAnimationFrame(() => {
-        if (sectionId === 'sec-users') { apDungGioiHanDonVi();
-      napOptionsDonViChoTaiKhoan();
-      apDungGioiHanDonVi();
-      napOptionsDonViChoTaiKhoan();
-      taiDanhSachTaiKhoan(); }
-        else if (sectionId === 'sec-thongbao') { taiTaiThongBaoAdmin(); }
-        else if (sectionId === 'sec-lichhen') { taiDanhSachLichHen(); }
-        else { renderTabNeuCan(sectionId); }
-      });
-    }
-
-    function toggleSidebar() { $('#sidebarMenu').toggleClass('collapsed'); }
 
     function themBenMoiNhanh(targetSelectId) {
       hienPromptCustom("Nhập tên bến mới (Ví dụ: Bến xe Mỹ Đình):", "Tên bến mới...", function(tenBen) {

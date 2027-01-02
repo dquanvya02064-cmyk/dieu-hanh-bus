@@ -106,7 +106,6 @@ header *,
 }
 
 /* 3. CARD KPI & KHUNG NỘI DUNG -> Phẳng, thoáng, không lồng khung nặng */
-.content-section,
 .panel,
 .card,
 .box,
@@ -131,12 +130,12 @@ table thead th {
   text-transform: uppercase !important;
   letter-spacing: 0.02em !important;
   border-bottom: 1px solid var(--bi-border) !important;
-  padding: 12px 14px !important;
+  padding: 12px 14px;
 }
 table tbody td {
-  padding: 12px 14px !important;
+  padding: 12px 14px;
   border-bottom: 1px solid #f1f5f9 !important;
-  font-size: 13.5px !important;
+  font-size: 13.5px;
 }
 table tbody tr:hover td {
   background: #f8fcfd !important;
@@ -151,8 +150,8 @@ input[type="password"],
   background: #ffffff !important;
   border: 1px solid #d1dce2 !important;
   border-radius: 10px !important;
-  height: 38px !important;
-  font-size: 13.5px !important;
+  height: 38px;
+  font-size: 13.5px;
   color: var(--bi-text) !important;
   box-shadow: none !important;
 }
@@ -168,7 +167,7 @@ button,
 .btn {
   font-family: 'Inter', sans-serif !important;
   border-radius: 8px !important;
-  font-size: 13px !important;
+  font-size: 13px;
   font-weight: 600 !important;
   box-shadow: none !important;
   transition: all 0.15s ease !important;

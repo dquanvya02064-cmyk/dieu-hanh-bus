@@ -2,9 +2,15 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BusInfo v2 — Tra cứu biểu đồ & phương tiện</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23006885'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='white'%3E%F0%9F%9A%8C%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#006885">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="BusInfo">
+  <link rel="apple-touch-icon" href="/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -332,8 +338,8 @@
       <nav class="hidden md:flex items-center gap-1.5">
         <button data-tab="tab-bieudo" class="nav-desk px-4 py-2 rounded-lg text-sm font-semibold text-brand bg-brand-soft border-b-2 border-gold">Biểu đồ</button>
         <button data-tab="tab-xe" class="nav-desk px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-brand hover:bg-brand-soft">Tra cứu xe</button>
-        <a href="/v2/admin.html" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-brand hover:bg-brand-soft">Quản trị</a>
-        <a href="/" class="ml-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:border-brand hover:text-brand">Bản cũ</a>
+        <a href="/admin.html" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-brand hover:bg-brand-soft">Quản trị</a>
+        <a href="/index-legacy.html" class="ml-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:border-brand hover:text-brand">Bản cũ</a>
       </nav>
     </div>
   </header>
@@ -442,7 +448,7 @@
               <select id="selXeTuyen" class="w-full h-10"></select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Tìm biển số xe</label>
+              <label for="inputBienSo" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Tìm biển số xe</label>
               <input id="inputBienSo" type="text" placeholder="VD: 29B12345..." class="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
             </div>
           </div>
@@ -471,8 +477,8 @@
   <nav class="md:hidden fixed bottom-0 left-0 right-0 h-14 bg-white border-t border-slate-200 flex z-40">
     <button data-tab="tab-bieudo" class="nav-mob flex-1 flex flex-col items-center justify-center text-[11px] font-semibold text-brand border-t-2 border-gold">Biểu đồ</button>
     <button data-tab="tab-xe" class="nav-mob flex-1 flex flex-col items-center justify-center text-[11px] font-medium text-slate-500 border-t-2 border-transparent">Tra cứu xe</button>
-    <a href="/v2/admin.html" class="flex-1 flex flex-col items-center justify-center text-[11px] font-medium text-slate-500 border-t-2 border-transparent">Quản trị</a>
-    <a href="/" class="flex-1 flex flex-col items-center justify-center text-[11px] font-medium text-slate-500 border-t-2 border-transparent">Bản cũ</a>
+    <a href="/admin.html" class="flex-1 flex flex-col items-center justify-center text-[11px] font-medium text-slate-500 border-t-2 border-transparent">Quản trị</a>
+    <a href="/index-legacy.html" class="flex-1 flex flex-col items-center justify-center text-[11px] font-medium text-slate-500 border-t-2 border-transparent">Bản cũ</a>
   </nav>
 
   <script>
@@ -493,6 +499,7 @@
       if (!sel || sel.dataset.combo === '1') return;
       sel.dataset.combo = '1';
       sel.classList.add('hidden');
+      const comboLabel = sel.parentElement.querySelector('label')?.textContent.trim() || placeholder;
 
       const wrap = document.createElement('div');
       wrap.className = 'relative';
@@ -502,17 +509,22 @@
       const trigger = document.createElement('button');
       trigger.type = 'button';
       trigger.className = 'w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-left flex items-center justify-between gap-2 hover:border-brand focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition';
+      trigger.setAttribute('aria-label', comboLabel);
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
       trigger.innerHTML = '<span class="truncate text-slate-700 js-lbl"></span><svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>';
       wrap.appendChild(trigger);
 
       const panel = document.createElement('div');
+      panel.id = `${selectId}-options`;
       panel.className = 'hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-40 overflow-hidden';
       panel.innerHTML = `
         <div class="p-2 border-b border-slate-100">
-          <input type="text" placeholder="${placeholder}" class="js-q w-full h-8 px-2.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-brand" />
+          <input type="text" aria-label="${comboLabel} - tìm kiếm" placeholder="${placeholder}" class="js-q w-full h-8 px-2.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-brand" />
         </div>
-        <div class="js-list max-h-60 overflow-y-auto py-1"></div>
+        <div class="js-list max-h-60 overflow-y-auto py-1" role="listbox" aria-label="${comboLabel}"></div>
       `;
+      trigger.setAttribute('aria-controls', panel.id);
       wrap.appendChild(panel);
 
       const lbl = trigger.querySelector('.js-lbl');
@@ -534,7 +546,11 @@
               ? 'bg-brand-soft text-brand font-semibold'
               : (isSel ? 'bg-slate-200/80 text-slate-900 font-semibold' : 'text-slate-700 hover:bg-slate-50')
           );
+          b.setAttribute('aria-selected', String(isSel));
         });
+        const activeBtn = btns[activeIdx];
+        if (activeBtn) qEl.setAttribute('aria-activedescendant', activeBtn.id);
+        else qEl.removeAttribute('aria-activedescendant');
         if (shouldScroll && activeIdx >= 0 && btns[activeIdx]) {
           btns[activeIdx].scrollIntoView({ block: 'nearest' });
         }
@@ -544,17 +560,34 @@
         sel.value = b.dataset.val;
         sel.dispatchEvent(new Event('change', { bubbles: true }));
         panel.classList.add('hidden');
+        trigger.setAttribute('aria-expanded', 'false');
         sync();
       };
       const render = (txt = '', scrollToSelected = false) => {
         const q = txt.trim().toLowerCase();
         const opts = [...sel.options].filter(o => !q || o.textContent.toLowerCase().includes(q));
-        listEl.innerHTML = opts.length
-          ? opts.map(o => `<button type="button" data-val="${o.value.replace(/"/g, '&quot;')}" class="w-full text-left px-3 py-2 text-xs transition">${o.textContent}</button>`).join('')
-          : '<div class="px-3 py-3 text-xs text-slate-400 text-center">Không tìm thấy</div>';
+        listEl.replaceChildren();
+        if (opts.length) {
+          opts.forEach((o, i) => {
+            const button = document.createElement('button');
+            button.id = `${selectId}-option-${i}`;
+            button.type = 'button';
+            button.setAttribute('role', 'option');
+            button.dataset.val = o.value;
+            button.className = 'w-full text-left px-3 py-2 text-xs transition';
+            button.textContent = o.textContent;
+            listEl.appendChild(button);
+          });
+        } else {
+          const empty = document.createElement('div');
+          empty.className = 'px-3 py-3 text-xs text-slate-400 text-center';
+          empty.textContent = 'Không tìm thấy';
+          listEl.appendChild(empty);
+        }
         const btns = [...listEl.querySelectorAll('button')];
         if (!btns.length) {
           activeIdx = -1;
+          qEl.removeAttribute('aria-activedescendant');
           return;
         }
         const selIdx = btns.findIndex(b => b.dataset.val === sel.value);
@@ -568,10 +601,16 @@
 
       trigger.onclick = (e) => {
         e.stopPropagation();
-        document.querySelectorAll('.js-combo-panel').forEach(p => { if (p !== panel) p.classList.add('hidden'); });
+        document.querySelectorAll('.js-combo-panel').forEach(p => {
+          if (p !== panel) {
+            p.classList.add('hidden');
+            p.previousElementSibling?.setAttribute('aria-expanded', 'false');
+          }
+        });
         panel.classList.add('js-combo-panel');
         const open = panel.classList.contains('hidden');
         panel.classList.toggle('hidden');
+        trigger.setAttribute('aria-expanded', String(open));
         if (open) { qEl.value = ''; render('', true); setTimeout(() => qEl.focus(), 10); }
       };
       qEl.oninput = () => render(qEl.value, true);
@@ -579,6 +618,7 @@
         const btns = [...listEl.querySelectorAll('button')];
         if (e.key === 'Escape') {
           panel.classList.add('hidden');
+          trigger.setAttribute('aria-expanded', 'false');
           trigger.focus();
           return;
         }
@@ -597,7 +637,10 @@
         }
       };
       qEl.onclick = e => e.stopPropagation();
-      document.addEventListener('click', () => panel.classList.add('hidden'));
+      document.addEventListener('click', () => {
+        panel.classList.add('hidden');
+        trigger.setAttribute('aria-expanded', 'false');
+      });
       new MutationObserver(() => { sync(); if (!panel.classList.contains('hidden')) render(qEl.value); }).observe(sel, { childList: true });
       sel.addEventListener('change', sync);
       sync();
