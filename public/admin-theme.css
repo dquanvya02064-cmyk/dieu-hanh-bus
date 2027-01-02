@@ -562,3 +562,70 @@ html.dark-mode .custom-toast {
   background: #172337 !important;
   color: #e2e8f0 !important;
 }
+
+html.dark-mode .stat-card .info h4,
+html.dark-mode .stat-card .info .number,
+html.dark-mode .panel-heading,
+html.dark-mode .panel-body {
+  color: #e2e8f0 !important;
+}
+
+html.dark-mode .stat-card .info .subtext {
+  color: #a9b8cb !important;
+}
+
+html.dark-mode .select2-container--default .select2-selection--single .select2-selection__rendered {
+  color: #dbe4ef !important;
+}
+
+html.dark-mode .content-body div[style*="background:#EBF2F8"],
+html.dark-mode .content-body div[style*="background: #EBF2F8"],
+html.dark-mode .content-body div[style*="background:#F1F5F9"],
+html.dark-mode .content-body div[style*="background:#EFF6FF"],
+html.dark-mode .content-body div[style*="background:#F8F7FF"],
+html.dark-mode .content-body div[style*="background:#F0FDF4"],
+html.dark-mode .content-body div[style*="background:#F8FBFC"],
+html.dark-mode .content-body div[style*="background:#F4FAFC"],
+html.dark-mode .content-body fieldset[style*="background:#FAFCFF"] {
+  background: #172337 !important;
+  border-color: #34445a !important;
+}
+
+html.dark-mode .content-body div[style*="background:#FFF8E7"],
+html.dark-mode #scheduleDatePanel {
+  background: #302719 !important;
+  border-color: #70562a !important;
+}
+
+html.dark-mode .content-body div[style*="background:#FFF;"],
+html.dark-mode .content-body div[style*="background: #FFF;"],
+html.dark-mode .content-body div[style*="background:#FFFFFF"],
+html.dark-mode .content-body span#lblSoXeDaChon {
+  background: #111c2f !important;
+  border-color: #34445a !important;
+  color: #dbe4ef !important;
+}
+
+html.dark-mode .content-body [style*="color:#2C3E50"],
+html.dark-mode .content-body [style*="color: #2C3E50"],
+html.dark-mode .content-body [style*="color:#333"],
+html.dark-mode .content-body [style*="color: #333"],
+html.dark-mode .content-body [style*="color:#555"],
+html.dark-mode .content-body [style*="color: #555"],
+html.dark-mode .content-body [style*="color:#1A5276"],
+html.dark-mode .content-body [style*="color: #1A5276"],
+html.dark-mode .content-body [style*="color:#0F172A"],
+html.dark-mode .content-body [style*="color:#1E293B"],
+html.dark-mode .content-body [style*="color:#334155"] {
+  color: #dbe4ef !important;
+}
+
+html.dark-mode .content-body [style*="color:#64748B"],
+html.dark-mode .content-body [style*="color:#475569"],
+html.dark-mode .content-body [style*="color:#444"],
+html.dark-mode .content-body [style*="color:#666"],
+html.dark-mode .content-body [style*="color:#777"],
+html.dark-mode .content-body [style*="color:#888"],
+html.dark-mode .content-body [style*="color:#999"] {
+  color: #a9b8cb !important;
+}

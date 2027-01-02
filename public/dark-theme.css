@@ -25,6 +25,12 @@ html.dark-mode nav.bg-white {
   background-color: #111c2f !important;
 }
 
+html.dark-mode #marqueeBox {
+  background-color: #173341 !important;
+  border-color: #345364 !important;
+  color: #b6dce7 !important;
+}
+
 html.dark-mode .text-slate-900,
 html.dark-mode .text-slate-800,
 html.dark-mode .text-slate-700,
@@ -69,6 +75,104 @@ html.dark-mode .bi-table,
 html.dark-mode .ui-hchart-table {
   background-color: #111c2f !important;
   color: #dbe4ef !important;
+}
+
+html.dark-mode .ui-banner-box,
+html.dark-mode .ui-kpi-item,
+html.dark-mode .ui-module-card,
+html.dark-mode .ui-xepnot-bar,
+html.dark-mode .ui-vchart-card {
+  background: #111c2f !important;
+  border-color: #34445a !important;
+  color: #dbe4ef !important;
+  box-shadow: none !important;
+}
+
+html.dark-mode .ui-banner-box,
+html.dark-mode .ui-kpi-val,
+html.dark-mode .ui-xepnot-title,
+html.dark-mode .ui-vchart-a,
+html.dark-mode .ui-btn-outline,
+html.dark-mode .ui-total-sum td,
+html.dark-mode .ui-module-card [style*="color:#00556e"],
+html.dark-mode .ui-module-card [style*="color: #00556e"] {
+  color: #65c6dc !important;
+}
+
+html.dark-mode .ui-btn-outline {
+  background: #172337 !important;
+  border-color: #3a4a61 !important;
+}
+
+html.dark-mode .ui-btn-outline:hover:not(:disabled) {
+  background: #1b3344 !important;
+  border-color: #65c6dc !important;
+}
+
+html.dark-mode .ui-kpi-label,
+html.dark-mode .ui-vchart-stt,
+html.dark-mode .ui-vchart-b {
+  color: #b7c7d9 !important;
+}
+
+html.dark-mode .ui-vchart-table th,
+html.dark-mode .ui-total-table th {
+  background: #172337 !important;
+  color: #c5d5e7 !important;
+  border-color: #34445a !important;
+}
+
+html.dark-mode .ui-vchart-table td,
+html.dark-mode .ui-total-table td {
+  border-color: #34445a !important;
+  color: #dbe4ef !important;
+}
+
+html.dark-mode .ui-vchart-table tbody tr:nth-child(even) td,
+html.dark-mode .ui-total-table tbody tr:hover td {
+  background: #172337 !important;
+}
+
+html.dark-mode .ui-total-sum td,
+html.dark-mode .ui-hchart-table .ui-grand-total,
+html.dark-mode .ui-hchart-table .ui-dd-cell {
+  background: #173a4a !important;
+  color: #a9e3f0 !important;
+}
+
+html.dark-mode .ui-chip {
+  background: #172337 !important;
+  border-color: #3a4a61 !important;
+  color: #dbe4ef !important;
+}
+
+html.dark-mode .ui-chip.rest {
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark-mode .ui-chip.standby {
+  background: #172b49 !important;
+  border-color: #3b82f6 !important;
+  color: #bfdbfe !important;
+}
+
+html.dark-mode .ui-chip.sunrest {
+  background: #2d2450 !important;
+  border-color: #8b5cf6 !important;
+  color: #ddd6fe !important;
+}
+
+html.dark-mode .ui-chip.override {
+  background: #422817 !important;
+  border-color: #ea580c !important;
+  color: #fed7aa !important;
+}
+
+html.dark-mode .ui-chip.hit {
+  background: #473713 !important;
+  border-color: #d97706 !important;
+  color: #fef3c7 !important;
 }
 
 html.dark-mode .bi-table th,
